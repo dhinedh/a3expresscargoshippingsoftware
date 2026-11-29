@@ -505,6 +505,38 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [showCustomerManageModal, setShowCustomerManageModal] = useState(false);
   const [manageCustomerProfiles, setManageCustomerProfiles] = useState<CustomerFormData[]>([]);
   const [quickAddCustomer, setQuickAddCustomer] = useState<CustomerFormData>({ name: '', country: 'Sri Lanka' });
+  const [showQuickNewCustomer, setShowQuickNewCustomer] = useState<boolean>(false);
+
+  const selectFromRequirement = (req: any) => {
+    const reqCust =
+      allCustomers.find(c => c.id === req.customer_id) ||
+      req.customer ||
+      shipment?.customers[0] ||
+      allCustomers[0];
+    const mappedUnit = (req.unit || 'PCS').toUpperCase();
+    setProductForm(f => ({
+      ...f,
+      customer_id: reqCust?.id || f.customer_id || 1,
+      product_name: req.product_name || '',
+      hsn_code: req.hsn_code || f.hsn_code,
+      quantity: Number(req.required_quantity) || 1,
+      unit: mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit,
+    }));
+    if (reqCust && (!shipment || shipment.customers.length === 0)) {
+      setQuickAddCustomer({
+        name: reqCust.name || '',
+        code: reqCust.code,
+        phone: reqCust.phone,
+        email: reqCust.email,
+        address: reqCust.address,
+        country: reqCust.country || 'Sri Lanka',
+        tax_id: reqCust.tax_id,
+      });
+    }
+    if (req.product_name) {
+      handleProductNameSearchChange(req.product_name);
+    }
+  };
 
   const openCustomerManageModal = () => {
     const existing = shipment?.customers || [];
@@ -545,20 +577,47 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   // Save Manual Product
   const openAddProductModal = () => {
     setEditingProduct(null);
+    setShowQuickNewCustomer(false);
+
+    const reqs = shipment?.requirements || [];
+    const existingNames = new Set((shipment?.products || []).map(p => (p.product_name || '').trim().toLowerCase()));
+    const firstPendingReq = reqs.find(r => !existingNames.has((r.product_name || '').trim().toLowerCase())) || reqs[0];
+
+    const defaultCust =
+      (firstPendingReq ? allCustomers.find(c => c.id === firstPendingReq.customer_id) || firstPendingReq.customer : null) ||
+      shipment?.customers[0] ||
+      allCustomers[0];
+
+    if (defaultCust && (!shipment || shipment.customers.length === 0)) {
+      setQuickAddCustomer({
+        name: defaultCust.name || '',
+        code: defaultCust.code,
+        phone: defaultCust.phone,
+        email: defaultCust.email,
+        address: defaultCust.address,
+        country: defaultCust.country || 'Sri Lanka',
+        tax_id: defaultCust.tax_id,
+      });
+    }
+
+    const mappedUnit = (firstPendingReq?.unit || 'PCS').toUpperCase();
     setProductForm({
-      customer_id: shipment?.customers[0]?.id || allCustomers[0]?.id || 1,
-      product_name: '',
+      customer_id: defaultCust?.id || 1,
+      product_name: firstPendingReq?.product_name || '',
       product_category: '',
-      hsn_code: '',
-      quantity: 1,
+      hsn_code: firstPendingReq?.hsn_code || '',
+      quantity: firstPendingReq ? Number(firstPendingReq.required_quantity) || 1 : 1,
       weight_val: 0,
       weight_unit: 'KG',
-      unit: 'PCS',
+      unit: mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit,
       purchase_price: 0,
       currency: 'INR',
       save_to_favorite: false,
     });
     setShowProductModal(true);
+    if (firstPendingReq?.product_name) {
+      handleProductNameSearchChange(firstPendingReq.product_name);
+    }
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -566,14 +625,22 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     try {
       let currentShipment = shipment;
       if (!currentShipment || currentShipment.customers.length === 0) {
-        if (!quickAddCustomer.name.trim()) {
-          alert('Please enter or assign a customer for this shipment');
-          return;
+        const pickedCust = allCustomers.find(c => c.id === productForm.customer_id);
+        if (!showQuickNewCustomer && pickedCust) {
+          currentShipment = await apiClient.updateShipmentConfig(shipmentId, {
+            customer_ids: [pickedCust.id]
+          });
+          setShipment(currentShipment);
+        } else {
+          if (!quickAddCustomer.name.trim()) {
+            alert('Please enter or assign a customer for this shipment');
+            return;
+          }
+          currentShipment = await apiClient.updateShipmentConfig(shipmentId, {
+            customer_details: [quickAddCustomer]
+          });
+          setShipment(currentShipment);
         }
-        currentShipment = await apiClient.updateShipmentConfig(shipmentId, {
-          customer_details: [quickAddCustomer]
-        });
-        setShipment(currentShipment);
       }
 
       const activeCustId = productForm.customer_id || currentShipment.customers[0]?.id || 1;
@@ -2453,12 +2520,57 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               </button>
             </div>
 
+            {/* Required Products from Step 3 (Auto-shown for 1-click fill) */}
+            {(shipment?.requirements?.length || 0) > 0 && (
+              <div className="mb-3 bg-blue-50/80 border border-blue-200 rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-blue-600" />
+                    Required Products ({shipment.requirements!.length}) — Click to fill:
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {shipment.requirements!.map((req) => {
+                    const isAdded = (shipment.products || []).some(
+                      p => (p.product_name || '').trim().toLowerCase() === (req.product_name || '').trim().toLowerCase()
+                    );
+                    const isSelected =
+                      productForm.product_name.trim().toLowerCase() === (req.product_name || '').trim().toLowerCase();
+                    return (
+                      <button
+                        key={req.id}
+                        type="button"
+                        onClick={() => selectFromRequirement(req)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : isAdded
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-white text-slate-800 border-blue-200 hover:bg-blue-100'
+                        }`}
+                      >
+                        <span>{req.product_name}</span>
+                        <span className={`font-mono text-[10px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
+                          ({req.required_quantity} {req.unit})
+                        </span>
+                        {isAdded && (
+                          <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-200' : 'text-emerald-700'}`}>
+                            ✓
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Quick Fill from Item Master */}
             {savedItems.length > 0 && (
-              <div className="mb-4 bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="mb-4 bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900">
                   <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>Select from Saved Item Master:</span>
+                  <span>Item Master:</span>
                 </div>
                 <select
                   defaultValue=""
@@ -2479,17 +2591,35 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
               {shipment.customers.length === 0 ? (
-                <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3.5 space-y-2">
-                  <div className="text-xs font-bold text-amber-900 flex items-center justify-between">
-                    <span>No customer assigned to this shipment yet.</span>
-                    <span className="text-[11px] text-amber-700 font-medium">Enter customer details below</span>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-slate-700">Customer *</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickNewCustomer(v => !v)}
+                      className="text-[11px] font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                    >
+                      {showQuickNewCustomer ? '← Select existing customer' : '+ New Customer'}
+                    </button>
                   </div>
-                  <CustomerSearchInput
-                    label="Customer"
-                    customerData={quickAddCustomer}
-                    onChange={setQuickAddCustomer}
-                    allCustomers={allCustomers}
-                  />
+                  {!showQuickNewCustomer && allCustomers.length > 0 ? (
+                    <select
+                      value={productForm.customer_id}
+                      onChange={e => setProductForm({ ...productForm, customer_id: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-semibold text-slate-800"
+                    >
+                      {allCustomers.map(c => (
+                        <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <CustomerSearchInput
+                      label="Customer"
+                      customerData={quickAddCustomer}
+                      onChange={setQuickAddCustomer}
+                      allCustomers={allCustomers}
+                    />
+                  )}
                 </div>
               ) : (
                 <div>
