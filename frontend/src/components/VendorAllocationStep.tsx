@@ -2659,48 +2659,52 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </div>
                 </div>
 
-                {/* Step 2: Clean 3-Column Input Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
-                  {/* 1. Price per selected basis */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {piForm.price_basis === 'PER_CARTON'
-                        ? 'Price per Carton *'
-                        : piForm.price_basis === 'PER_UNIT'
-                        ? 'Price per Unit *'
-                        : piForm.price_basis === 'PER_KG'
-                        ? 'Price per KG Net *'
-                        : 'Whole Lot Price *'}
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
-                        {piForm.currency === 'USD' ? '$' : '₹'}
+                {/* Step 2: Smart Input Row (2-col for Whole Lot, 3-col for Unit/Carton/KG) */}
+                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 bg-white p-3.5 rounded-xl border border-slate-200`}>
+                  {/* 1. Unit/Carton/KG Price (hidden in Whole Lot mode so Total isn't duplicated) */}
+                  {piForm.price_basis !== 'TOTAL_LOT' && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        {piForm.price_basis === 'PER_CARTON'
+                          ? 'Price per Carton *'
+                          : piForm.price_basis === 'PER_UNIT'
+                          ? 'Price per Unit *'
+                          : 'Price per KG Net *'}
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                          {piForm.currency === 'USD' ? '$' : '₹'}
+                        </span>
+                        <input
+                          type="number"
+                          step="any"
+                          required
+                          value={
+                            piForm.price_basis === 'PER_UNIT'
+                              ? piForm.proforma_price
+                              : piForm.price_basis === 'PER_CARTON'
+                              ? piForm.price_per_carton
+                              : piForm.price_per_kg
+                          }
+                          onChange={e => {
+                            const val = Number(e.target.value);
+                            if (piForm.price_basis === 'PER_UNIT') updatePiFormField('proforma_price', val);
+                            else if (piForm.price_basis === 'PER_CARTON') updatePiFormField('price_per_carton', val);
+                            else if (piForm.price_basis === 'PER_KG') updatePiFormField('price_per_kg', val);
+                          }}
+                          placeholder="0.00"
+                          className="w-full pl-7 pr-2.5 py-2 border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                        />
+                      </div>
+                      <span className="block text-[10px] text-slate-500 mt-1">
+                        {piForm.price_basis === 'PER_CARTON'
+                          ? `× ${piForm.cartons_count || 0} cartons`
+                          : piForm.price_basis === 'PER_UNIT'
+                          ? `× ${Number(piForm.proforma_qty || 0).toLocaleString()} units`
+                          : `× ${Number(piForm.net_weight_kg || 0).toFixed(2)} kg net`}
                       </span>
-                      <input
-                        type="number"
-                        step="any"
-                        required
-                        value={
-                          piForm.price_basis === 'PER_UNIT'
-                            ? piForm.proforma_price
-                            : piForm.price_basis === 'PER_CARTON'
-                            ? piForm.price_per_carton
-                            : piForm.price_basis === 'PER_KG'
-                            ? piForm.price_per_kg
-                            : piForm.total_payable
-                        }
-                        onChange={e => {
-                          const val = Number(e.target.value);
-                          if (piForm.price_basis === 'PER_UNIT') updatePiFormField('proforma_price', val);
-                          else if (piForm.price_basis === 'PER_CARTON') updatePiFormField('price_per_carton', val);
-                          else if (piForm.price_basis === 'PER_KG') updatePiFormField('price_per_kg', val);
-                          else if (piForm.price_basis === 'TOTAL_LOT') updatePiFormField('total_payable', val);
-                        }}
-                        placeholder="0.00"
-                        className="w-full pl-7 pr-2.5 py-2 border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
-                      />
                     </div>
-                  </div>
+                  )}
 
                   {/* 2. Cartons Count */}
                   <div>
@@ -2736,7 +2740,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   {/* 3. Total Payable */}
                   <div>
                     <label className="block text-xs font-bold text-emerald-800 mb-1">
-                      Total Payable ({piForm.currency}) *
+                      {piForm.price_basis === 'TOTAL_LOT'
+                        ? `Whole Lot Total (${piForm.currency}) *`
+                        : `Total Payable (${piForm.currency}) *`}
                     </label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
@@ -2752,8 +2758,13 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
                       />
                     </div>
-                    <span className="block text-[10px] text-emerald-700 mt-1">
-                      Auto-calculated (editable)
+                    <span className="block text-[10px] text-emerald-700 mt-1 font-medium">
+                      {piForm.currency === 'USD' ? '$' : '₹'}
+                      {Number(piForm.price_per_carton || 0).toFixed(2)}/ctn &bull;{' '}
+                      {piForm.currency === 'USD' ? '$' : '₹'}
+                      {Number(piForm.proforma_price || 0).toFixed(2)}/unit &bull;{' '}
+                      {piForm.currency === 'USD' ? '$' : '₹'}
+                      {Number(piForm.price_per_kg || 0).toFixed(2)}/kg
                     </span>
                   </div>
                 </div>
