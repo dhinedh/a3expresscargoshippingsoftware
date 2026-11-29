@@ -5,6 +5,78 @@ import { db } from '../db/sqlite.js';
 import { recalculateShipment } from '../services/calculationEngine.js';
 export const requirementsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
+const TRADE_HSN_MAP = {
+    urad: '0713.31.90',
+    dal: '0713.90.90',
+    dhal: '0713.90.90',
+    lentil: '0713.40.00',
+    sugar: '1701.99.90',
+    ragi: '1008.29.00',
+    millet: '1008.29.00',
+    grain: '1008.90.00',
+    rice: '1006.30.90',
+    biscuit: '1905.31.00',
+    rusk: '1905.40.10',
+    appalam: '1905.90.90',
+    papad: '1905.90.90',
+    chilli: '0904.21.90',
+    chilly: '0904.21.90',
+    coriander: '0909.22.00',
+    daniya: '0909.22.00',
+    dhaniya: '0909.22.00',
+    turmeric: '0910.30.30',
+    cardamom: '0908.32.90',
+    cinnamon: '0906.11.00',
+    pepper: '0904.11.90',
+    cumin: '0909.31.00',
+    asafoetida: '1301.20.00',
+    pickle: '2001.90.00',
+    ghee: '0405.90.00',
+    oats: '1104.22.00',
+    coffee: '2101.12.00',
+    tea: '0902.30.21',
+    salt: '2501.00.10',
+    oil: '1514.99.90',
+    masala: '2106.90.99',
+    khatta: '2106.90.99',
+    rasgulla: '2106.90.99',
+    health: '2106.90.99',
+    payasam: '2106.90.99',
+};
+function autoResolveHsn(productName) {
+    const clean = String(productName || '').trim().toLowerCase();
+    if (!clean)
+        return null;
+    // 1. Check Saved Item Master
+    try {
+        const exactItem = db.get(`SELECT hs_code FROM item_entries WHERE LOWER(item_name) = ? AND hs_code IS NOT NULL AND hs_code != '' LIMIT 1`, clean);
+        if (exactItem?.hs_code)
+            return String(exactItem.hs_code);
+        const words = clean.split(/[\s\-_,/()]+/).filter((w) => w.length >= 3);
+        for (const w of words) {
+            const likeItem = db.get(`SELECT hs_code FROM item_entries WHERE LOWER(item_name) LIKE ? AND hs_code IS NOT NULL AND hs_code != '' LIMIT 1`, `%${w}%`);
+            if (likeItem?.hs_code)
+                return String(likeItem.hs_code);
+        }
+    }
+    catch { /* ignore */ }
+    // 2. Check Trade Name Commodity Map
+    for (const [kw, hsn] of Object.entries(TRADE_HSN_MAP)) {
+        if (clean.includes(kw))
+            return hsn;
+    }
+    // 3. Check Tariff DB
+    try {
+        const words = clean.split(/[\s\-_,/()]+/).filter((w) => w.length >= 3);
+        for (const w of words) {
+            const tariff = db.get(`SELECT hs_code FROM tariff_lines WHERE LOWER(description) LIKE ? AND hs_code IS NOT NULL AND hs_code != '' LIMIT 1`, `%${w}%`);
+            if (tariff?.hs_code)
+                return String(tariff.hs_code);
+        }
+    }
+    catch { /* ignore */ }
+    return null;
+}
 // GET /api/v1/shipments/:id/requirements
 requirementsRouter.get('/:id/requirements', (req, res) => {
     try {
@@ -14,6 +86,19 @@ requirementsRouter.get('/:id/requirements', (req, res) => {
        LEFT JOIN customers c ON scr.customer_id = c.id
        WHERE scr.shipment_id = ?
        ORDER BY scr.id ASC`, shipmentId);
+        // Backfill missing HSN codes on the fly
+        for (const row of rows) {
+            if (!row.hsn_code && row.product_name) {
+                const resolved = autoResolveHsn(row.product_name);
+                if (resolved) {
+                    row.hsn_code = resolved;
+                    try {
+                        db.run(`UPDATE shipment_customer_requirements SET hsn_code = ? WHERE id = ?`, resolved, row.id);
+                    }
+                    catch { /* ignore */ }
+                }
+            }
+        }
         res.json(rows);
     }
     catch (err) {
@@ -28,7 +113,7 @@ requirementsRouter.post('/:id/requirements', (req, res) => {
         const prodName = String(body.product_name || '').trim();
         if (!prodName)
             return res.status(400).json({ error: 'product_name is required' });
-        let hsn = body.hsn_code ? String(body.hsn_code).trim() : null;
+        const hsn = body.hsn_code ? String(body.hsn_code).trim() : autoResolveHsn(prodName);
         const result = db.run(`INSERT INTO shipment_customer_requirements (
         shipment_id, customer_id, product_name, hsn_code,
         required_quantity, unit, notes, created_at, updated_at
@@ -133,7 +218,7 @@ requirementsRouter.post('/:id/requirements/upload-excel', upload.single('file'),
             }
             const qty = parseFloat(r.required_quantity ?? r.required_qty ?? r.quantity ?? r.qty ?? 1) || 1.0;
             const unit = String(r.unit || r.uom || 'PCS').trim() || 'PCS';
-            const hsn = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null;
+            const hsn = (r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null) || autoResolveHsn(cleanName);
             const notes = r.notes || r.remarks || r.specifications ? String(r.notes || r.remarks || r.specifications).trim() : null;
             const existing = db.get(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? AND LOWER(TRIM(product_name)) = LOWER(?)`, shipmentId, cleanName);
             if (existing) {

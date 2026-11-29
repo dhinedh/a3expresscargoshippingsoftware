@@ -695,7 +695,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                     </td>
                     <td className="py-3 px-4">
                       <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                        {req.hsn_code || 'Auto-mapped'}
+                        {req.hsn_code || '-'}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">
