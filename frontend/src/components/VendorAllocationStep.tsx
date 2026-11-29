@@ -1061,145 +1061,103 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 No customer requirements found for this shipment. Please add requirements in Stage 1 first.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {requirements.map(req => {
-                  const matchData = productMatchMap[req.id];
-                  const lastVendor = matchData?.last_allocated_vendor;
-                  const matchingVendors = matchData?.matching_vendors || [];
-                  const reqAllocations = allocations.filter(a => a.requirement_id === req.id);
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase text-[10px] tracking-wider">
+                      <th className="py-2.5 px-3 w-10">#</th>
+                      <th className="py-2.5 px-3">Product / SKU</th>
+                      <th className="py-2.5 px-3 text-right">Required Qty</th>
+                      <th className="py-2.5 px-3">Status / Allocated To</th>
+                      <th className="py-2.5 px-3">Top Match (1-Click)</th>
+                      <th className="py-2.5 px-3">Quick Allocate</th>
+                      <th className="py-2.5 px-3 text-right">Multi-Vendor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {requirements.map((req, idx) => {
+                      const matchData = productMatchMap[req.id];
+                      const lastVendor = matchData?.last_allocated_vendor;
+                      const matchingVendors = matchData?.matching_vendors || [];
+                      const reqAllocations = allocations.filter(a => a.requirement_id === req.id);
+                      const favVendor = lastVendor || (matchingVendors.length > 0 ? matchingVendors[0] : (vendors.length > 0 ? vendors[0] : null));
 
-                  // Calculate Top Favorite / Most Sent Vendor for this requirement card
-                  const favVendor = lastVendor || (matchingVendors.length > 0 ? matchingVendors[0] : (vendors.length > 0 ? vendors[0] : null));
-                  const isLastSelected = !!lastVendor;
-                  const isCatalogMatch = !lastVendor && matchingVendors.length > 0;
-
-                  return (
-                    <div
-                      key={req.id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 hover:border-blue-300 hover:shadow-md transition-all flex flex-col justify-between"
-                    >
-                      <div className="space-y-3">
-                        {/* Requirement Header */}
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <div className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
-                              <Tag className="w-4 h-4 text-blue-600" />
-                              {req.product_name}
+                      return (
+                        <tr key={req.id} className="hover:bg-blue-50/40 transition-colors">
+                          <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-slate-900">{req.product_name}</div>
+                            <div className="text-[10px] text-slate-500">
+                              {req.customer?.name || 'Standard Customer'}
+                              {req.hsn_code ? ` • HSN ${req.hsn_code}` : ''}
                             </div>
-                            <div className="text-xs text-slate-500 mt-0.5 font-medium">
-                              Customer: <span className="font-semibold text-slate-800">{req.customer?.name || 'Standard Customer'}</span>
-                            </div>
-                          </div>
-                          <span className="px-3 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl font-mono text-xs font-black shadow-2xs">
-                            {req.required_quantity} {req.unit}
-                          </span>
-                        </div>
-
-                        {/* Allocation Status Pill */}
-                        {reqAllocations.length > 0 ? (
-                          <div className="flex items-center gap-1.5 text-xs text-emerald-800 font-bold bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-                            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                            <span>Allocated to: {reqAllocations.map(a => a.vendor?.name).join(', ')}</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 font-bold">
-                            <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span>Pending Vendor Allocation</span>
-                          </div>
-                        )}
-
-                        {/* Favorite / Last Time / Most Sent Vendor Highlight Card */}
-                        {favVendor && (
-                          <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-300/80 p-3 rounded-2xl space-y-2 shadow-2xs">
-                            <div className="flex items-center justify-between text-[11px] font-bold text-amber-950">
-                              <span className="flex items-center gap-1.5">
-                                <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                                {isLastSelected
-                                  ? `Favorite / Last Selected Vendor for ${req.product_name}`
-                                  : isCatalogMatch
-                                  ? `Top Matched Supplier for ${req.product_name}`
-                                  : `Most Sent Supplier in Directory`}
+                          </td>
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            <span className="px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono font-bold">
+                              {req.required_quantity} {req.unit}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {reqAllocations.length > 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md font-semibold">
+                                <CheckCircle className="w-3 h-3 text-emerald-600 shrink-0" />
+                                {reqAllocations.map(a => a.vendor?.name || `Vendor #${a.vendor_id}`).join(', ')}
                               </span>
-                              <span className="font-mono text-[10px] text-amber-800 font-black">{favVendor.code}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2">
-                              <div>
-                                <div className="text-xs font-bold text-slate-900">{favVendor.legal_name || favVendor.name}</div>
-                                <div className="text-[10px] text-slate-500 font-mono">
-                                  {favVendor.phone ? `Phone: ${favVendor.phone}` : `Category: ${favVendor.main_category || 'General'}`}
-                                </div>
-                              </div>
-
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-md font-semibold">
+                                <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
+                                Pending
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {favVendor ? (
                               <button
                                 type="button"
                                 onClick={() => handleQuickAllocate(req, favVendor.id)}
-                                className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap"
-                                title={`1-Click allocate full requirement to ${favVendor.name}`}
+                                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                title={`1-Click allocate to ${favVendor.name}`}
                               >
-                                <Zap className="w-3.5 h-3.5" />
-                                <span>1-Click Send RFQ</span>
+                                <Zap className="w-3 h-3 text-amber-600" />
+                                <span>{favVendor.name}</span>
                               </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* All Available / Registered Vendors Quick-Selection */}
-                        {vendors.length > 0 && (
-                          <div className="space-y-1.5 pt-1">
-                            <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                              <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                              <span>Quick Allocate to Registered Vendors:</span>
-                            </div>
-                            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                              {vendors.map(v => {
-                                const isAllocated = reqAllocations.some(a => a.vendor_id === v.id);
-                                return (
-                                  <button
-                                    key={v.id}
-                                    type="button"
-                                    onClick={() => handleQuickAllocate(req, v.id)}
-                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1 cursor-pointer ${
-                                      isAllocated
-                                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold'
-                                        : favVendor?.id === v.id
-                                        ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
-                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-300'
-                                    }`}
-                                  >
-                                    <span>{v.name}</span>
-                                    {isAllocated ? (
-                                      <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                    ) : (
-                                      <Plus className="w-3 h-3 text-slate-400" />
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-[11px] text-slate-500 font-mono">
-                          {reqAllocations.length > 0 ? `${reqAllocations.length} Vendor(s) Assigned` : 'No vendor assigned'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleReqSelectInModal(req.id);
-                            setShowAllocModal(true);
-                          }}
-                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Allocate / Multi-Vendor RFQ</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <select
+                              value={reqAllocations[0]?.vendor_id || ''}
+                              onChange={e => {
+                                const vId = Number(e.target.value);
+                                if (vId) handleQuickAllocate(req, vId);
+                              }}
+                              className="px-2 py-1 border border-slate-300 rounded-lg text-[11px] font-semibold bg-white text-slate-800 max-w-[170px] cursor-pointer"
+                            >
+                              <option value="">-- Pick Vendor --</option>
+                              {vendors.map(v => (
+                                <option key={v.id} value={v.id}>{v.name}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleReqSelectInModal(req.id);
+                                setShowAllocModal(true);
+                              }}
+                              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>Multi</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
