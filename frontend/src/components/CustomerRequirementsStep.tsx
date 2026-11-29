@@ -336,7 +336,9 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
   const resetForm = () => {
     setProductRows([createEmptyRow()]);
     setEditingReqId(null);
-    setSelectedCustomerId(customers[0]?.id || 0);
+    setShowNewCustomerForm(false);
+    setCustomerError(null);
+    setSelectedCustomerId(customerList[0]?.id || customers[0]?.id || 0);
   };
 
   const handleOpenAddModal = () => {
@@ -346,7 +348,8 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
 
   const handleSaveRequirement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomerId) {
+    const effectiveCustomerId = selectedCustomerId || customerList[0]?.id || 0;
+    if (!effectiveCustomerId) {
       alert('Please select a customer.');
       return;
     }
@@ -369,7 +372,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
         });
       } else {
         await Promise.all(validRows.map(row => apiClient.addCustomerRequirement(shipmentId, {
-          customer_id: selectedCustomerId,
+          customer_id: effectiveCustomerId,
           product_name: row.product_name.trim(),
           hsn_code: row.hsn_code.trim() || undefined,
           required_quantity: row.required_quantity,
