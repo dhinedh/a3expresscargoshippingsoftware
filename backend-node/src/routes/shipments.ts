@@ -336,6 +336,57 @@ shipmentsRouter.put('/:id/config', (req: Request, res: Response) => {
       id
     );
 
+    // Sync assigned customers if customer_details or customer_ids is provided
+    if (Array.isArray(body.customer_details) || Array.isArray(body.customer_ids)) {
+      const resolvedIds: number[] = Array.isArray(body.customer_ids)
+        ? body.customer_ids.map((cid: any) => Number(cid)).filter((cid: number) => cid > 0)
+        : [];
+
+      if (Array.isArray(body.customer_details)) {
+        for (const cd of body.customer_details) {
+          const cleanName = String(cd?.name || '').trim();
+          if (!cleanName) continue;
+          const existingCust = db.get<any>(`SELECT id FROM customers WHERE LOWER(name) = LOWER(?)`, cleanName);
+          if (existingCust) {
+            db.run(
+              `UPDATE customers SET
+                phone = COALESCE(?, phone),
+                email = COALESCE(?, email),
+                address = COALESCE(?, address),
+                country = COALESCE(?, country),
+                tax_id = COALESCE(?, tax_id)
+               WHERE id = ?`,
+              cd.phone || null,
+              cd.email || null,
+              cd.address || null,
+              cd.country || null,
+              cd.tax_id || null,
+              existingCust.id
+            );
+            resolvedIds.push(existingCust.id);
+          } else {
+            const cRes = db.run(
+              `INSERT INTO customers (name, code, phone, email, address, country, tax_id, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+              cleanName,
+              cd.code || `CUST-${Date.now().toString().slice(-4)}`,
+              cd.phone || null,
+              cd.email || null,
+              cd.address || null,
+              cd.country || 'Sri Lanka',
+              cd.tax_id || null
+            );
+            resolvedIds.push(cRes.lastInsertRowid);
+          }
+        }
+      }
+
+      db.run(`DELETE FROM shipment_customers WHERE shipment_id = ?`, id);
+      for (const cid of Array.from(new Set(resolvedIds))) {
+        db.run(`INSERT OR IGNORE INTO shipment_customers (shipment_id, customer_id, allocation_pct) VALUES (?, ?, 0)`, id, cid);
+      }
+    }
+
     recalculateShipment(id);
     void syncShipmentToMongo(id);
     res.json(getFullShipment(id));
