@@ -4,10 +4,8 @@ import * as XLSX from 'xlsx';
 import { db } from '../db/sqlite.js';
 import { formatSubHsn } from './shipments.js';
 import { recalculateShipment } from '../services/calculationEngine.js';
-
 export const requirementsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
-
 // GET /api/v1/shipments/:id/requirements
 requirementsRouter.get('/:id/requirements', (req: Request, res: Response) => {
   try {
