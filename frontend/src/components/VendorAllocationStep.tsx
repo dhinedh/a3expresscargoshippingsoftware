@@ -2801,6 +2801,24 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </span>
                   </div>
 
+                  {/* 2c. Unit Weight (KG) — editable so products without weight suffix (e.g. JAGGARY) can be corrected */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Unit Weight (KG) *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={piForm.unit_weight_val ?? 0}
+                      onChange={e => updatePiFormField('unit_weight_val', Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                    />
+                    <span className="block text-[10px] text-slate-500 mt-1">
+                      Weight of one unit/bag/piece in KG
+                    </span>
+                  </div>
+
                   {/* 3. Net Price / KG & Total Price (Always bi-directional) */}
                   <div className={piForm.price_basis === 'TOTAL_LOT' ? 'sm:col-span-1 grid grid-cols-2 gap-2' : 'sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100'}>
                     <div>
