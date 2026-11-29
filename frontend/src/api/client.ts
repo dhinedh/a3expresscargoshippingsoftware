@@ -601,11 +601,11 @@ export const apiClient = {
   },
 
   getVendorRfqExcelUrl: (shipmentId: number, vendorId: number) => {
-    return `${API_BASE}/shipments/${shipmentId}/vendors/${vendorId}/rfq/excel`;
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/vendors/${vendorId}/rfq/excel`;
   },
 
   getVendorRfqPdfUrl: (shipmentId: number, vendorId: number) => {
-    return `${API_BASE}/shipments/${shipmentId}/vendors/${vendorId}/rfq/pdf`;
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/vendors/${vendorId}/rfq/pdf`;
   },
 
   getPreliminaryQuotation: async (shipmentId: number) => {

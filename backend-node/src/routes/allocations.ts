@@ -168,6 +168,155 @@ allocationsRouter.post('/:id/allocations', (req: Request, res: Response) => {
   }
 });
 
+// GET /api/v1/shipments/:id/vendors/:vendorId/rfq/pdf
+allocationsRouter.get('/:id/vendors/:vendorId/rfq/pdf', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const vendorId = parseInt(req.params.vendorId, 10);
+    const s = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+    if (!s) return res.status(404).json({ detail: 'Shipment not found' });
+
+    const vendor = db.get<any>(`SELECT * FROM vendors WHERE id = ?`, vendorId);
+    const allocs = db.all<any>(
+      `SELECT sva.*, scr.product_name, scr.hsn_code, scr.unit as req_unit, scr.notes as req_notes
+       FROM shipment_vendor_allocations sva
+       LEFT JOIN shipment_customer_requirements scr ON sva.requirement_id = scr.id
+       WHERE sva.shipment_id = ? AND sva.vendor_id = ?
+       ORDER BY sva.id ASC`,
+      shipmentId,
+      vendorId
+    );
+
+    const shipmentNo = s.shipment_number || s.shipment_no || `SHP-${s.id}`;
+    const esc = (v: any) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const rowsHtml =
+      allocs.length === 0
+        ? `<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">No products allocated to this vendor yet.</td></tr>`
+        : allocs
+            .map(
+              (a, i) => `<tr>
+                <td>${i + 1}</td>
+                <td><strong>${esc(a.product_name || `Requirement #${a.requirement_id}`)}</strong></td>
+                <td style="font-family:monospace;">${esc(a.hsn_code || '-')}</td>
+                <td style="text-align:right;font-weight:700;">${esc(a.allocated_quantity)}</td>
+                <td>${esc(a.allocated_unit || a.req_unit || 'PCS')}</td>
+                <td>${esc(a.notes || a.req_notes || '-')}</td>
+              </tr>`
+            )
+            .join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vendor RFQ - ${esc(vendor?.name || `Vendor #${vendorId}`)} (${esc(shipmentNo)})</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #f8fafc; }
+    .toolbar { max-width: 860px; margin: 0 auto 14px; display: flex; justify-content: flex-end; }
+    .btn { background: #1d4ed8; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .sheet { max-width: 860px; margin: 0 auto; background: #fff; padding: 34px 38px; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .hdr { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 16px; margin-bottom: 20px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; font-size: 12px; }
+    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; line-height: 1.6; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #1e293b; color: #fff; padding: 9px 10px; text-align: left; font-size: 11px; text-transform: uppercase; }
+    td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; }
+    @media print { body { background: #fff; padding: 0; } .toolbar { display: none; } .sheet { border: none; padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="sheet">
+    <div class="hdr">
+      <div><strong style="font-size:19px;">A3 EXPRESS CARGO</strong><div style="font-size:12px;color:#64748b;">Request For Quotation (RFQ)</div></div>
+      <div style="text-align:right;font-size:12px;"><strong style="font-size:16px;color:#1d4ed8;">VENDOR RFQ</strong><div>Shipment: ${esc(shipmentNo)}</div></div>
+    </div>
+    <div class="meta">
+      <div class="box">
+        <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Supplier / Vendor</div>
+        <strong>${esc(vendor?.name || `Vendor #${vendorId}`)}</strong><br/>
+        Code: ${esc(vendor?.code || '-')}<br/>
+        ${vendor?.phone ? `Phone: ${esc(vendor.phone)}<br/>` : ''}
+        ${vendor?.email ? `Email: ${esc(vendor.email)}` : ''}
+      </div>
+      <div class="box">
+        <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Shipment Info</div>
+        <strong>Date:</strong> ${esc(s.shipment_date || new Date().toISOString().slice(0, 10))}<br/>
+        <strong>Destination:</strong> ${esc(s.destination || 'Colombo Port, Sri Lanka')}<br/>
+        <strong>Allocated Items:</strong> ${allocs.length}
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Product / SKU</th><th>HSN Code</th><th style="text-align:right;">Qty</th><th>Unit</th><th>Notes</th></tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div style="margin-top:24px;font-size:11px;color:#64748b;">Please reply with your Proforma Invoice (unit price, cartons, units/carton, net &amp; gross weight).</div>
+  </div>
+</body>
+</html>`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/v1/shipments/:id/vendors/:vendorId/rfq/excel
+allocationsRouter.get('/:id/vendors/:vendorId/rfq/excel', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const vendorId = parseInt(req.params.vendorId, 10);
+    const s = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+    if (!s) return res.status(404).json({ detail: 'Shipment not found' });
+
+    const vendor = db.get<any>(`SELECT * FROM vendors WHERE id = ?`, vendorId);
+    const allocs = db.all<any>(
+      `SELECT sva.*, scr.product_name, scr.hsn_code, scr.unit as req_unit, scr.notes as req_notes
+       FROM shipment_vendor_allocations sva
+       LEFT JOIN shipment_customer_requirements scr ON sva.requirement_id = scr.id
+       WHERE sva.shipment_id = ? AND sva.vendor_id = ?
+       ORDER BY sva.id ASC`,
+      shipmentId,
+      vendorId
+    );
+
+    const rows = allocs.map((a, idx) => ({
+      'SL NO': idx + 1,
+      'PRODUCT NAME': a.product_name || `Requirement #${a.requirement_id}`,
+      'HSN CODE': a.hsn_code || '',
+      'REQUIRED QTY': Number(a.allocated_quantity) || 1,
+      'UNIT': a.allocated_unit || a.req_unit || 'PCS',
+      'UNIT PRICE (INR)': '',
+      'CARTONS': '',
+      'UNITS PER CARTON': '',
+      'NET WT (KG)': '',
+      'GROSS WT (KG)': '',
+      'NOTES': a.notes || a.req_notes || '',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ 'PRODUCT NAME': 'No allocated items yet' }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Vendor RFQ');
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+    const safeVendor = (vendor?.code || `VENDOR_${vendorId}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeShp = (s.shipment_number || s.shipment_no || `SHP_${s.id}`).replace(/\//g, '_');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=RFQ_${safeVendor}_${safeShp}.xlsx`);
+    res.send(buf);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/v1/shipments/:id/proforma-items
 allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
   try {
