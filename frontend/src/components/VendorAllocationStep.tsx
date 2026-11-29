@@ -252,6 +252,24 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     }
   };
 
+  const getVendorPaymentDefaults = (vId: number) => {
+    const summary = paymentSummaryList.find((s) => Number(s.vendor_id) === Number(vId));
+    const piSum = proformaItems
+      .filter((pi) => Number(pi.vendor_id) === Number(vId))
+      .reduce(
+        (acc, pi) =>
+          acc + (Number(pi.total_payable) || (Number(pi.proforma_qty) || 0) * (Number(pi.proforma_price) || 0)),
+        0
+      );
+    const total = summary?.total_purchase_amount && summary.total_purchase_amount > 0
+      ? Number(summary.total_purchase_amount)
+      : Math.round(piSum * 100) / 100;
+    const paid = summary && summary.paid_amount > 0
+      ? Math.max(0, Math.round((total - summary.paid_amount) * 100) / 100)
+      : Math.round(total * 0.6 * 100) / 100;
+    return { total, paid };
+  };
+
   const handleSavePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!paymentForm.vendor_id) {
@@ -1883,9 +1901,19 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (vendors.length > 0) {
-                  setPaymentForm(prev => ({ ...prev, vendor_id: vendors[0].id }));
-                }
+                const defaultVendorId =
+                  paymentSummaryList[0]?.vendor_id ||
+                  proformaItems[0]?.vendor_id ||
+                  vendors[0]?.id ||
+                  0;
+                const { total, paid } = getVendorPaymentDefaults(defaultVendorId);
+                setPaymentForm(prev => ({
+                  ...prev,
+                  vendor_id: defaultVendorId,
+                  total_purchase_amount: total,
+                  advance_paid: paid,
+                  payment_ref: 'TT-' + Math.floor(100000 + Math.random() * 900000),
+                }));
                 setShowPaymentModal(true);
               }}
               className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
@@ -2933,7 +2961,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <select
                   required
                   value={paymentForm.vendor_id}
-                  onChange={e => setPaymentForm({ ...paymentForm, vendor_id: Number(e.target.value) })}
+                  onChange={e => {
+                    const nextVendorId = Number(e.target.value);
+                    const { total, paid } = getVendorPaymentDefaults(nextVendorId);
+                    setPaymentForm({
+                      ...paymentForm,
+                      vendor_id: nextVendorId,
+                      total_purchase_amount: total,
+                      advance_paid: paid,
+                    });
+                  }}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
                 >
                   <option value={0}>-- Select Vendor --</option>
