@@ -3,6 +3,7 @@ import multer from 'multer';
 import * as XLSX from 'xlsx';
 import { db } from '../db/sqlite.js';
 import { recalculateShipment } from '../services/calculationEngine.js';
+import { syncShipmentToMongo } from '../services/mongoSync.js';
 export const shipmentsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 function getCurrentFinancialYear() {
@@ -149,6 +150,7 @@ shipmentsRouter.post('', (req, res) => {
         }
         // Init actuals
         db.run(`INSERT INTO shipment_actuals (shipment_id) VALUES (?)`, shipmentId);
+        void syncShipmentToMongo(shipmentId);
         res.status(201).json(getFullShipment(shipmentId));
     }
     catch (err) {
@@ -272,6 +274,7 @@ shipmentsRouter.put('/:id/config', (req, res) => {
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?`, body.shipment_date, body.status, body.destination, body.currency, body.current_stage, body.usd_rate, body.lkr_inr_rate, body.profit_margin_pct, body.indian_invoice_margin_pct, body.colombo_invoice_margin_pct, body.margin_mode, body.common_expenses_inr, body.common_expenses_lkr, body.port_expenses_lkr, body.notes, id);
         recalculateShipment(id);
+        void syncShipmentToMongo(id);
         res.json(getFullShipment(id));
     }
     catch (err) {

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { connectMongo } from './db/mongo.js';
+import { restoreFromMongo } from './services/mongoSync.js';
 import { tariffRouter } from './routes/tariff.js';
 import { itemsRouter } from './routes/items.js';
 import { customersRouter } from './routes/customers.js';
@@ -13,6 +14,7 @@ import { traceabilityRouter } from './routes/traceability.js';
 import { documentsRouter } from './routes/documents.js';
 import { ingestRouter } from './routes/ingest.js';
 import { exportRouter } from './routes/export.js';
+import { authRouter } from './routes/auth.js';
 dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -35,6 +37,7 @@ app.get('/', (req, res) => {
     });
 });
 // Mount Routes matching frontend API_BASE: /api/v1/...
+app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/tariff', tariffRouter);
 app.use('/api/v1/items', itemsRouter);
 app.use('/api/v1/customers', customersRouter);
@@ -52,8 +55,14 @@ app.listen(PORT, async () => {
     console.log(`🚀 A3 Cargo Node.js API Server running on port ${PORT}`);
     console.log(`📍 Local API URL: http://localhost:${PORT}`);
     console.log(`====================================================`);
-    // Connect to MongoDB Atlas in background
-    connectMongo().catch((err) => {
+    // Connect to MongoDB Atlas and hydrate local SQLite with cloud shipments
+    connectMongo()
+        .then(async (mdb) => {
+        if (mdb) {
+            await restoreFromMongo();
+        }
+    })
+        .catch((err) => {
         console.warn('[MongoDB Atlas Notice] Running in local SQLite mode:', err.message);
     });
 });
