@@ -108,6 +108,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     currency: 'INR',
     usd_rate: 305.0,
     lkr_inr_rate: 3.65,
+    usd_inr_rate: 83.56,
     profit_margin_pct: 15.0,
     indian_invoice_margin_pct: 15.0,
     colombo_invoice_margin_pct: 15.0,
@@ -246,6 +247,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         currency: sData.currency || 'INR',
         usd_rate: sData.usd_rate,
         lkr_inr_rate: sData.lkr_inr_rate,
+        usd_inr_rate: (sData as any).usd_inr_rate || (sData.usd_rate && sData.lkr_inr_rate ? Math.round((sData.usd_rate / sData.lkr_inr_rate) * 100) / 100 : 83.56),
         profit_margin_pct: sData.profit_margin_pct,
         indian_invoice_margin_pct: sData.indian_invoice_margin_pct ?? 15.0,
         colombo_invoice_margin_pct: sData.colombo_invoice_margin_pct ?? 15.0,
@@ -1199,7 +1201,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">USD Exchange Rate (LKR per USD)</label>
                     <input
@@ -1218,6 +1220,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       step="0.01"
                       value={configData.lkr_inr_rate}
                       onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">USD → INR Exchange Rate (INR per USD)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={configData.usd_inr_rate}
+                      onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
                     />
                   </div>

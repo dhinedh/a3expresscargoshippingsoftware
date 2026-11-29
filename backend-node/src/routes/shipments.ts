@@ -86,6 +86,9 @@ function getFullShipment(id: number) {
   };
 }
 
+// Ensure usd_inr_rate column exists on shipments
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+
 // GET /api/v1/shipments/next-number
 shipmentsRouter.get('/next-number', (req: Request, res: Response) => {
   try {
@@ -101,6 +104,9 @@ shipmentsRouter.get('/next-number', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// Ensure usd_inr_rate column exists on shipments
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
 
 // GET /api/v1/shipments
 shipmentsRouter.get('', (req: Request, res: Response) => {
@@ -195,6 +201,9 @@ shipmentsRouter.post('', (req: Request, res: Response) => {
   }
 });
 
+// Ensure usd_inr_rate column exists on shipments
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+
 // GET /api/v1/shipments/reports/dashboard
 shipmentsRouter.get('/reports/dashboard', (req: Request, res: Response) => {
   try {
@@ -279,6 +288,9 @@ shipmentsRouter.get('/reports/dashboard', (req: Request, res: Response) => {
   }
 });
 
+// Ensure usd_inr_rate column exists on shipments
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+
 // GET /api/v1/shipments/:id
 shipmentsRouter.get('/:id', (req: Request, res: Response) => {
   try {
@@ -308,6 +320,7 @@ shipmentsRouter.put('/:id/config', (req: Request, res: Response) => {
         current_stage = COALESCE(?, current_stage),
         usd_rate = COALESCE(?, usd_rate),
         lkr_inr_rate = COALESCE(?, lkr_inr_rate),
+        usd_inr_rate = COALESCE(?, usd_inr_rate),
         profit_margin_pct = COALESCE(?, profit_margin_pct),
         indian_invoice_margin_pct = COALESCE(?, indian_invoice_margin_pct),
         colombo_invoice_margin_pct = COALESCE(?, colombo_invoice_margin_pct),
@@ -325,6 +338,7 @@ shipmentsRouter.put('/:id/config', (req: Request, res: Response) => {
       body.current_stage ?? null,
       body.usd_rate ?? null,
       body.lkr_inr_rate ?? null,
+      body.usd_inr_rate ?? null,
       body.profit_margin_pct ?? null,
       body.indian_invoice_margin_pct ?? null,
       body.colombo_invoice_margin_pct ?? null,
@@ -699,6 +713,9 @@ shipmentsRouter.post('/:id/upload-excel', upload.single('file'), (req: Request, 
     res.status(500).json({ error: err.message });
   }
 });
+
+// Ensure usd_inr_rate column exists on shipments
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
 
 // GET /api/v1/shipments/:id/removal-history
 shipmentsRouter.get('/:id/removal-history', (req: Request, res: Response) => {

@@ -71,8 +71,8 @@ documentsRouter.get('/shipments/:shipmentId/documents/indian-excel', async (req,
         const cust = db.get(`SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1`, shipmentId);
         const shipmentNo = s.shipment_number || s.shipment_no || `SHP-${s.id}`;
         const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
-        const usdRateInr = Number(s.usd_rate) || 85.0; // INR per USD
         const lkrInrRate = Number(s.lkr_inr_rate) || 3.65; // LKR per INR
+        const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 85.0); // INR per USD
         const marginPct = Number(s.indian_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
         const workbook = new ExcelJS.Workbook();
         workbook.creator = 'A3 Express Software';
