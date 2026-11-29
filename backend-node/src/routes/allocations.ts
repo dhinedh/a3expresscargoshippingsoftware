@@ -330,10 +330,45 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
        ORDER BY svpi.id ASC`,
       shipmentId
     );
-    const mapped = rows.map((r) => ({
-      ...r,
-      vendor: r.vendor_id ? { id: r.vendor_id, name: r.vendor_name, code: r.vendor_code } : null,
-    }));
+    const mapped = rows.map((r) => {
+      const qty = Number(r.proforma_qty) || 0;
+      const unitsPerCtn = Number(r.units_per_carton) || 0;
+      let unitWt = Number(r.unit_weight_val) || 0;
+      if (unitWt <= 0 && r.product_name) {
+        const wtMatch = String(r.product_name).match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+        if (wtMatch) {
+          const val = parseFloat(wtMatch[1]);
+          const u = wtMatch[2].toLowerCase();
+          unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
+        }
+      }
+      let netWt = Number(r.net_weight_kg) || 0;
+      let grossWt = Number(r.gross_weight_kg) || 0;
+      if (qty > 0 && unitsPerCtn > 1 && unitWt > 0) {
+        const expectedNet = Math.round(qty * unitsPerCtn * unitWt * 100) / 100;
+        const oldSingleNet = Math.round(qty * unitWt * 100) / 100;
+        if (netWt === 0 || Math.abs(netWt - oldSingleNet) < 0.05) {
+          netWt = expectedNet;
+          grossWt = Math.round(expectedNet * 1.05 * 100) / 100;
+          try {
+            db.run(
+              `UPDATE shipment_vendor_proforma_items SET unit_weight_val = ?, net_weight_kg = ?, gross_weight_kg = ? WHERE id = ?`,
+              unitWt,
+              netWt,
+              grossWt,
+              r.id
+            );
+          } catch { /* ignore */ }
+        }
+      }
+      return {
+        ...r,
+        unit_weight_val: unitWt,
+        net_weight_kg: netWt,
+        gross_weight_kg: grossWt,
+        vendor: r.vendor_id ? { id: r.vendor_id, name: r.vendor_name, code: r.vendor_code } : null,
+      };
+    });
     res.json(mapped);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
