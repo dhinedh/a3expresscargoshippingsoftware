@@ -518,31 +518,9 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       const rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
       const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
 
-      const isCartonUnit = /^(carton|cartons|ctn|box|boxes)$/i.test(unitType);
-      let cartons = rawCartons || 1;
-      let unitsPerCtn = rawUnitsPerCtn || 1;
-      let qty = rawQty || 1;
-
-      if (rawUnitsPerCtn > 0 && rawQty > 0) {
-        if (isCartonUnit) {
-          cartons = rawCartons > 0 ? rawCartons : Math.round(rawQty);
-          unitsPerCtn = rawUnitsPerCtn;
-          qty = rawCartons > 0 ? rawCartons * rawUnitsPerCtn : rawQty * rawUnitsPerCtn;
-        } else {
-          // e.g. 200 Bags, 25 per carton => 8 cartons, 25/ctn, 200 total qty
-          qty = rawQty;
-          unitsPerCtn = rawUnitsPerCtn;
-          cartons = rawCartons > 0 ? rawCartons : Math.max(1, Math.ceil(rawQty / rawUnitsPerCtn));
-        }
-      } else if (rawCartons > 0 && rawUnitsPerCtn > 0) {
-        cartons = rawCartons;
-        unitsPerCtn = rawUnitsPerCtn;
-        qty = rawCartons * rawUnitsPerCtn;
-      } else {
-        cartons = rawCartons || 1;
-        unitsPerCtn = rawUnitsPerCtn || (rawQty > 0 ? Math.round(rawQty) : 1);
-        qty = rawQty || cartons * unitsPerCtn;
-      }
+      const cartons = rawCartons > 0 ? rawCartons : (rawQty > 0 ? Math.round(rawQty) : 1);
+      const unitsPerCtn = rawUnitsPerCtn || 1;
+      const qty = rawQty > 0 ? rawQty : cartons;
 
       let unitWt = cleanNum(r.unit_weight_val ?? r.unit_weight_kg ?? r.unit_wt ?? r.unit_wt_kg, 0);
       if (unitWt <= 0) {
@@ -553,7 +531,7 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
           unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
         }
       }
-      const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
+      const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitsPerCtn * unitWt);
       const grossWt = cleanNum(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg, netWt > 0 ? netWt * 1.05 : 0);
 
       let price = cleanNum(r.proforma_price ?? r.price_per_unit ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price, 0);
