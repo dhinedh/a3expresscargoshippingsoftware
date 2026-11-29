@@ -3,6 +3,7 @@ import multer from 'multer';
 import * as XLSX from 'xlsx';
 import { db } from '../db/sqlite.js';
 import { recalculateShipment } from '../services/calculationEngine.js';
+import { syncShipmentToMongo } from '../services/mongoSync.js';
 
 export const shipmentsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -187,6 +188,7 @@ shipmentsRouter.post('', (req: Request, res: Response) => {
     // Init actuals
     db.run(`INSERT INTO shipment_actuals (shipment_id) VALUES (?)`, shipmentId);
 
+    void syncShipmentToMongo(shipmentId);
     res.status(201).json(getFullShipment(shipmentId));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -324,6 +326,7 @@ shipmentsRouter.put('/:id/config', (req: Request, res: Response) => {
     );
 
     recalculateShipment(id);
+    void syncShipmentToMongo(id);
     res.json(getFullShipment(id));
   } catch (err: any) {
     res.status(500).json({ error: err.message });

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { connectMongo } from './db/mongo.js';
+import { restoreFromMongo } from './services/mongoSync.js';
 import { tariffRouter } from './routes/tariff.js';
 import { itemsRouter } from './routes/items.js';
 import { customersRouter } from './routes/customers.js';
@@ -63,8 +64,14 @@ app.listen(PORT, async () => {
   console.log(`📍 Local API URL: http://localhost:${PORT}`);
   console.log(`====================================================`);
 
-  // Connect to MongoDB Atlas in background
-  connectMongo().catch((err) => {
-    console.warn('[MongoDB Atlas Notice] Running in local SQLite mode:', err.message);
-  });
+  // Connect to MongoDB Atlas and hydrate local SQLite with cloud shipments
+  connectMongo()
+    .then(async (mdb) => {
+      if (mdb) {
+        await restoreFromMongo();
+      }
+    })
+    .catch((err) => {
+      console.warn('[MongoDB Atlas Notice] Running in local SQLite mode:', err.message);
+    });
 });
