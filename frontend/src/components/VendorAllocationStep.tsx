@@ -1442,8 +1442,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {item.units_per_carton} / ctn
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-900">
-                          {totalQty.toLocaleString('en-US')}
+                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 whitespace-nowrap">
+                          {totalQty.toLocaleString('en-US')} <span className="text-[10px] text-slate-500 font-semibold">{(item as any).unit_type || 'PCS'}</span>
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-semibold">
                           {unitWt} {item.unit_weight_unit || 'KG'}

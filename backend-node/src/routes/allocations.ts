@@ -106,6 +106,7 @@ db.exec(`
   )
 `);
 try { db.exec(`ALTER TABLE shipment_packing_lists ADD COLUMN vendor_id INTEGER`); } catch { /* column already exists */ }
+try { db.exec(`ALTER TABLE shipment_vendor_proforma_items ADD COLUMN unit_type TEXT DEFAULT 'PCS'`); } catch { /* column already exists */ }
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS shipment_packing_list_items (
@@ -512,11 +513,38 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
         return isNaN(n) ? fallback : n;
       };
 
-      const cartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 1));
-      const unitsPerCtn = Math.round(cleanNum(r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
-      const qty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, cartons * unitsPerCtn || 1) || 1;
+      const unitType = String(r.unit_type || r.unit || r.uom || 'PCS').trim() || 'PCS';
+      const rawQty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, 0);
+      const rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
+      const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
 
-      let unitWt = cleanNum(r.unit_weight_val ?? r.unit_wt ?? r.unit_wt_kg, 0);
+      const isCartonUnit = /^(carton|cartons|ctn|box|boxes)$/i.test(unitType);
+      let cartons = rawCartons || 1;
+      let unitsPerCtn = rawUnitsPerCtn || 1;
+      let qty = rawQty || 1;
+
+      if (rawUnitsPerCtn > 0 && rawQty > 0) {
+        if (isCartonUnit) {
+          cartons = rawCartons > 0 ? rawCartons : Math.round(rawQty);
+          unitsPerCtn = rawUnitsPerCtn;
+          qty = rawCartons > 0 ? rawCartons * rawUnitsPerCtn : rawQty * rawUnitsPerCtn;
+        } else {
+          // e.g. 200 Bags, 25 per carton => 8 cartons, 25/ctn, 200 total qty
+          qty = rawQty;
+          unitsPerCtn = rawUnitsPerCtn;
+          cartons = rawCartons > 0 ? rawCartons : Math.max(1, Math.ceil(rawQty / rawUnitsPerCtn));
+        }
+      } else if (rawCartons > 0 && rawUnitsPerCtn > 0) {
+        cartons = rawCartons;
+        unitsPerCtn = rawUnitsPerCtn;
+        qty = rawCartons * rawUnitsPerCtn;
+      } else {
+        cartons = rawCartons || 1;
+        unitsPerCtn = rawUnitsPerCtn || (rawQty > 0 ? Math.round(rawQty) : 1);
+        qty = rawQty || cartons * unitsPerCtn;
+      }
+
+      let unitWt = cleanNum(r.unit_weight_val ?? r.unit_weight_kg ?? r.unit_wt ?? r.unit_wt_kg, 0);
       if (unitWt <= 0) {
         const wtMatch = cleanName.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
         if (wtMatch) {
@@ -561,6 +589,7 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
           `UPDATE shipment_vendor_proforma_items SET
             sku = COALESCE(?, sku),
             hsn_code = COALESCE(?, hsn_code),
+            unit_type = ?,
             proforma_qty = ?,
             cartons_count = ?,
             units_per_carton = ?,
@@ -575,7 +604,7 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
             currency = ?,
             notes = COALESCE(?, notes)
            WHERE id = ?`,
-          sku, hsn, qty, cartons, unitsPerCtn, unitWt,
+          sku, hsn, unitType, qty, cartons, unitsPerCtn, unitWt,
           Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100,
           price, mrp, discountPct, gstPct,
           Math.round(totalPayable * 100) / 100, currency, notes,
@@ -585,12 +614,12 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       } else {
         const ins = db.run(
           `INSERT INTO shipment_vendor_proforma_items (
-            shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
+            shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code, unit_type,
             proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
             net_weight_kg, gross_weight_kg, proforma_price, mrp, discount_pct, gst_pct,
             total_payable, currency, notes, created_at
-          ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-          shipmentId, vendorId, cleanName, sku, hsn,
+          ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+          shipmentId, vendorId, cleanName, sku, hsn, unitType,
           qty, cartons, unitsPerCtn, unitWt,
           Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100,
           price, mrp, discountPct, gstPct,
@@ -648,69 +677,58 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
     const allocatedReqIds = new Set(allocRows.map((a) => Number(a.requirement_id)));
     const unallocatedReqs = reqs.filter((r) => !allocatedReqIds.has(Number(r.id)));
 
+    const parseUnitWt = (name: string) => {
+      const m = String(name || '').match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+      if (!m) return 0.5;
+      const v = parseFloat(m[1]);
+      const u = m[2].toLowerCase();
+      return u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? v / 1000 : v;
+    };
+
     const rows: any[] = [];
     for (const a of allocRows) {
       const qty = Number(a.allocated_quantity) || Number(a.required_quantity) || 12;
+      const uWt = parseUnitWt(a.product_name || '');
       rows.push({
-        'VENDOR': a.vendor_name || '',
-        'VENDOR CODE': a.vendor_code || '',
-        'PRODUCT NAME': a.product_name || `Requirement #${a.requirement_id}`,
-        'HSN CODE': a.hsn_code || '',
-        'CARTONS': 1,
-        'UNITS PER CARTON': qty,
-        'TOTAL QTY': qty,
-        'UNIT WT (KG)': 0.5,
-        'NET WT (KG)': Math.round(qty * 0.5 * 100) / 100,
-        'GROSS WT (KG)': Math.round(qty * 0.525 * 100) / 100,
-        'UNIT PRICE (INR)': 0,
-        'MRP': 0,
-        'DISCOUNT %': 0,
-        'GST %': 0,
-        'CURRENCY': 'INR',
-        'NOTES': a.notes || a.req_notes || '',
+        'Vendor Name': pickedVendor?.name || a.vendor_name || '',
+        'Product Name': a.product_name || `Requirement #${a.requirement_id}`,
+        'Unit Type': a.req_unit || 'Bags',
+        'Quantity': qty,
+        'Unit Per Carton': 1,
+        'Unit Weight (KG)': uWt,
+        'Price Per KG': '',
+        'Price Per Unit': '',
+        'Total Price': '',
       });
     }
 
     for (const r of unallocatedReqs) {
       const qty = Number(r.required_quantity) || 12;
+      const uWt = parseUnitWt(r.product_name || '');
       rows.push({
-        'VENDOR': pickedVendor?.name || '',
-        'VENDOR CODE': pickedVendor?.code || '',
-        'PRODUCT NAME': r.product_name,
-        'HSN CODE': r.hsn_code || '',
-        'CARTONS': 1,
-        'UNITS PER CARTON': qty,
-        'TOTAL QTY': qty,
-        'UNIT WT (KG)': 0.5,
-        'NET WT (KG)': Math.round(qty * 0.5 * 100) / 100,
-        'GROSS WT (KG)': Math.round(qty * 0.525 * 100) / 100,
-        'UNIT PRICE (INR)': 0,
-        'MRP': 0,
-        'DISCOUNT %': 0,
-        'GST %': 0,
-        'CURRENCY': 'INR',
-        'NOTES': r.notes || '',
+        'Vendor Name': pickedVendor?.name || '',
+        'Product Name': r.product_name,
+        'Unit Type': r.unit || 'Bags',
+        'Quantity': qty,
+        'Unit Per Carton': 1,
+        'Unit Weight (KG)': uWt,
+        'Price Per KG': '',
+        'Price Per Unit': '',
+        'Total Price': '',
       });
     }
 
     if (rows.length === 0) {
       rows.push({
-        'VENDOR': 'Sample Vendor',
-        'VENDOR CODE': 'VEND-001',
-        'PRODUCT NAME': 'SAMPLE BISCUIT 200G',
-        'HSN CODE': '1905.31.10',
-        'CARTONS': 10,
-        'UNITS PER CARTON': 24,
-        'TOTAL QTY': 240,
-        'UNIT WT (KG)': 0.2,
-        'NET WT (KG)': 48,
-        'GROSS WT (KG)': 50.4,
-        'UNIT PRICE (INR)': 45,
-        'MRP': 55,
-        'DISCOUNT %': 0,
-        'GST %': 0,
-        'CURRENCY': 'INR',
-        'NOTES': '',
+        'Vendor Name': pickedVendor?.name || 'Sample Vendor',
+        'Product Name': 'NAGA MAIDA 1KG',
+        'Unit Type': 'Bags',
+        'Quantity': 200,
+        'Unit Per Carton': 25,
+        'Unit Weight (KG)': 1,
+        'Price Per KG': '',
+        'Price Per Unit': '',
+        'Total Price': '',
       });
     }
 
