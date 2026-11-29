@@ -235,8 +235,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
   const [paymentForm, setPaymentForm] = useState({
     vendor_id: 0,
-    total_purchase_amount: 100000,
-    advance_paid: 60000,
+    total_purchase_amount: 0,
+    advance_paid: 0,
     payment_ref: 'TT-' + Math.floor(100000 + Math.random() * 900000),
     payment_method: 'BANK_TT',
     payment_type: 'ADVANCE',
@@ -266,7 +266,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       : Math.round(piSum * 100) / 100;
     const paid = summary && summary.paid_amount > 0
       ? Math.max(0, Math.round((total - summary.paid_amount) * 100) / 100)
-      : Math.round(total * 0.6 * 100) / 100;
+      : 0;  // let the user enter the actual advance amount
     return { total, paid };
   };
 

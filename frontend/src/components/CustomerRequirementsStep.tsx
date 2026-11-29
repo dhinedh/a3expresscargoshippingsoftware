@@ -72,7 +72,9 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
         }
         const merged = Array.from(map.values());
         setCustomerList(merged);
-        if (!selectedCustomerId && merged.length > 0) {
+        // Always sync selectedCustomerId: if it's 0 or not found in list, pick first
+        const isValidId = merged.some((c) => c.id === selectedCustomerId);
+        if (!isValidId && merged.length > 0) {
           setSelectedCustomerId(merged[0].id);
         }
       })

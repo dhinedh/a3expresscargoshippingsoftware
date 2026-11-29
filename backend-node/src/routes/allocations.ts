@@ -7,6 +7,120 @@ import { recalculateShipment } from '../services/calculationEngine.js';
 export const allocationsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
+// ── Ensure all tables exist (idempotent, safe to run on every startup) ─────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS customer_quotation_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    requirement_id INTEGER,
+    vendor_id INTEGER,
+    product_name TEXT NOT NULL,
+    hsn_code TEXT,
+    quantity REAL DEFAULT 1.0,
+    unit TEXT DEFAULT 'PCS',
+    unit_price_inr REAL DEFAULT 0.0,
+    unit_cost_lkr REAL DEFAULT 0.0,
+    estimated_selling_price_lkr REAL DEFAULT 0.0,
+    customer_target_price REAL,
+    approval_status TEXT DEFAULT 'PENDING',
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS customer_quotation_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    quotation_item_id INTEGER,
+    product_name TEXT NOT NULL,
+    action_type TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_vendor_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    vendor_id INTEGER NOT NULL,
+    payment_ref TEXT NOT NULL,
+    payment_type TEXT DEFAULT 'ADVANCE',
+    amount_paid REAL DEFAULT 0.0,
+    currency TEXT DEFAULT 'INR',
+    payment_date TEXT,
+    payment_method TEXT DEFAULT 'BANK_TT',
+    status TEXT DEFAULT 'COMPLETED',
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_purchase_orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    vendor_id INTEGER NOT NULL,
+    po_number TEXT NOT NULL,
+    po_date TEXT,
+    total_amount REAL DEFAULT 0.0,
+    currency TEXT DEFAULT 'INR',
+    status TEXT DEFAULT 'CONFIRMED',
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_actual_vendor_invoice_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    vendor_id INTEGER,
+    product_name TEXT NOT NULL,
+    proforma_price REAL DEFAULT 0.0,
+    actual_price REAL DEFAULT 0.0,
+    proforma_cartons INTEGER DEFAULT 0,
+    actual_cartons INTEGER DEFAULT 0,
+    proforma_units REAL DEFAULT 0.0,
+    actual_units REAL DEFAULT 0.0,
+    proforma_net_weight_kg REAL DEFAULT 0.0,
+    actual_net_weight_kg REAL DEFAULT 0.0,
+    proforma_gross_weight_kg REAL DEFAULT 0.0,
+    actual_gross_weight_kg REAL DEFAULT 0.0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_packing_lists (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    packing_list_number TEXT,
+    generated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    notes TEXT
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_packing_list_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    packing_list_id INTEGER NOT NULL,
+    shipment_id INTEGER NOT NULL,
+    product_name TEXT NOT NULL,
+    cartons_count INTEGER DEFAULT 0,
+    qty_units REAL DEFAULT 0.0,
+    net_weight_kg REAL DEFAULT 0.0,
+    gross_weight_kg REAL DEFAULT 0.0,
+    hsn_code TEXT,
+    notes TEXT
+  )
+`);
+// ───────────────────────────────────────────────────────────────────────────────
+
 // GET /api/v1/shipments/:id/allocations
 allocationsRouter.get('/:id/allocations', (req: Request, res: Response) => {
   try {
