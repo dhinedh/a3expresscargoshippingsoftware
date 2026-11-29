@@ -507,6 +507,169 @@ allocationsRouter.get('/:id/vendor-payments/summary', (req: Request, res: Respon
   }
 });
 
+// POST /api/v1/shipments/:id/proforma-actual-comparison
+allocationsRouter.post('/:id/proforma-actual-comparison', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const vendorId = Number(req.query.vendor_id ?? req.body?.vendor_id);
+    const actualItems: any[] = Array.isArray(req.body) ? req.body : (req.body?.actual_items || []);
+
+    if (!vendorId) {
+      return res.status(400).json({ detail: 'vendor_id is required' });
+    }
+
+    const shipment = db.get<any>(`SELECT id FROM shipments WHERE id = ?`, shipmentId);
+    if (!shipment) {
+      return res.status(404).json({ detail: 'Shipment not found' });
+    }
+
+    const proformaList = db.all<any>(
+      `SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ? AND vendor_id = ?`,
+      shipmentId,
+      vendorId
+    );
+    const pfMap = new Map<string, any>();
+    for (const pi of proformaList) {
+      pfMap.set(String(pi.product_name || '').trim().toLowerCase(), pi);
+    }
+
+    db.run(
+      `DELETE FROM shipment_actual_vendor_invoice_items WHERE shipment_id = ? AND vendor_id = ?`,
+      shipmentId,
+      vendorId
+    );
+
+    const matchedKeys = new Set<string>();
+    const results: any[] = [];
+
+    for (const item of actualItems) {
+      const name = String(item.product_name || '').trim();
+      const normName = name.toLowerCase();
+      const actPrice = Number(item.actual_price) || 0;
+      const actCartons = Number(item.actual_cartons) || 0;
+      const actUnits = Number(item.actual_units) || 0;
+      const actNetWt = Number(item.actual_net_weight_kg) || 0;
+      const actGrossWt = Number(item.actual_gross_weight_kg) || 0;
+
+      const pfItem = pfMap.get(normName);
+      let pfPrice = 0;
+      let pfCartons = 0;
+      let pfUnits = 0;
+      let pfNetWt = 0;
+      let pfGrossWt = 0;
+      let priceMismatch = false;
+      let qtyMismatch = true;
+      let weightMismatch = false;
+      let status = 'ADDITIONAL_PRODUCT';
+      let noteStr = 'Additional Product: Present in Actual Invoice but NOT in Vendor Proforma';
+
+      if (pfItem) {
+        matchedKeys.add(normName);
+        pfPrice = Number(pfItem.proforma_price) || 0;
+        pfCartons = Number(pfItem.cartons_count) || 0;
+        pfUnits = Number(pfItem.proforma_qty) || 0;
+        pfNetWt = Number(pfItem.net_weight_kg) || 0;
+        pfGrossWt = Number(pfItem.gross_weight_kg) || 0;
+
+        priceMismatch = Math.abs(actPrice - pfPrice) > 0.01;
+        qtyMismatch = Math.abs(actUnits - pfUnits) > 0.01 || Math.abs(actCartons - pfCartons) > 0.01;
+        weightMismatch = Math.abs(actNetWt - pfNetWt) > 0.1;
+        status = !(priceMismatch || qtyMismatch || weightMismatch) ? 'PERFECT_MATCH' : 'MISMATCH_DETECTED';
+
+        const notes: string[] = [];
+        if (priceMismatch) notes.push(`Price: Proforma ₹${pfPrice} vs Actual ₹${actPrice}`);
+        if (qtyMismatch) notes.push(`Qty: Proforma ${pfUnits} vs Actual ${actUnits}`);
+        if (weightMismatch) notes.push(`Weight: Proforma ${pfNetWt}kg vs Actual ${actNetWt}kg`);
+        noteStr = notes.length > 0 ? notes.join(' | ') : 'Perfect Match';
+      }
+
+      db.run(
+        `INSERT INTO shipment_actual_vendor_invoice_items (
+          shipment_id, vendor_id, product_name,
+          proforma_price, actual_price, proforma_cartons, actual_cartons,
+          proforma_units, actual_units, proforma_net_weight_kg, actual_net_weight_kg,
+          proforma_gross_weight_kg, actual_gross_weight_kg,
+          price_mismatch, qty_mismatch, weight_mismatch, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+        shipmentId, vendorId, name,
+        Math.round(pfPrice * 100) / 100, Math.round(actPrice * 100) / 100,
+        Math.round(pfCartons * 100) / 100, Math.round(actCartons * 100) / 100,
+        Math.round(pfUnits * 100) / 100, Math.round(actUnits * 100) / 100,
+        Math.round(pfNetWt * 100) / 100, Math.round(actNetWt * 100) / 100,
+        Math.round(pfGrossWt * 100) / 100, Math.round(actGrossWt * 100) / 100,
+        priceMismatch ? 1 : 0, qtyMismatch ? 1 : 0, weightMismatch ? 1 : 0, noteStr
+      );
+
+      results.push({
+        product_name: name,
+        proforma_price: pfPrice,
+        actual_price: actPrice,
+        proforma_cartons: pfCartons,
+        actual_cartons: actCartons,
+        proforma_units: pfUnits,
+        actual_units: actUnits,
+        proforma_net_weight_kg: pfNetWt,
+        actual_net_weight_kg: actNetWt,
+        price_mismatch: priceMismatch,
+        qty_mismatch: qtyMismatch,
+        weight_mismatch: weightMismatch,
+        status,
+        notes: noteStr,
+      });
+    }
+
+    // Any missing proforma items not in actual delivery
+    for (const [normKey, pfItem] of pfMap.entries()) {
+      if (matchedKeys.has(normKey)) continue;
+      const pfPrice = Number(pfItem.proforma_price) || 0;
+      const pfCartons = Number(pfItem.cartons_count) || 0;
+      const pfUnits = Number(pfItem.proforma_qty) || 0;
+      const pfNetWt = Number(pfItem.net_weight_kg) || 0;
+      const pfGrossWt = Number(pfItem.gross_weight_kg) || 0;
+      const noteStr = 'Short-Shipped / Missing in Actual Delivery Invoice';
+
+      db.run(
+        `INSERT INTO shipment_actual_vendor_invoice_items (
+          shipment_id, vendor_id, product_name,
+          proforma_price, actual_price, proforma_cartons, actual_cartons,
+          proforma_units, actual_units, proforma_net_weight_kg, actual_net_weight_kg,
+          proforma_gross_weight_kg, actual_gross_weight_kg,
+          price_mismatch, qty_mismatch, weight_mismatch, notes, created_at
+        ) VALUES (?, ?, ?, ?, 0, ?, 0, ?, 0, ?, 0, ?, 0, 0, 1, 1, ?, CURRENT_TIMESTAMP)`,
+        shipmentId, vendorId, pfItem.product_name,
+        pfPrice, pfCartons, pfUnits, pfNetWt, pfGrossWt, noteStr
+      );
+
+      results.push({
+        product_name: pfItem.product_name,
+        proforma_price: pfPrice,
+        actual_price: 0,
+        proforma_cartons: pfCartons,
+        actual_cartons: 0,
+        proforma_units: pfUnits,
+        actual_units: 0,
+        proforma_net_weight_kg: pfNetWt,
+        actual_net_weight_kg: 0,
+        price_mismatch: false,
+        qty_mismatch: true,
+        weight_mismatch: true,
+        status: 'MISSING_IN_ACTUAL',
+        notes: noteStr,
+      });
+    }
+
+    res.json({
+      shipment_id: shipmentId,
+      vendor_id: vendorId,
+      total_items_audited: results.length,
+      mismatches: results.filter((r) => r.status !== 'PERFECT_MATCH').length,
+      results,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/v1/shipments/:id/proforma-actual-comparison
 allocationsRouter.get('/:id/proforma-actual-comparison', (req: Request, res: Response) => {
   try {
