@@ -2782,6 +2782,25 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </span>
                   </div>
 
+                  {/* 2b. Units per Carton */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Units per Carton *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      min="1"
+                      value={piForm.units_per_carton}
+                      onChange={e => updatePiFormField('units_per_carton', Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                    />
+                    <span className="block text-[10px] text-slate-500 mt-1">
+                      {piForm.unit_weight_val || 0} {piForm.unit_weight_unit || 'KG'} / unit
+                    </span>
+                  </div>
+
                   {/* 3. Net Price / KG & Total Price (Always bi-directional) */}
                   <div className={piForm.price_basis === 'TOTAL_LOT' ? 'sm:col-span-1 grid grid-cols-2 gap-2' : 'sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100'}>
                     <div>
