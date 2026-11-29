@@ -31,8 +31,8 @@ requirementsRouter.post('/:id/requirements', (req, res) => {
         let hsn = body.hsn_code ? String(body.hsn_code).trim() : null;
         const result = db.run(`INSERT INTO shipment_customer_requirements (
         shipment_id, customer_id, product_name, hsn_code,
-        required_quantity, unit, notes, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_ALLOCATION', CURRENT_TIMESTAMP)`, shipmentId, body.customer_id, prodName, hsn, body.required_quantity || 1.0, body.unit || 'KG', body.notes || null);
+        required_quantity, unit, notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`, shipmentId, body.customer_id || null, prodName, hsn, body.required_quantity || 1.0, body.unit || 'KG', body.notes || null);
         const created = db.get(`SELECT * FROM shipment_customer_requirements WHERE id = ?`, result.lastInsertRowid);
         res.status(201).json(created);
     }
@@ -52,8 +52,8 @@ requirementsRouter.put('/:id/requirements/:reqId', (req, res) => {
         required_quantity = COALESCE(?, required_quantity),
         unit = COALESCE(?, unit),
         notes = COALESCE(?, notes),
-        status = COALESCE(?, status)
-      WHERE id = ? AND shipment_id = ?`, body.product_name, body.hsn_code, body.required_quantity, body.unit, body.notes, body.status, reqId, shipmentId);
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND shipment_id = ?`, body.product_name ?? null, body.hsn_code ?? null, body.required_quantity ?? null, body.unit ?? null, body.notes ?? null, reqId, shipmentId);
         const updated = db.get(`SELECT * FROM shipment_customer_requirements WHERE id = ?`, reqId);
         res.json(updated);
     }

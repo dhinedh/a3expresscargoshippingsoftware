@@ -56,14 +56,18 @@ allocationsRouter.post('/:id/proforma-items', (req, res) => {
     try {
         const shipmentId = parseInt(req.params.id, 10);
         const body = req.body;
+        const proformaQty = Number(body.proforma_qty) || 1.0;
+        const proformaPrice = Number(body.proforma_price) || 0.0;
+        const totalPayable = Number(body.total_payable) || (proformaQty * proformaPrice);
         const result = db.run(`INSERT INTO shipment_vendor_proforma_items (
-        shipment_id, vendor_id, allocation_id, product_name, hsn_code,
-        proforma_qty, proforma_unit, proforma_price, currency,
-        net_weight_kg, gross_weight_kg, unit_weight_val, unit_weight_unit,
-        no_bags_qty, pkt_size_g, remarks
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, shipmentId, body.vendor_id, body.allocation_id || null, body.product_name, body.hsn_code || null, body.proforma_qty || 1.0, body.proforma_unit || 'PCS', body.proforma_price || 0.0, body.currency || 'INR', body.net_weight_kg || 0.0, body.gross_weight_kg || 0.0, body.unit_weight_val || 0.0, body.unit_weight_unit || 'KG', body.no_bags_qty || 0, body.pkt_size_g || 0, body.remarks || null);
+        shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
+        proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
+        net_weight_kg, gross_weight_kg, proforma_price, mrp, discount_pct, gst_pct,
+        total_payable, currency, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`, shipmentId, body.allocation_id || null, body.vendor_id, body.product_name, body.sku || '', body.hsn_code || null, proformaQty, Number(body.cartons_count ?? body.no_bags_qty) || 0, Number(body.units_per_carton ?? body.pkt_size_g) || 0, Number(body.unit_weight_val) || 0.0, body.unit_weight_unit || 'KG', Number(body.net_weight_kg) || 0.0, Number(body.gross_weight_kg) || 0.0, proformaPrice, Number(body.mrp) || 0.0, Number(body.discount_pct) || 0.0, Number(body.gst_pct) || 0.0, totalPayable, body.currency || 'INR', body.notes ?? body.remarks ?? null);
         const created = db.get(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, result.lastInsertRowid);
-        res.status(201).json(created);
+        const vendor = created?.vendor_id ? db.get(`SELECT * FROM vendors WHERE id = ?`, created.vendor_id) : null;
+        res.status(201).json({ ...created, vendor: vendor || null });
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -76,22 +80,29 @@ allocationsRouter.put('/:id/proforma-items/:itemId', (req, res) => {
         const itemId = parseInt(req.params.itemId, 10);
         const body = req.body;
         db.run(`UPDATE shipment_vendor_proforma_items SET
+        vendor_id = COALESCE(?, vendor_id),
+        allocation_id = COALESCE(?, allocation_id),
         product_name = COALESCE(?, product_name),
+        sku = COALESCE(?, sku),
         hsn_code = COALESCE(?, hsn_code),
         proforma_qty = COALESCE(?, proforma_qty),
-        proforma_unit = COALESCE(?, proforma_unit),
-        proforma_price = COALESCE(?, proforma_price),
-        currency = COALESCE(?, currency),
-        net_weight_kg = COALESCE(?, net_weight_kg),
-        gross_weight_kg = COALESCE(?, gross_weight_kg),
+        cartons_count = COALESCE(?, cartons_count),
+        units_per_carton = COALESCE(?, units_per_carton),
         unit_weight_val = COALESCE(?, unit_weight_val),
         unit_weight_unit = COALESCE(?, unit_weight_unit),
-        no_bags_qty = COALESCE(?, no_bags_qty),
-        pkt_size_g = COALESCE(?, pkt_size_g),
-        remarks = COALESCE(?, remarks)
-      WHERE id = ? AND shipment_id = ?`, body.product_name, body.hsn_code, body.proforma_qty, body.proforma_unit, body.proforma_price, body.currency, body.net_weight_kg, body.gross_weight_kg, body.unit_weight_val, body.unit_weight_unit, body.no_bags_qty, body.pkt_size_g, body.remarks, itemId, shipmentId);
+        net_weight_kg = COALESCE(?, net_weight_kg),
+        gross_weight_kg = COALESCE(?, gross_weight_kg),
+        proforma_price = COALESCE(?, proforma_price),
+        mrp = COALESCE(?, mrp),
+        discount_pct = COALESCE(?, discount_pct),
+        gst_pct = COALESCE(?, gst_pct),
+        total_payable = COALESCE(?, total_payable),
+        currency = COALESCE(?, currency),
+        notes = COALESCE(?, notes)
+      WHERE id = ? AND shipment_id = ?`, body.vendor_id ?? null, body.allocation_id ?? null, body.product_name ?? null, body.sku ?? null, body.hsn_code ?? null, body.proforma_qty ?? null, body.cartons_count ?? body.no_bags_qty ?? null, body.units_per_carton ?? body.pkt_size_g ?? null, body.unit_weight_val ?? null, body.unit_weight_unit ?? null, body.net_weight_kg ?? null, body.gross_weight_kg ?? null, body.proforma_price ?? null, body.mrp ?? null, body.discount_pct ?? null, body.gst_pct ?? null, body.total_payable ?? null, body.currency ?? null, body.notes ?? body.remarks ?? null, itemId, shipmentId);
         const updated = db.get(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, itemId);
-        res.json(updated);
+        const vendor = updated?.vendor_id ? db.get(`SELECT * FROM vendors WHERE id = ?`, updated.vendor_id) : null;
+        res.json({ ...updated, vendor: vendor || null });
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -124,7 +135,7 @@ allocationsRouter.post('/:id/convert-to-products', (req, res) => {
           shipment_id, customer_id, product_name, hsn_code, quantity,
           unit, purchase_price, currency, weight_val, weight_unit,
           net_weight_kg, gross_weight_kg, no_bags_qty, pkt_size_g, is_active
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, 1)`, shipmentId, defaultCustId, item.product_name, item.hsn_code, item.proforma_qty, item.proforma_unit, item.proforma_price, item.currency, item.unit_weight_val, item.net_weight_kg, item.gross_weight_kg, item.no_bags_qty, item.pkt_size_g);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, 1)`, shipmentId, defaultCustId, item.product_name, item.hsn_code, item.proforma_qty, 'PCS', item.proforma_price, item.currency, item.unit_weight_val, item.net_weight_kg, item.gross_weight_kg, item.cartons_count || 0, item.units_per_carton || 0);
         }
         recalculateShipment(shipmentId);
         res.json(s);

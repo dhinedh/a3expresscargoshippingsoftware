@@ -39,10 +39,10 @@ requirementsRouter.post('/:id/requirements', (req: Request, res: Response) => {
     const result = db.run(
       `INSERT INTO shipment_customer_requirements (
         shipment_id, customer_id, product_name, hsn_code,
-        required_quantity, unit, notes, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_ALLOCATION', CURRENT_TIMESTAMP)`,
+        required_quantity, unit, notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       shipmentId,
-      body.customer_id,
+      body.customer_id || null,
       prodName,
       hsn,
       body.required_quantity || 1.0,
@@ -71,10 +71,10 @@ requirementsRouter.put('/:id/requirements/:reqId', (req: Request, res: Response)
         required_quantity = COALESCE(?, required_quantity),
         unit = COALESCE(?, unit),
         notes = COALESCE(?, notes),
-        status = COALESCE(?, status)
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND shipment_id = ?`,
-      body.product_name, body.hsn_code, body.required_quantity,
-      body.unit, body.notes, body.status, reqId, shipmentId
+      body.product_name ?? null, body.hsn_code ?? null, body.required_quantity ?? null,
+      body.unit ?? null, body.notes ?? null, reqId, shipmentId
     );
 
     const updated = db.get<any>(`SELECT * FROM shipment_customer_requirements WHERE id = ?`, reqId);
