@@ -129,33 +129,86 @@ requirementsRouter.post('/:id/requirements/upload-excel', upload.single('file'),
     if (!s) return res.status(404).json({ detail: 'Shipment not found' });
 
     const customers = db.all<any>(`SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ?`, shipmentId);
-    const defaultCustId = customers.length > 0 ? customers[0].id : 1;
+    const allCustomers = db.all<any>(`SELECT * FROM customers ORDER BY id ASC`);
+    const defaultCustId = customers.length > 0 ? customers[0].id : (allCustomers.length > 0 ? allCustomers[0].id : 1);
 
     const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows: any[] = XLSX.utils.sheet_to_json(sheet);
+    const rawRows: any[] = XLSX.utils.sheet_to_json(sheet);
 
-    for (const r of rows) {
-      const pName = r.product_name || r.product || r.item_name || r.description;
-      if (!pName) continue;
+    const processedRows: any[] = [];
+    for (const raw of rawRows) {
+      const r: Record<string, any> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        const normKey = String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        r[normKey] = v;
+      }
 
-      db.run(
-        `INSERT INTO shipment_customer_requirements (
-          shipment_id, customer_id, product_name, hsn_code,
-          required_quantity, unit, notes, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_ALLOCATION', CURRENT_TIMESTAMP)`,
+      const pName = r.product_name || r.product_sku_name || r.product || r.item_name || r.sku || r.description || r.name;
+      if (!pName || !String(pName).trim()) continue;
+      const cleanName = String(pName).trim();
+
+      const custText = String(r.customer || r.customer_name || '').trim().toLowerCase();
+      let rowCustId = defaultCustId;
+      if (custText) {
+        const matchedCust = allCustomers.find(
+          (c) => String(c.name || '').toLowerCase() === custText || String(c.code || '').toLowerCase() === custText
+        );
+        if (matchedCust) rowCustId = matchedCust.id;
+      }
+
+      const qty = parseFloat(r.required_quantity ?? r.required_qty ?? r.quantity ?? r.qty ?? 1) || 1.0;
+      const unit = String(r.unit || r.uom || 'PCS').trim() || 'PCS';
+      const hsn = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null;
+      const notes = r.notes || r.remarks || r.specifications ? String(r.notes || r.remarks || r.specifications).trim() : null;
+
+      const existing = db.get<any>(
+        `SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? AND LOWER(TRIM(product_name)) = LOWER(?)`,
         shipmentId,
-        defaultCustId,
-        String(pName).trim(),
-        r.hsn_code || r.hs_code || null,
-        parseFloat(r.quantity || r.qty || 1.0),
-        r.unit || 'KG',
-        r.notes || null
+        cleanName
       );
+
+      if (existing) {
+        db.run(
+          `UPDATE shipment_customer_requirements SET
+            customer_id = ?,
+            hsn_code = COALESCE(?, hsn_code),
+            required_quantity = ?,
+            unit = ?,
+            notes = COALESCE(?, notes),
+            updated_at = CURRENT_TIMESTAMP
+           WHERE id = ?`,
+          rowCustId,
+          hsn,
+          qty,
+          unit,
+          notes,
+          existing.id
+        );
+        processedRows.push(db.get<any>(`SELECT * FROM shipment_customer_requirements WHERE id = ?`, existing.id));
+      } else {
+        const ins = db.run(
+          `INSERT INTO shipment_customer_requirements (
+            shipment_id, customer_id, product_name, hsn_code,
+            required_quantity, unit, notes, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          shipmentId,
+          rowCustId,
+          cleanName,
+          hsn,
+          qty,
+          unit,
+          notes
+        );
+        processedRows.push(db.get<any>(`SELECT * FROM shipment_customer_requirements WHERE id = ?`, ins.lastInsertRowid));
+      }
     }
 
-    const allReqs = db.all<any>(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ?`, shipmentId);
-    res.json(allReqs);
+    if (processedRows.length === 0) {
+      return res.status(400).json({ detail: 'No valid product rows found in uploaded Excel file. Expected column: Product / SKU Name (or product_name).' });
+    }
+
+    res.json(processedRows);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
