@@ -206,6 +206,32 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       ]);
       setShipment(sData);
       setAllCustomers(cData);
+
+      // Resume at the shipment's latest progressed stage if no later tab is saved in localStorage
+      const savedMainTab = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`) as MainTabType | null;
+      if (!savedMainTab || savedMainTab === 'config') {
+        let inferredTab: MainTabType = 'config';
+        if (sData.status === 'COMPLETED' || sData.current_stage === 'ACTUALS') {
+          inferredTab = 'actuals';
+        } else if (sData.current_stage === 'DOCUMENTS') {
+          inferredTab = 'documents';
+        } else if (sData.current_stage === 'QUOTATIONS') {
+          inferredTab = 'quotations';
+        } else if ((sData.products?.length || 0) > 0) {
+          inferredTab = 'products';
+        } else if ((sData.requirements?.length || 0) > 0) {
+          inferredTab = 'customer_alloc';
+        } else if ((sData.customers?.length || 0) > 0) {
+          inferredTab = 'requirements';
+        }
+        if (inferredTab !== 'config') {
+          setActiveTab(inferredTab);
+        } else if (savedMainTab) {
+          setActiveTabState(savedMainTab);
+        }
+      } else {
+        setActiveTabState(savedMainTab);
+      }
       if (itemsResp && itemsResp.items) {
         setSavedItems(itemsResp.items);
       }
