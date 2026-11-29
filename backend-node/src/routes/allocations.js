@@ -549,41 +549,27 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
             : [];
         const allocatedReqIds = new Set(allocRows.map((a) => Number(a.requirement_id)));
         const unallocatedReqs = reqs.filter((r) => !allocatedReqIds.has(Number(r.id)));
-        const parseUnitWt = (name) => {
-            const m = String(name || '').match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
-            if (!m)
-                return 0.5;
-            const v = parseFloat(m[1]);
-            const u = m[2].toLowerCase();
-            return u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? v / 1000 : v;
-        };
         const rows = [];
         for (const a of allocRows) {
             const qty = Number(a.allocated_quantity) || Number(a.required_quantity) || 12;
-            const uWt = parseUnitWt(a.product_name || '');
             rows.push({
                 'Vendor Name': pickedVendor?.name || a.vendor_name || '',
                 'Product Name': a.product_name || `Requirement #${a.requirement_id}`,
                 'Unit Type': a.req_unit || 'Bags',
                 'Quantity': qty,
                 'Unit Per Carton': 1,
-                'Unit Weight (KG)': uWt,
-                'Price Per KG': '',
                 'Price Per Unit': '',
                 'Total Price': '',
             });
         }
         for (const r of unallocatedReqs) {
             const qty = Number(r.required_quantity) || 12;
-            const uWt = parseUnitWt(r.product_name || '');
             rows.push({
                 'Vendor Name': pickedVendor?.name || '',
                 'Product Name': r.product_name,
                 'Unit Type': r.unit || 'Bags',
                 'Quantity': qty,
                 'Unit Per Carton': 1,
-                'Unit Weight (KG)': uWt,
-                'Price Per KG': '',
                 'Price Per Unit': '',
                 'Total Price': '',
             });
@@ -595,8 +581,6 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
                 'Unit Type': 'Bags',
                 'Quantity': 200,
                 'Unit Per Carton': 25,
-                'Unit Weight (KG)': 1,
-                'Price Per KG': '',
                 'Price Per Unit': '',
                 'Total Price': '',
             });
