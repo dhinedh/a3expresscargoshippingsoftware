@@ -193,19 +193,22 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [searchLoading, setSearchLoading] = useState(false);
   const [tariffDropdownOpen, setTariffDropdownOpen] = useState(false);
   const [selectedTariff, setSelectedTariff] = useState<TariffSearchResult | null>(null);
+  const [proformaItems, setProformaItems] = useState<any[]>([]);
   const typeaheadWrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadShipment = async () => {
     setLoading(true);
     try {
-      const [sData, cData, itemsResp] = await Promise.all([
+      const [sData, cData, itemsResp, piData] = await Promise.all([
         apiClient.getShipmentDetails(shipmentId),
         apiClient.getCustomers(),
-        apiClient.getItemEntries().catch(() => null)
+        apiClient.getItemEntries().catch(() => null),
+        apiClient.getProformaItems(shipmentId).catch(() => [])
       ]);
       setShipment(sData);
       setAllCustomers(cData);
+      setProformaItems(Array.isArray(piData) ? piData : []);
 
       // Resume at the shipment's latest progressed stage if no later tab is saved in localStorage
       const savedMainTab = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`) as MainTabType | null;
@@ -368,12 +371,15 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
     setParsedNotice(notice);
 
+    const piMatch = findProformaMatch(value);
     setProductForm(f => ({
       ...f,
       product_name: value,
-      weight_val: parsed.detectedWeightVal !== null ? newWeightVal : f.weight_val,
-      weight_unit: parsed.detectedWeightVal !== null ? newWeightUnit : f.weight_unit,
-      quantity: parsed.detectedQuantity !== null ? newQty : f.quantity,
+      weight_val: parsed.detectedWeightVal !== null ? newWeightVal : (f.weight_val || Number(piMatch?.unit_weight_val) || 0),
+      weight_unit: parsed.detectedWeightVal !== null ? newWeightUnit : (f.weight_unit || piMatch?.unit_weight_unit || 'KG'),
+      quantity: parsed.detectedQuantity !== null ? newQty : (f.quantity > 0 ? f.quantity : (Number(piMatch?.proforma_qty) || 1)),
+      purchase_price: f.purchase_price > 0 ? f.purchase_price : (Number(piMatch?.proforma_price) || 0),
+      currency: f.purchase_price > 0 ? f.currency : (piMatch?.currency || f.currency),
     }));
 
     setSelectedTariff(null);
@@ -507,20 +513,38 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [quickAddCustomer, setQuickAddCustomer] = useState<CustomerFormData>({ name: '', country: 'Sri Lanka' });
   const [showQuickNewCustomer, setShowQuickNewCustomer] = useState<boolean>(false);
 
-  const selectFromRequirement = (req: any) => {
+  const findProformaMatch = (productName: string, list = proformaItems) => {
+    const clean = (productName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!clean || !list.length) return null;
+    return (
+      list.find(pi => (pi.product_name || '').trim().toLowerCase().replace(/\s+/g, ' ') === clean) ||
+      list.find(pi => {
+        const piName = (pi.product_name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        return piName.includes(clean) || clean.includes(piName);
+      }) ||
+      null
+    );
+  };
+
+  const selectFromRequirement = (req: any, piList = proformaItems) => {
     const reqCust =
       allCustomers.find(c => c.id === req.customer_id) ||
       req.customer ||
       shipment?.customers[0] ||
       allCustomers[0];
+    const pi = findProformaMatch(req.product_name, piList);
     const mappedUnit = (req.unit || 'PCS').toUpperCase();
     setProductForm(f => ({
       ...f,
       customer_id: reqCust?.id || f.customer_id || 1,
       product_name: req.product_name || '',
-      hsn_code: req.hsn_code || f.hsn_code,
-      quantity: Number(req.required_quantity) || 1,
-      unit: mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit,
+      hsn_code: pi?.hsn_code || req.hsn_code || f.hsn_code,
+      quantity: pi && Number(pi.proforma_qty) > 0 ? Number(pi.proforma_qty) : (Number(req.required_quantity) || 1),
+      unit: pi ? 'PCS' : (mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit),
+      purchase_price: pi && Number(pi.proforma_price) > 0 ? Number(pi.proforma_price) : f.purchase_price,
+      currency: pi?.currency || f.currency || 'INR',
+      weight_val: pi && Number(pi.unit_weight_val) > 0 ? Number(pi.unit_weight_val) : f.weight_val,
+      weight_unit: pi?.unit_weight_unit || f.weight_unit || 'KG',
     }));
     if (reqCust && (!shipment || shipment.customers.length === 0)) {
       setQuickAddCustomer({
@@ -575,13 +599,25 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   };
 
   // Save Manual Product
-  const openAddProductModal = () => {
+  const openAddProductModal = async () => {
     setEditingProduct(null);
     setShowQuickNewCustomer(false);
+
+    let latestPIs = proformaItems;
+    try {
+      const fresh = await apiClient.getProformaItems(shipmentId);
+      if (Array.isArray(fresh)) {
+        latestPIs = fresh;
+        setProformaItems(fresh);
+      }
+    } catch {
+      // keep cached proformaItems
+    }
 
     const reqs = shipment?.requirements || [];
     const existingNames = new Set((shipment?.products || []).map(p => (p.product_name || '').trim().toLowerCase()));
     const firstPendingReq = reqs.find(r => !existingNames.has((r.product_name || '').trim().toLowerCase())) || reqs[0];
+    const pi = firstPendingReq ? findProformaMatch(firstPendingReq.product_name, latestPIs) : latestPIs[0] || null;
 
     const defaultCust =
       (firstPendingReq ? allCustomers.find(c => c.id === firstPendingReq.customer_id) || firstPendingReq.customer : null) ||
@@ -603,20 +639,21 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     const mappedUnit = (firstPendingReq?.unit || 'PCS').toUpperCase();
     setProductForm({
       customer_id: defaultCust?.id || 1,
-      product_name: firstPendingReq?.product_name || '',
+      product_name: firstPendingReq?.product_name || pi?.product_name || '',
       product_category: '',
-      hsn_code: firstPendingReq?.hsn_code || '',
-      quantity: firstPendingReq ? Number(firstPendingReq.required_quantity) || 1 : 1,
-      weight_val: 0,
-      weight_unit: 'KG',
-      unit: mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit,
-      purchase_price: 0,
-      currency: 'INR',
+      hsn_code: pi?.hsn_code || firstPendingReq?.hsn_code || '',
+      quantity: pi && Number(pi.proforma_qty) > 0 ? Number(pi.proforma_qty) : (firstPendingReq ? Number(firstPendingReq.required_quantity) || 1 : 1),
+      weight_val: pi && Number(pi.unit_weight_val) > 0 ? Number(pi.unit_weight_val) : 0,
+      weight_unit: pi?.unit_weight_unit || 'KG',
+      unit: pi ? 'PCS' : (mappedUnit === 'CARTON' ? 'BOXES' : mappedUnit),
+      purchase_price: pi && Number(pi.proforma_price) > 0 ? Number(pi.proforma_price) : 0,
+      currency: pi?.currency || 'INR',
       save_to_favorite: false,
     });
     setShowProductModal(true);
-    if (firstPendingReq?.product_name) {
-      handleProductNameSearchChange(firstPendingReq.product_name);
+    const targetName = firstPendingReq?.product_name || pi?.product_name;
+    if (targetName) {
+      handleProductNameSearchChange(targetName);
     }
   };
 
