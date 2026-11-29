@@ -837,8 +837,8 @@ allocationsRouter.post('/:id/packing-lists/next-number', (req: Request, res: Res
       catch { return []; }
     })();
     const sequence = existing.length + 1;
-    const shipment = db.get<any>(`SELECT shipment_key FROM shipments WHERE id = ?`, shipmentId);
-    const keyPart = (shipment?.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
+    const shipment = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+    const keyPart = (shipment?.shipment_number || shipment?.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
     const plNumber = `PL-${keyPart}-${String(sequence).padStart(3, '0')}`;
 
     res.json({ pl_number: plNumber, sequence_val: sequence, vendor_id: vendorId });
@@ -855,7 +855,7 @@ allocationsRouter.post('/:id/packing-lists/generate', (req: Request, res: Respon
     const vendorId = req.query.vendor_id ? Number(req.query.vendor_id) : null;
     const notes = req.query.notes ? String(req.query.notes) : (req.body?.notes || null);
 
-    const shipment = db.get<any>(`SELECT id, shipment_key FROM shipments WHERE id = ?`, shipmentId);
+    const shipment = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
     if (!shipment) return res.status(404).json({ detail: 'Shipment not found' });
 
     // Determine next PL number
@@ -864,7 +864,7 @@ allocationsRouter.post('/:id/packing-lists/generate', (req: Request, res: Respon
       catch { return []; }
     })();
     const sequence = existing.length + 1;
-    const keyPart = (shipment.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
+    const keyPart = (shipment.shipment_number || shipment.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
     const plNumber = `PL-${keyPart}-${String(sequence).padStart(3, '0')}`;
 
     // Fetch proforma items (filtered by vendor if supplied)
