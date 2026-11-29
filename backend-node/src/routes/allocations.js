@@ -91,11 +91,16 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS shipment_packing_lists (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     shipment_id INTEGER NOT NULL,
+    vendor_id INTEGER,
     packing_list_number TEXT,
     generated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     notes TEXT
   )
 `);
+try {
+    db.exec(`ALTER TABLE shipment_packing_lists ADD COLUMN vendor_id INTEGER`);
+}
+catch { /* column already exists */ }
 db.exec(`
   CREATE TABLE IF NOT EXISTS shipment_packing_list_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -394,6 +399,21 @@ allocationsRouter.post('/:id/vendor-payments', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// DELETE /api/v1/shipments/:id/vendor-payments/:paymentId
+allocationsRouter.delete('/:id/vendor-payments/:paymentId', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        const paymentId = parseInt(req.params.paymentId, 10);
+        const result = db.run(`DELETE FROM shipment_vendor_payments WHERE id = ? AND shipment_id = ?`, paymentId, shipmentId);
+        if (result.changes === 0) {
+            return res.status(404).json({ detail: 'Vendor payment not found' });
+        }
+        res.json({ deleted: true, payment_id: paymentId });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // GET /api/v1/shipments/:id/vendor-payments/summary
 allocationsRouter.get('/:id/vendor-payments/summary', (req, res) => {
     try {
@@ -458,8 +478,11 @@ allocationsRouter.get('/:id/vendor-payments/summary', (req, res) => {
                 .reduce((acc, p) => acc + (Number(p.amount_paid) || 0), 0);
             const totalPaid = vPayments.reduce((acc, p) => acc + (Number(p.amount_paid) || 0), 0);
             const pendingAmount = Math.max(0, totalPurchase - totalPaid);
+            const excessAmount = Math.max(0, totalPaid - totalPurchase);
             let paymentStatus = 'UNPAID';
-            if (pendingAmount <= 0.01 && totalPurchase > 0)
+            if (excessAmount > 0.01 && totalPurchase > 0)
+                paymentStatus = 'OVERPAID';
+            else if (pendingAmount <= 0.01 && totalPurchase > 0)
                 paymentStatus = 'FULLY_PAID';
             else if (totalPaid > 0)
                 paymentStatus = 'PARTIALLY_PAID';
@@ -471,6 +494,7 @@ allocationsRouter.get('/:id/vendor-payments/summary', (req, res) => {
                 advance_amount: Math.round(advancePaid * 100) / 100,
                 paid_amount: Math.round(totalPaid * 100) / 100,
                 pending_amount: Math.round(pendingAmount * 100) / 100,
+                excess_amount: Math.round(excessAmount * 100) / 100,
                 payment_status: paymentStatus,
                 payments_list: vPayments.map((p) => ({
                     id: p.id,
@@ -694,8 +718,8 @@ allocationsRouter.post('/:id/packing-lists/generate', (req, res) => {
             }
         })();
         // Create the packing list header
-        const plResult = db.run(`INSERT INTO shipment_packing_lists (shipment_id, packing_list_number, generated_at, notes)
-       VALUES (?, ?, CURRENT_TIMESTAMP, ?)`, shipmentId, plNumber, notes ?? null);
+        const plResult = db.run(`INSERT INTO shipment_packing_lists (shipment_id, vendor_id, packing_list_number, generated_at, notes)
+       VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?)`, shipmentId, vendorId ?? null, plNumber, notes ?? null);
         const plId = plResult.lastInsertRowid;
         // Insert line items from proforma
         const insertedItems = [];

@@ -369,6 +369,11 @@ export const apiClient = {
     return res.data;
   },
 
+  deleteVendorPayment: async (shipmentId: number, paymentId: number): Promise<any> => {
+    const res = await axios.delete(`${API_BASE}/shipments/${shipmentId}/vendor-payments/${paymentId}`);
+    return res.data;
+  },
+
   // Proforma vs Actual Comparison
   compareProformaActualInvoice: async (shipmentId: number, vendorId: number, actualItems: any[]): Promise<any> => {
     const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/proforma-actual-comparison?vendor_id=${vendorId}`, actualItems);

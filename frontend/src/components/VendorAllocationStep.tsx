@@ -335,9 +335,13 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     }
   };
 
-  const handleGenerateNextPackingList = async () => {
+  const handleGenerateNextPackingList = async (vendorId?: number) => {
     try {
-      const res = await apiClient.generatePackingListFromReceiving(shipmentId, undefined, 'Generated continuous Packing List after physical receiving verification');
+      const res = await apiClient.generatePackingListFromReceiving(
+        shipmentId,
+        vendorId,
+        'Generated continuous Packing List after physical receiving verification'
+      );
       alert(`Continuous Packing List generated: ${res.pl_number} (Sequence #${res.sequence_val})`);
       loadPackingLists();
     } catch (err) {
@@ -1939,13 +1943,21 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <span className="text-[11px] font-mono text-slate-500">{vPymt.vendor_code}</span>
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
-                      vPymt.payment_status === 'FULLY_PAID'
+                      vPymt.payment_status === 'OVERPAID'
+                        ? 'bg-rose-100 text-rose-900 border-rose-300'
+                        : vPymt.payment_status === 'FULLY_PAID'
                         ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
                         : vPymt.payment_status === 'PARTIALLY_PAID'
                         ? 'bg-amber-100 text-amber-900 border-amber-300'
                         : 'bg-rose-100 text-rose-900 border-rose-300'
                     }`}>
-                      {vPymt.payment_status === 'FULLY_PAID' ? '✓ FULLY PAID' : vPymt.payment_status === 'PARTIALLY_PAID' ? 'PARTIALLY PAID' : 'UNPAID'}
+                      {vPymt.payment_status === 'OVERPAID'
+                        ? `⚠ OVERPAID (+₹${(vPymt.excess_amount ?? Math.max(0, (vPymt.paid_amount || 0) - (vPymt.total_purchase_amount || 0))).toLocaleString()})`
+                        : vPymt.payment_status === 'FULLY_PAID'
+                        ? '✓ FULLY PAID'
+                        : vPymt.payment_status === 'PARTIALLY_PAID'
+                        ? 'PARTIALLY PAID'
+                        : 'UNPAID'}
                     </span>
                   </div>
 
@@ -1973,8 +1985,24 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             <span className="font-bold text-purple-900">{tx.payment_ref}</span>
                             <span className="text-slate-500 ml-2">({tx.payment_type})</span>
                           </div>
-                          <div className="font-bold text-emerald-800">
-                            ₹{tx.amount_paid?.toLocaleString()}
+                          <div className="flex items-center gap-2 font-bold text-emerald-800">
+                            <span>₹{tx.amount_paid?.toLocaleString()}</span>
+                            <button
+                              type="button"
+                              title="Delete this payment record"
+                              onClick={async () => {
+                                if (!window.confirm(`Delete payment ${tx.payment_ref} (₹${tx.amount_paid?.toLocaleString()})?`)) return;
+                                try {
+                                  await apiClient.deleteVendorPayment(shipmentId, tx.id);
+                                  loadVendorPayments();
+                                } catch {
+                                  alert('Failed to delete payment record');
+                                }
+                              }}
+                              className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -2114,13 +2142,20 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {vendors.length === 0 ? (
-                <div className="col-span-3 text-xs text-slate-400 italic bg-slate-50 p-4 rounded-xl border border-slate-200">
-                  No allocated vendors found in this shipment.
-                </div>
-              ) : (
-                vendors.map(v => {
+              {(() => {
+                const allocatedVendors = vendors.filter(
+                  v => allocations.some(a => a.vendor_id === v.id) || proformaItems.some(pi => pi.vendor_id === v.id)
+                );
+                if (allocatedVendors.length === 0) {
+                  return (
+                    <div className="col-span-3 text-xs text-slate-400 italic bg-slate-50 p-4 rounded-xl border border-slate-200">
+                      No allocated vendors found in this shipment.
+                    </div>
+                  );
+                }
+                return allocatedVendors.map(v => {
                   const vAllocs = allocations.filter(a => a.vendor_id === v.id);
+                  const vPis = proformaItems.filter(pi => pi.vendor_id === v.id);
                   const hasPL = packingListRecords.some((pl: any) => pl.vendor_id === v.id || pl.vendor_name === v.name);
                   const status = hasPL ? 'DELIVERED' : 'IN_TRANSIT';
 
@@ -2146,8 +2181,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         <div className="text-[11px] text-slate-500 font-mono">Supplier Code: {v.code}</div>
 
                         <div className="bg-white p-2.5 rounded-xl border border-slate-200 text-xs space-y-1">
-                          <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Allocated Products ({vAllocs.length}):</div>
-                          {vAllocs.map(a => {
+                          <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            Allocated Products ({vAllocs.length > 0 ? vAllocs.length : vPis.length}):
+                          </div>
+                          {vAllocs.length > 0 ? vAllocs.map(a => {
                             const r = requirements.find(req => req.id === a.requirement_id);
                             return (
                               <div key={a.id} className="flex justify-between items-center text-[11px] py-0.5">
@@ -2155,7 +2192,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 <span className="font-mono text-blue-700 font-bold">{a.allocated_quantity} {a.unit}</span>
                               </div>
                             );
-                          })}
+                          }) : vPis.map(pi => (
+                            <div key={pi.id} className="flex justify-between items-center text-[11px] py-0.5">
+                              <span className="font-semibold text-slate-800">{pi.product_name}</span>
+                              <span className="font-mono text-blue-700 font-bold">{pi.proforma_qty} PCS</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -2169,7 +2211,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              handleGenerateNextPackingList();
+                              handleGenerateNextPackingList(v.id);
                             }}
                             className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
                           >
@@ -2180,8 +2222,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       </div>
                     </div>
                   );
-                })
-              )}
+                });
+              })()}
             </div>
           </div>
 
