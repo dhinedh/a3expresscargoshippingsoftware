@@ -5,7 +5,8 @@ import {
   Search,
   RefreshCw,
   FileSpreadsheet,
-  ShieldCheck
+  ShieldCheck,
+  Plus
 } from 'lucide-react';
 import type { Chapter, TariffLine, PaginatedTariffResponse, AuthUser } from './types';
 import {
@@ -85,6 +86,67 @@ export function App() {
   const [uploading, setUploading] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+
+  // Manual Add Tariff Line Modal State
+  const [showAddTariffModal, setShowAddTariffModal] = useState(false);
+  const [savingTariff, setSavingTariff] = useState(false);
+  const [newTariffForm, setNewTariffForm] = useState({
+    hs_code: '',
+    description: '',
+    chapter_id: '',
+    unit: 'KG',
+    general_duty_rate: '20.0%',
+    vat_rate: '18.0%',
+    pal_rate: '10.0%',
+    cess_rate: '0%',
+    sscl_rate: '2.5%',
+  });
+
+  const handleSaveNewTariff = async (keepOpen: boolean) => {
+    if (!newTariffForm.description.trim()) {
+      alert('Please enter a Description.');
+      return;
+    }
+    setSavingTariff(true);
+    try {
+      await apiClient.createTariffLine({
+        hs_code: newTariffForm.hs_code.trim() || undefined,
+        description: newTariffForm.description.trim(),
+        chapter_id: newTariffForm.chapter_id ? Number(newTariffForm.chapter_id) : undefined,
+        unit: newTariffForm.unit.trim() || 'KG',
+        general_duty_rate: newTariffForm.general_duty_rate.trim() || undefined,
+        vat_rate: newTariffForm.vat_rate.trim() || undefined,
+        pal_rate: newTariffForm.pal_rate.trim() || undefined,
+        cess_rate: newTariffForm.cess_rate.trim() || undefined,
+        sscl_rate: newTariffForm.sscl_rate.trim() || undefined,
+      } as any);
+      fetchTariffLines();
+      if (keepOpen) {
+        setNewTariffForm(prev => ({
+          ...prev,
+          hs_code: '',
+          description: '',
+        }));
+      } else {
+        setShowAddTariffModal(false);
+        setNewTariffForm({
+          hs_code: '',
+          description: '',
+          chapter_id: '',
+          unit: 'KG',
+          general_duty_rate: '20.0%',
+          vat_rate: '18.0%',
+          pal_rate: '10.0%',
+          cess_rate: '0%',
+          sscl_rate: '2.5%',
+        });
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.detail || err.response?.data?.error || 'Failed to add tariff line');
+    } finally {
+      setSavingTariff(false);
+    }
+  };
 
   // Filters
   const [query, setQuery] = useState('');
@@ -393,6 +455,15 @@ export function App() {
                   </option>
                 ))}
               </select>
+
+              <button
+                type="button"
+                onClick={() => setShowAddTariffModal(true)}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Tariff</span>
+              </button>
             </div>
 
             {/* Tariff Lines Table */}
@@ -476,6 +547,160 @@ export function App() {
                 </div>
               )}
             </div>
+
+            {/* Add Tariff Line Modal */}
+            {showAddTariffModal && (
+              <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-800">Add Tariff Line Manually</h3>
+                      <p className="text-xs text-slate-500">Enter HS code and duty rates one by one.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddTariffModal(false)}
+                      className="text-slate-400 hover:text-slate-600 cursor-pointer text-sm font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">HS Code</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.hs_code}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, hs_code: e.target.value })}
+                          placeholder="e.g. 1905.31.10"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Chapter (Optional)</label>
+                        <select
+                          value={newTariffForm.chapter_id}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, chapter_id: e.target.value })}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white"
+                        >
+                          <option value="">Auto-detect from HS Code</option>
+                          {chapters.map((ch) => (
+                            <option key={ch.id} value={ch.id}>
+                              Ch {ch.chapter_number} - {ch.chapter_title || 'Untitled'}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
+                      <input
+                        type="text"
+                        value={newTariffForm.description}
+                        onChange={(e) => setNewTariffForm({ ...newTariffForm, description: e.target.value })}
+                        placeholder="e.g. Sweet biscuits"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Gen Duty</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.general_duty_rate}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, general_duty_rate: e.target.value })}
+                          placeholder="20.0%"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">VAT</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.vat_rate}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, vat_rate: e.target.value })}
+                          placeholder="18.0%"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">PAL</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.pal_rate}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, pal_rate: e.target.value })}
+                          placeholder="10.0%"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">CESS</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.cess_rate}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, cess_rate: e.target.value })}
+                          placeholder="30.0%"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">SSCL</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.sscl_rate}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, sscl_rate: e.target.value })}
+                          placeholder="2.5%"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
+                        <input
+                          type="text"
+                          value={newTariffForm.unit}
+                          onChange={(e) => setNewTariffForm({ ...newTariffForm, unit: e.target.value })}
+                          placeholder="KG"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddTariffModal(false)}
+                      className="px-3.5 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingTariff}
+                      onClick={() => handleSaveNewTariff(true)}
+                      className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingTariff ? 'Saving...' : 'Save & Add Another'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingTariff}
+                      onClick={() => handleSaveNewTariff(false)}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingTariff ? 'Saving...' : 'Save & Close'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

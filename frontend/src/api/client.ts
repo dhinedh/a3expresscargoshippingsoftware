@@ -88,6 +88,12 @@ export const apiClient = {
     return res.data;
   },
 
+  // Create Tariff Line manually
+  createTariffLine: async (data: Partial<TariffLine>): Promise<TariffLine> => {
+    const res = await axios.post(`${API_BASE}/tariff/lines`, data);
+    return res.data;
+  },
+
   // Update Tariff Line (Human verification / edit step)
   updateTariffLine: async (lineId: number, data: Partial<TariffLine>): Promise<TariffLine> => {
     const res = await axios.put(`${API_BASE}/tariff/lines/${lineId}`, data);

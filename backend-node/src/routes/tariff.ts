@@ -111,6 +111,57 @@ tariffRouter.get('/lines', (req: Request, res: Response) => {
   }
 });
 
+// POST /api/v1/tariff/lines
+tariffRouter.post('/lines', (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    const description = String(body.description || '').trim();
+    const hsCode = body.hs_code ? String(body.hs_code).trim() : null;
+    if (!description) {
+      return res.status(400).json({ detail: 'Description is required' });
+    }
+
+    let chapterId = body.chapter_id ? Number(body.chapter_id) : null;
+    if (!chapterId && hsCode) {
+      const chNum = hsCode.replace(/\./g, '').slice(0, 2);
+      if (chNum) {
+        const ch = db.get<any>(`SELECT id FROM chapters WHERE chapter_number = ? OR chapter_number = ? LIMIT 1`, chNum, String(parseInt(chNum, 10)));
+        if (ch) chapterId = ch.id;
+      }
+    }
+    if (!chapterId) {
+      const firstCh = db.get<any>(`SELECT id FROM chapters ORDER BY id ASC LIMIT 1`);
+      chapterId = firstCh?.id || 1;
+    }
+
+    const result = db.run(
+      `INSERT INTO tariff_lines (
+        chapter_id, hs_code, description, unit,
+        general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate,
+        excise_rate, scl_rate, notes, is_verified
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      chapterId,
+      hsCode,
+      description,
+      body.unit || 'KG',
+      body.general_duty_rate || null,
+      body.vat_rate || null,
+      body.pal_rate || null,
+      body.cess_rate || null,
+      body.sscl_rate || null,
+      body.excise_rate || null,
+      body.scl_rate || null,
+      body.notes || null,
+      body.is_verified === false ? 0 : 1
+    );
+
+    const created = db.get<any>(`SELECT * FROM tariff_lines WHERE id = ?`, result.lastInsertRowid);
+    res.status(201).json(created);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // PUT /api/v1/tariff/lines/:id
 tariffRouter.put('/lines/:id', (req: Request, res: Response) => {
   try {
