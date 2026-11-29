@@ -2612,48 +2612,68 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </div>
               </div>
 
-              {/* Dynamic Multi-Unit Pricing & Auto-Calculation Section */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
-                <div className="flex items-center justify-between">
+              {/* Clear Single-Source Pricing & Total Section */}
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3.5">
+                {/* Header + Currency */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Calculator className="w-4 h-4 text-emerald-600" />
-                    <span>Pricing Unit Basis, Unit Price, Quantity & Total Price</span>
+                    <Calculator className="w-4 h-4 text-blue-600" />
+                    <span>Pricing &amp; Total</span>
                   </label>
-                  <span className="text-[10px] text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                    ⚡ Auto-calculates across all fields
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-500">Currency:</span>
+                    <select
+                      value={piForm.currency}
+                      onChange={e => updatePiFormField('currency', e.target.value)}
+                      className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white cursor-pointer"
+                    >
+                      <option value="INR">INR (₹)</option>
+                      <option value="USD">USD ($)</option>
+                    </select>
+                  </div>
                 </div>
 
-                {/* 4 Interactive Controls Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-                  
-                  {/* 1. Dropdown Button to Select Unit Basis */}
-                  <div className="flex flex-col justify-between">
-                    <label className="block text-xs font-bold text-slate-700 mb-1 min-h-[28px] flex items-end leading-tight">
-                      <span>1. Select Pricing Unit *</span>
-                    </label>
-                    <select
-                      value={piForm.price_basis}
-                      onChange={e => updatePiFormField('price_basis', e.target.value as any)}
-                      className="w-full px-2 py-2 border-2 border-blue-400 focus:border-blue-600 rounded-lg text-xs font-bold text-blue-900 bg-blue-50/50 shadow-xs cursor-pointer"
-                    >
-                      <option value="PER_CARTON">Per Carton</option>
-                      <option value="PER_UNIT">Per Unit (PCS)</option>
-                      <option value="PER_KG">Per KG Net</option>
-                      <option value="TOTAL_LOT">Whole Lot</option>
-                    </select>
-                    <span className="block text-[10px] text-slate-400 mt-1 font-medium leading-tight">
-                      Basis for calculation
-                    </span>
+                {/* Step 1: Single Segmented Pricing Basis Selector */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600">Price entered as:</span>
+                  <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 border border-slate-200">
+                    {([
+                      { key: 'PER_CARTON', label: 'Per Carton' },
+                      { key: 'PER_UNIT', label: 'Per Unit' },
+                      { key: 'PER_KG', label: 'Per KG Net' },
+                      { key: 'TOTAL_LOT', label: 'Whole Lot' },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => updatePiFormField('price_basis', opt.key)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                          piForm.price_basis === opt.key
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  {/* 2. Text Box to Enter Price of Per Unit */}
-                  <div className="flex flex-col justify-between">
-                    <label className="block text-xs font-bold text-blue-900 mb-1 min-h-[28px] flex items-end leading-tight">
-                      <span>2. Price (per {piForm.price_basis === 'PER_CARTON' ? 'Carton' : piForm.price_basis === 'PER_UNIT' ? 'Unit' : piForm.price_basis === 'PER_KG' ? 'KG' : 'Lot'}) *</span>
+                {/* Step 2: Clean 3-Column Input Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+                  {/* 1. Price per selected basis */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {piForm.price_basis === 'PER_CARTON'
+                        ? 'Price per Carton *'
+                        : piForm.price_basis === 'PER_UNIT'
+                        ? 'Price per Unit *'
+                        : piForm.price_basis === 'PER_KG'
+                        ? 'Price per KG Net *'
+                        : 'Whole Lot Price *'}
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-2 text-xs font-bold text-slate-500">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                         {piForm.currency === 'USD' ? '$' : '₹'}
                       </span>
                       <input
@@ -2677,59 +2697,49 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           else if (piForm.price_basis === 'TOTAL_LOT') updatePiFormField('total_payable', val);
                         }}
                         placeholder="0.00"
-                        className="w-full pl-7 pr-2 py-2 border-2 border-blue-500 focus:border-blue-700 rounded-lg text-xs font-mono font-extrabold text-blue-950 bg-white shadow-xs"
+                        className="w-full pl-7 pr-2.5 py-2 border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
                       />
                     </div>
-                    <span className="block text-[10px] text-blue-600 mt-1 font-medium leading-tight">
-                      Price per selected unit
+                  </div>
+
+                  {/* 2. Cartons Count */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Cartons *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      min="1"
+                      max={piForm.max_required_qty || undefined}
+                      value={piForm.cartons_count}
+                      onChange={e => {
+                        let val = Number(e.target.value);
+                        if (piForm.max_required_qty && val > piForm.max_required_qty) {
+                          val = piForm.max_required_qty;
+                        }
+                        updatePiFormField('cartons_count', val);
+                      }}
+                      className={`w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold bg-white outline-hidden focus:ring-2 focus:ring-blue-500/20 ${
+                        piForm.max_required_qty && piForm.cartons_count >= piForm.max_required_qty
+                          ? 'border-amber-400 text-amber-950'
+                          : 'border-slate-300 focus:border-blue-600 text-slate-900'
+                      }`}
+                    />
+                    <span className="block text-[10px] text-slate-500 mt-1">
+                      = {Number(piForm.proforma_qty || 0).toLocaleString()} units &bull; {Number(piForm.net_weight_kg || 0).toFixed(2)} kg net
+                      {piForm.max_required_qty ? ` (Max ${piForm.max_required_qty})` : ''}
                     </span>
                   </div>
 
-                  {/* 3. Text Box for Quantity */}
-                  <div className="flex flex-col justify-between">
-                    <label className="block text-xs font-bold text-slate-700 mb-1 min-h-[28px] flex items-end leading-tight">
-                      <span>3. Quantity ({piForm.price_basis === 'PER_CARTON' ? 'Cartons' : piForm.price_basis === 'PER_KG' ? 'KG' : piForm.price_basis === 'PER_UNIT' ? 'Units' : 'Lot'}) *</span>
+                  {/* 3. Total Payable */}
+                  <div>
+                    <label className="block text-xs font-bold text-emerald-800 mb-1">
+                      Total Payable ({piForm.currency}) *
                     </label>
                     <div className="relative">
-                      <input
-                        type="number"
-                        step="any"
-                        required
-                        min="1"
-                        max={piForm.max_required_qty || undefined}
-                        value={piForm.cartons_count}
-                        onChange={e => {
-                          let val = Number(e.target.value);
-                          if (piForm.max_required_qty && val > piForm.max_required_qty) {
-                            val = piForm.max_required_qty;
-                          }
-                          updatePiFormField('cartons_count', val);
-                        }}
-                        className={`w-full px-3 py-2 border-2 rounded-lg text-xs font-mono font-bold bg-white shadow-xs ${
-                          piForm.max_required_qty && piForm.cartons_count >= piForm.max_required_qty
-                            ? 'border-amber-400 text-amber-950'
-                            : 'border-emerald-500 text-emerald-950'
-                        }`}
-                      />
-                    </div>
-                    {piForm.max_required_qty ? (
-                      <span className="block text-[10px] text-amber-700 mt-1 font-medium leading-tight">
-                        🔒 Required Qty: {piForm.max_required_qty} (Max)
-                      </span>
-                    ) : (
-                      <span className="block text-[10px] text-slate-400 mt-1 font-medium leading-tight">
-                        Total quantity count
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 4. Text Box for Total Price */}
-                  <div className="flex flex-col justify-between">
-                    <label className="block text-xs font-bold text-emerald-900 mb-1 min-h-[28px] flex items-end leading-tight">
-                      <span>4. Total Price ({piForm.currency}) *</span>
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2 text-xs font-bold text-emerald-600">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
                         {piForm.currency === 'USD' ? '$' : '₹'}
                       </span>
                       <input
@@ -2739,184 +2749,40 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         value={piForm.total_payable}
                         onChange={e => updatePiFormField('total_payable', Number(e.target.value))}
                         placeholder="0.00"
-                        className="w-full pl-7 pr-2 py-2 border-2 border-emerald-500 focus:border-emerald-700 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/50 shadow-xs"
+                        className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
                       />
                     </div>
-                    <span className="block text-[10px] text-emerald-700 mt-1 font-medium leading-tight">
-                      ⚡ Auto-computed (editable)
+                    <span className="block text-[10px] text-emerald-700 mt-1">
+                      Auto-calculated (editable)
                     </span>
                   </div>
-
                 </div>
 
-                {/* Currency & Quick Select */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-700">Currency:</span>
-                    <select
-                      value={piForm.currency}
-                      onChange={e => updatePiFormField('currency', e.target.value)}
-                      className="px-3 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white"
-                    >
-                      <option value="INR">INR (₹)</option>
-                      <option value="USD">USD ($)</option>
-                    </select>
+                {/* Compact Equivalent Rates Summary Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
+                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_UNIT' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
+                    <div className="text-[10px] uppercase font-semibold opacity-75">Per Unit</div>
+                    <div className="font-mono font-bold">
+                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.proforma_price || 0).toFixed(2)}
+                    </div>
                   </div>
-
-                  {/* Quick Select Buttons */}
-                  <div className="hidden sm:flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                    <span className="text-[10px] text-slate-500">Quick Select:</span>
-                    <button
-                      type="button"
-                      onClick={() => updatePiFormField('price_basis', 'PER_CARTON')}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-all ${
-                        piForm.price_basis === 'PER_CARTON' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                      }`}
-                    >
-                      Per Carton
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updatePiFormField('price_basis', 'PER_UNIT')}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-all ${
-                        piForm.price_basis === 'PER_UNIT' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                      }`}
-                    >
-                      Per Unit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updatePiFormField('price_basis', 'PER_KG')}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-all ${
-                        piForm.price_basis === 'PER_KG' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                      }`}
-                    >
-                      Per KG
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updatePiFormField('price_basis', 'TOTAL_LOT')}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-all ${
-                        piForm.price_basis === 'TOTAL_LOT' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                      }`}
-                    >
-                      Whole Lot
-                    </button>
+                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_CARTON' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
+                    <div className="text-[10px] uppercase font-semibold opacity-75">Per Carton</div>
+                    <div className="font-mono font-bold">
+                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}
+                    </div>
                   </div>
-                </div>
-
-                {/* Auto-Calculated Units Breakdown (4 Cards Grid) */}
-                <div className="pt-2 border-t border-slate-200">
-                  <div className="text-[11px] font-bold text-slate-700 mb-2 flex items-center justify-between">
-                    <span>⚡ Auto-Calculated Price Across All Units:</span>
-                    <span className="text-[10px] text-slate-500 italic">(Editing any field recalculates remaining units)</span>
+                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_KG' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
+                    <div className="text-[10px] uppercase font-semibold opacity-75">Per KG Net</div>
+                    <div className="font-mono font-bold">
+                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_kg || 0).toFixed(2)}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    
-                    {/* Card 1: Per Unit */}
-                    <div
-                      onClick={() => updatePiFormField('price_basis', 'PER_UNIT')}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                        piForm.price_basis === 'PER_UNIT'
-                          ? 'bg-blue-100/80 border-blue-500 ring-2 ring-blue-400 text-blue-950 shadow-xs'
-                          : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-800'
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                        <span>Per Unit</span>
-                        {piForm.price_basis === 'PER_UNIT' && <span className="text-[9px] text-blue-700 font-extrabold">Active</span>}
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-xs font-bold text-slate-600">{piForm.currency === 'USD' ? '$' : '₹'}</span>
-                        <input
-                          type="number"
-                          step="any"
-                          value={piForm.proforma_price}
-                          onChange={e => updatePiFormField('proforma_price', Number(e.target.value))}
-                          onClick={e => e.stopPropagation()}
-                          className="w-full text-right font-mono font-bold bg-transparent focus:bg-white px-1 border-b border-dashed border-slate-400 focus:border-blue-600 outline-none text-xs text-blue-950"
-                        />
-                      </div>
+                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'TOTAL_LOT' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
+                    <div className="text-[10px] uppercase font-semibold opacity-75">Whole Lot</div>
+                    <div className="font-mono font-bold">
+                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.total_payable || 0).toLocaleString()}
                     </div>
-
-                    {/* Card 2: Per Carton */}
-                    <div
-                      onClick={() => updatePiFormField('price_basis', 'PER_CARTON')}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                        piForm.price_basis === 'PER_CARTON'
-                          ? 'bg-blue-100/80 border-blue-500 ring-2 ring-blue-400 text-blue-950 shadow-xs'
-                          : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-800'
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                        <span>Per Carton</span>
-                        {piForm.price_basis === 'PER_CARTON' && <span className="text-[9px] text-blue-700 font-extrabold">Active</span>}
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-xs font-bold text-slate-600">{piForm.currency === 'USD' ? '$' : '₹'}</span>
-                        <input
-                          type="number"
-                          step="any"
-                          value={piForm.price_per_carton}
-                          onChange={e => updatePiFormField('price_per_carton', Number(e.target.value))}
-                          onClick={e => e.stopPropagation()}
-                          className="w-full text-right font-mono font-bold bg-transparent focus:bg-white px-1 border-b border-dashed border-slate-400 focus:border-blue-600 outline-none text-xs text-blue-950"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Card 3: Per KG */}
-                    <div
-                      onClick={() => updatePiFormField('price_basis', 'PER_KG')}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                        piForm.price_basis === 'PER_KG'
-                          ? 'bg-blue-100/80 border-blue-500 ring-2 ring-blue-400 text-blue-950 shadow-xs'
-                          : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-800'
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                        <span>Per KG Net</span>
-                        {piForm.price_basis === 'PER_KG' && <span className="text-[9px] text-blue-700 font-extrabold">Active</span>}
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-xs font-bold text-slate-600">{piForm.currency === 'USD' ? '$' : '₹'}</span>
-                        <input
-                          type="number"
-                          step="any"
-                          value={piForm.price_per_kg}
-                          onChange={e => updatePiFormField('price_per_kg', Number(e.target.value))}
-                          onClick={e => e.stopPropagation()}
-                          className="w-full text-right font-mono font-bold bg-transparent focus:bg-white px-1 border-b border-dashed border-slate-400 focus:border-blue-600 outline-none text-xs text-blue-950"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Card 4: Whole Lot */}
-                    <div
-                      onClick={() => updatePiFormField('price_basis', 'TOTAL_LOT')}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                        piForm.price_basis === 'TOTAL_LOT'
-                          ? 'bg-blue-100/80 border-blue-500 ring-2 ring-blue-400 text-blue-950 shadow-xs'
-                          : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-800'
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                        <span>Whole Lot</span>
-                        {piForm.price_basis === 'TOTAL_LOT' && <span className="text-[9px] text-blue-700 font-extrabold">Active</span>}
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-xs font-bold text-slate-600">{piForm.currency === 'USD' ? '$' : '₹'}</span>
-                        <input
-                          type="number"
-                          step="any"
-                          value={piForm.total_payable}
-                          onChange={e => updatePiFormField('total_payable', Number(e.target.value))}
-                          onClick={e => e.stopPropagation()}
-                          className="w-full text-right font-mono font-bold bg-transparent focus:bg-white px-1 border-b border-dashed border-slate-400 focus:border-blue-600 outline-none text-xs text-blue-950"
-                        />
-                      </div>
-                    </div>
-
                   </div>
                 </div>
               </div>

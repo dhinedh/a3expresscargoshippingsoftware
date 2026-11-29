@@ -67,7 +67,54 @@ export async function restoreFromMongo(): Promise<void> {
       }
     }
 
-    // 3. Restore Shipments
+    // 3. Restore Item Entries
+    const mongoItems = await mongoDb.collection('item_entries').find({}).toArray();
+    for (const item of mongoItems) {
+      if (!item.id || !item.item_name) continue;
+      const existing = db.get<{ id: number }>('SELECT id FROM item_entries WHERE id = ?', item.id);
+      if (!existing) {
+        db.run(
+          `INSERT OR IGNORE INTO item_entries (
+            id, item_name, item_category, item_classification, unit, notes, currency,
+            tariff_line_id, hs_code, tariff_description,
+            general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate, excise_rate, scl_rate,
+            weight_val, weight_unit, is_favorite, purchase_price, price_per_kg,
+            total_quantity_kg, per_month_qty_kg, total_value, per_month_value,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          item.id,
+          item.item_name,
+          item.item_category ?? 'General Cargo',
+          item.item_classification ?? 'GENERAL',
+          item.unit ?? 'KG',
+          item.notes ?? null,
+          item.currency ?? 'INR',
+          item.tariff_line_id ?? null,
+          item.hs_code ?? null,
+          item.tariff_description ?? null,
+          item.general_duty_rate ?? null,
+          item.vat_rate ?? null,
+          item.pal_rate ?? null,
+          item.cess_rate ?? null,
+          item.sscl_rate ?? null,
+          item.excise_rate ?? null,
+          item.scl_rate ?? null,
+          item.weight_val ?? 0,
+          item.weight_unit ?? 'KG',
+          item.is_favorite ? 1 : 0,
+          item.purchase_price ?? null,
+          item.price_per_kg ?? null,
+          item.total_quantity_kg ?? null,
+          item.per_month_qty_kg ?? null,
+          item.total_value ?? null,
+          item.per_month_value ?? null,
+          item.created_at || new Date().toISOString(),
+          item.updated_at || new Date().toISOString()
+        );
+      }
+    }
+
+    // 4. Restore Shipments
     const mongoShipments = await mongoDb.collection('shipments').find({}).sort({ id: 1 }).toArray();
     let restoredCount = 0;
 
