@@ -204,7 +204,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         apiClient.getShipmentDetails(shipmentId),
         apiClient.getCustomers(),
         apiClient.getItemEntries().catch(() => null),
-        apiClient.getProformaItems(shipmentId).catch(() => [])
+        apiClient.getVendorProformaItems(shipmentId).catch(() => [])
       ]);
       setShipment(sData);
       setAllCustomers(cData);
@@ -605,7 +605,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
     let latestPIs = proformaItems;
     try {
-      const fresh = await apiClient.getProformaItems(shipmentId);
+      const fresh = await apiClient.getVendorProformaItems(shipmentId);
       if (Array.isArray(fresh)) {
         latestPIs = fresh;
         setProformaItems(fresh);
