@@ -28,6 +28,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   type MainTabType = 'config' | 'customers' | 'requirements' | 'customer_alloc' | 'products' | 'quotations' | 'documents' | 'actuals' | 'audit' | 'tracking';
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => {
     const saved = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`);
+    // 'products' tab removed from pipeline — redirect to quotations
+    if (saved === 'products') return 'quotations';
     return (saved as MainTabType) || 'config';
   });
 
@@ -63,8 +65,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
 
   const setActiveTab = (tab: MainTabType) => {
-    localStorage.setItem(`a3_shipment_${shipmentId}_main_tab`, tab);
-    setActiveTabState(tab);
+    // 'products' tab removed from pipeline — redirect to quotations
+    const resolvedTab = tab === 'products' ? 'quotations' : tab;
+    localStorage.setItem(`a3_shipment_${shipmentId}_main_tab`, resolvedTab);
+    setActiveTabState(resolvedTab);
   };
 
   const [vendorSubTab, setVendorSubTab] = useState<
@@ -221,8 +225,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           inferredTab = 'documents';
         } else if (sData.current_stage === 'QUOTATIONS') {
           inferredTab = 'quotations';
-        } else if ((sData.products?.length || 0) > 0) {
-          inferredTab = 'products';
         } else if ((sData.requirements?.length || 0) > 0) {
           inferredTab = 'customer_alloc';
         } else if ((sData.customers?.length || 0) > 0) {
