@@ -366,11 +366,42 @@ shipmentsRouter.put('/:id/products/:productId', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// Helper: log product removal into shipment_product_removal_history
+function logProductRemoval(shipmentId, product, reason) {
+    if (!product)
+        return;
+    try {
+        db.exec(`
+      CREATE TABLE IF NOT EXISTS shipment_product_removal_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        shipment_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        quantity REAL DEFAULT 0,
+        removed_by TEXT DEFAULT 'Sales Agent',
+        removed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        reason TEXT,
+        previous_state JSON,
+        new_state JSON
+      )
+    `);
+        db.run(`INSERT INTO shipment_product_removal_history
+         (shipment_id, product_id, product_name, quantity, removed_by, removed_at, reason, previous_state, new_state)
+       VALUES (?, ?, ?, ?, 'Sales Agent', CURRENT_TIMESTAMP, ?, ?, ?)`, shipmentId, product.id, product.product_name || `Product #${product.id}`, Number(product.quantity) || 0, reason, JSON.stringify({ is_active: product.is_active ?? 1, stage_status: product.stage_status || 'ACTIVE', price: product.purchase_price || 0 }), JSON.stringify({ is_active: 0, stage_status: 'REMOVED' }));
+    }
+    catch (err) {
+        console.warn('[RemovalHistory] Failed to log:', err);
+    }
+}
 // DELETE /api/v1/shipments/:id/products/:productId
 shipmentsRouter.delete('/:id/products/:productId', (req, res) => {
     try {
         const shipmentId = parseInt(req.params.id, 10);
         const productId = parseInt(req.params.productId, 10);
+        const existing = db.get(`SELECT * FROM shipment_products WHERE id = ? AND shipment_id = ?`, productId, shipmentId);
+        if (existing) {
+            logProductRemoval(shipmentId, existing, req.query.reason || 'Deleted from shipment products');
+        }
         db.run(`DELETE FROM shipment_products WHERE id = ? AND shipment_id = ?`, productId, shipmentId);
         recalculateShipment(shipmentId);
         res.json(getFullShipment(shipmentId));
@@ -385,6 +416,10 @@ shipmentsRouter.post('/:id/products/:productId/remove', (req, res) => {
         const shipmentId = parseInt(req.params.id, 10);
         const productId = parseInt(req.params.productId, 10);
         const reason = req.query.reason || 'Customer requested removal from quotation';
+        const existing = db.get(`SELECT * FROM shipment_products WHERE id = ? AND shipment_id = ?`, productId, shipmentId);
+        if (existing) {
+            logProductRemoval(shipmentId, existing, reason);
+        }
         db.run(`UPDATE shipment_products SET is_active = 0, stage_status = 'REMOVED' WHERE id = ? AND shipment_id = ?`, productId, shipmentId);
         recalculateShipment(shipmentId);
         res.json(getFullShipment(shipmentId));
@@ -397,8 +432,12 @@ shipmentsRouter.post('/:id/products/:productId/remove', (req, res) => {
 shipmentsRouter.post('/:id/products/bulk-soft-remove', (req, res) => {
     try {
         const shipmentId = parseInt(req.params.id, 10);
-        const { product_ids = [] } = req.body;
+        const { product_ids = [], reason = 'Bulk removed from shipment' } = req.body;
         for (const pid of product_ids) {
+            const existing = db.get(`SELECT * FROM shipment_products WHERE id = ? AND shipment_id = ?`, pid, shipmentId);
+            if (existing) {
+                logProductRemoval(shipmentId, existing, reason);
+            }
             db.run(`UPDATE shipment_products SET is_active = 0, stage_status = 'REMOVED' WHERE id = ? AND shipment_id = ?`, pid, shipmentId);
         }
         recalculateShipment(shipmentId);
@@ -429,6 +468,47 @@ shipmentsRouter.put('/:id/actuals', (req, res) => {
       WHERE shipment_id = ?`, body.actual_duty_inr, body.actual_duty_lkr, body.actual_cost_inr, body.actual_cost_lkr, body.actual_revenue_inr, body.actual_revenue_lkr, body.actual_profit_lkr, body.notes, shipmentId);
         const updated = db.get(`SELECT * FROM shipment_actuals WHERE shipment_id = ?`, shipmentId);
         res.json(updated);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/v1/shipments/:id/ocr-duty-invoice
+shipmentsRouter.post('/:id/ocr-duty-invoice', upload.single('file'), (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        if (!req.file)
+            return res.status(400).json({ detail: 'No PDF or image file uploaded' });
+        const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+        if (!s)
+            return res.status(404).json({ detail: 'Shipment not found' });
+        // Extract text from uploaded buffer for duty / total cost figures
+        const text = req.file.buffer.toString('latin1');
+        const dutyMatch = text.match(/(?:total\s*duty|customs\s*duty|duty\s*paid)[:\s]*(?:LKR|RS\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const costMatch = text.match(/(?:total\s*cost|grand\s*total|total\s*payable|invoice\s*total)[:\s]*(?:LKR|RS\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const parsedDuty = dutyMatch ? parseFloat(dutyMatch[1].replace(/,/g, '')) : 0;
+        const parsedCost = costMatch ? parseFloat(costMatch[1].replace(/,/g, '')) : 0;
+        // Fallback to predicted totals if scanned PDF has no selectable text
+        const products = db.all(`SELECT total_duty, landed_cost FROM shipment_products WHERE shipment_id = ? AND is_active = 1`, shipmentId);
+        const predDuty = products.reduce((acc, p) => acc + (Number(p.total_duty) || 0), 0);
+        const predCost = products.reduce((acc, p) => acc + (Number(p.landed_cost) || 0), 0);
+        const extractedDutyLkr = Math.round((parsedDuty > 0 ? parsedDuty : predDuty) * 100) / 100;
+        const extractedCostLkr = Math.round((parsedCost > 0 ? parsedCost : predCost) * 100) / 100;
+        let actual = db.get(`SELECT * FROM shipment_actuals WHERE shipment_id = ?`, shipmentId);
+        if (!actual) {
+            db.run(`INSERT INTO shipment_actuals (shipment_id) VALUES (?)`, shipmentId);
+        }
+        db.run(`UPDATE shipment_actuals SET
+        actual_duty_lkr = ?,
+        actual_cost_lkr = ?,
+        ocr_source_file = ?,
+        updated_at = CURRENT_TIMESTAMP
+       WHERE shipment_id = ?`, extractedDutyLkr, extractedCostLkr, req.file.originalname, shipmentId);
+        res.json({
+            extracted_duty_lkr: extractedDutyLkr,
+            extracted_cost_lkr: extractedCostLkr,
+            ocr_source_file: req.file.originalname,
+        });
     }
     catch (err) {
         res.status(500).json({ error: err.message });

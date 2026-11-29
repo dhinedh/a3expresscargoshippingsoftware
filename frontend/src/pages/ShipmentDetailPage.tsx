@@ -2383,7 +2383,14 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       type="number"
                       step="0.01"
                       value={actualsForm.actual_cost_lkr}
-                      onChange={e => setActualsForm({ ...actualsForm, actual_cost_lkr: parseFloat(e.target.value) || 0 })}
+                      onChange={e => {
+                        const cost = parseFloat(e.target.value) || 0;
+                        setActualsForm(prev => ({
+                          ...prev,
+                          actual_cost_lkr: cost,
+                          actual_profit_lkr: Math.round(((prev.actual_revenue_lkr || 0) - cost) * 100) / 100
+                        }));
+                      }}
                       className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
                     />
                   </div>
@@ -2396,7 +2403,14 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       type="number"
                       step="0.01"
                       value={actualsForm.actual_revenue_lkr}
-                      onChange={e => setActualsForm({ ...actualsForm, actual_revenue_lkr: parseFloat(e.target.value) || 0 })}
+                      onChange={e => {
+                        const rev = parseFloat(e.target.value) || 0;
+                        setActualsForm(prev => ({
+                          ...prev,
+                          actual_revenue_lkr: rev,
+                          actual_profit_lkr: Math.round((rev - (prev.actual_cost_lkr || 0)) * 100) / 100
+                        }));
+                      }}
                       className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
                     />
                   </div>
@@ -2423,14 +2437,14 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             </div>
           </div>
 
-          {/* Step 7 Footer Navigation */}
+          {/* Step 8 Footer Navigation */}
           <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveTab('documents')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 6: Invoices & Export Studio
+              ← Step 7: Invoices & Export Studio
             </button>
 
             <button
@@ -2438,21 +2452,21 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('audit')}
               className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>View Step 8: Product Removal Audit Trail</span>
+              <span>View Step 9: Product Removal Audit Trail</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Step 8: Product Removal Audit Trail (Req 15) */}
+      {/* Step 9: Product Removal Audit Trail (Req 15) */}
       {activeTab === 'audit' && (
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <History className="w-5 h-5 text-amber-600" />
-                <span>Step 8: Product Removal Audit Trail (Req 15)</span>
+                <span>Step 9: Product Removal Audit Trail (Req 15)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Complete historical trail of items removed from active purchase requirements for Shipment {shipment.shipment_no}.
@@ -2519,15 +2533,16 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('actuals')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 7: Actuals & Settlement
+              ← Step 8: Actuals & Settlement
             </button>
 
             <button
               type="button"
-              onClick={() => setActiveTab('config')}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+              onClick={() => setActiveTab('tracking')}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              Return to Step 1: Overview
+              <span>Next: Step 10 Operational Tracking</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
