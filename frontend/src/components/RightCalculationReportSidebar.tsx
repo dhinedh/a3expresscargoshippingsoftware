@@ -16,7 +16,7 @@ import {
   Layers,
   Package
 } from 'lucide-react';
-import type { Shipment, ShipmentCustomerRequirement } from '../types';
+import type { Shipment, ShipmentCustomerRequirement, ShipmentVendorProformaItem } from '../types';
 
 interface RightCalculationReportSidebarProps {
   shipment: Shipment | null;
@@ -25,6 +25,7 @@ interface RightCalculationReportSidebarProps {
   onUpdateRates?: (usdRate: number, lkrInrRate: number) => void;
   onOpenTraceability?: (type: string, id: number) => void;
   requirements?: ShipmentCustomerRequirement[];
+  proformaItems?: ShipmentVendorProformaItem[];
 }
 
 // Safe formatting helper to prevent NaN or multi-decimal strings
@@ -43,7 +44,8 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
   onToggle,
   onUpdateRates,
   onOpenTraceability,
-  requirements
+  requirements,
+  proformaItems
 }) => {
   const [activeTab, setActiveTab] = useState<'duty' | 'breakdown' | 'rates' | 'unit_metrics'>('duty');
   const [expandedHsn, setExpandedHsn] = useState<string | null>(null);
@@ -60,12 +62,86 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
     }
   }, [shipment?.usd_rate, shipment?.lkr_inr_rate]);
 
-  // Aggregate background calculations across all products in shipment
+  // Aggregate background calculations across all products (or live PI / requirements fallback)
   const calculations = useMemo(() => {
+    const commonExpLkr = Number(shipment?.common_expenses_lkr) || 0;
+    const rateLkrInr = Number(lkrInrRateSim) || Number(shipment?.lkr_inr_rate) || 3.65;
+    const marginPct = Number(shipment?.profit_margin_pct) || 15.0;
+    const marginMode = shipment?.margin_mode || 'MARGIN_ON_REVENUE';
+
     if (!shipment || !shipment.products || shipment.products.length === 0) {
+      const piList = proformaItems || [];
+      if (piList.length > 0) {
+        let totalQty = 0;
+        let totalWeight = 0;
+        let totalInr = 0;
+        const piSummaries = piList.map((pi) => {
+          const qty = Number(pi.proforma_qty) || 1;
+          const wt = Number(pi.net_weight_kg) || (Number(pi.unit_weight_val) || 0) * qty;
+          const lineInr = Number(pi.total_payable) || (Number(pi.proforma_price) || 0) * qty;
+          const lineLkr = lineInr * rateLkrInr;
+          const lineRevLkr =
+            marginMode === 'MARKUP_ON_COST'
+              ? lineLkr * (1 + marginPct / 100)
+              : marginPct < 100
+              ? lineLkr / (1 - marginPct / 100)
+              : lineLkr * 1.15;
+          totalQty += qty;
+          totalWeight += wt;
+          totalInr += lineInr;
+          return {
+            id: pi.id,
+            name: pi.product_name,
+            hsn: pi.hsn_code || '-',
+            qty,
+            weightKg: wt,
+            purchaseInr: lineInr,
+            dutyLkr: 0,
+            costLkr: lineLkr,
+            revLkr: lineRevLkr,
+            profitLkr: lineRevLkr - lineLkr,
+            dutyPerKg: 0,
+            dutyPerUnit: 0,
+          };
+        });
+
+        const totalPurchaseLkr = totalInr * rateLkrInr;
+        const totalCostLkr = totalPurchaseLkr + commonExpLkr;
+        const totalRevLkr =
+          marginMode === 'MARKUP_ON_COST'
+            ? totalCostLkr * (1 + marginPct / 100)
+            : marginPct < 100
+            ? totalCostLkr / (1 - marginPct / 100)
+            : totalCostLkr * 1.15;
+        const totalProfitLkr = totalRevLkr - totalCostLkr;
+
+        return {
+          totalProducts: piList.length,
+          totalQuantity: totalQty,
+          totalWeightKg: totalWeight,
+          totalPurchaseInr: totalInr,
+          totalPurchaseLkr,
+          totalCalculatedDutyLkr: 0,
+          totalCalculatedDutyInr: 0,
+          effectiveDutyPct: 0,
+          totalFreightLkr: 0,
+          commonExpensesLkr: commonExpLkr,
+          totalCostLkr,
+          totalQuotationRevenueLkr: totalRevLkr,
+          totalProjectedProfitLkr: totalProfitLkr,
+          avgDutyPerKg: 0,
+          avgDutyPerUnit: 0,
+          avgCostPerKg: totalWeight > 0 ? totalCostLkr / totalWeight : 0,
+          dutyBreakdown: { iddLkr: 0, vatLkr: 0, palLkr: 0, cessLkr: 0, ssclLkr: 0, exciseLkr: 0 },
+          productSummaries: piSummaries,
+        };
+      }
+
+      const reqList = requirements || shipment?.requirements || [];
+      const reqQty = reqList.reduce((acc, r) => acc + (Number(r.required_quantity) || 1), 0);
       return {
-        totalProducts: 0,
-        totalQuantity: 0,
+        totalProducts: reqList.length,
+        totalQuantity: reqQty,
         totalWeightKg: 0,
         totalPurchaseInr: 0,
         totalPurchaseLkr: 0,
@@ -73,8 +149,8 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
         totalCalculatedDutyInr: 0,
         effectiveDutyPct: 0,
         totalFreightLkr: 0,
-        commonExpensesLkr: Number(shipment?.common_expenses_lkr) || 0,
-        totalCostLkr: 0,
+        commonExpensesLkr: commonExpLkr,
+        totalCostLkr: commonExpLkr,
         totalQuotationRevenueLkr: 0,
         totalProjectedProfitLkr: 0,
         avgDutyPerKg: 0,

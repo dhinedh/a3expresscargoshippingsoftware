@@ -497,6 +497,13 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     loadShipment();
   }, [shipmentId]);
 
+  useEffect(() => {
+    if (!shipmentId) return;
+    apiClient.getVendorProformaItems(shipmentId)
+      .then(items => { if (Array.isArray(items)) setProformaItems(items); })
+      .catch(() => {});
+  }, [shipmentId, activeTab, isRightSidebarOpen]);
+
   // Save Configuration
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -3211,6 +3218,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         onToggle={toggleRightSidebar}
         onUpdateRates={handleUpdateRatesFromSidebar}
         onOpenTraceability={onOpenTraceability}
+        requirements={shipment.requirements}
+        proformaItems={proformaItems}
       />
     </div>
   );
