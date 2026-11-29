@@ -2261,30 +2261,70 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       </p>
                     </div>
 
-                    {pl.items && pl.items.length > 0 && (
-                      <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
-                        <table className="w-full text-left text-[11px] font-mono">
-                          <thead className="bg-slate-100 text-slate-700 font-bold">
-                            <tr>
-                              <th className="py-1.5 px-2 font-sans">Product</th>
-                              <th className="py-1.5 px-2 text-right">Cartons</th>
-                              <th className="py-1.5 px-2 text-right">Qty</th>
-                              <th className="py-1.5 px-2 text-right">Net Wt</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200">
-                            {pl.items.map((it: any) => (
-                              <tr key={it.id}>
-                                <td className="py-1.5 px-2 font-sans font-semibold text-slate-900">{it.product_name}</td>
-                                <td className="py-1.5 px-2 text-right">{it.cartons_count} CTNS</td>
-                                <td className="py-1.5 px-2 text-right font-bold text-teal-800">{it.qty_units}</td>
-                                <td className="py-1.5 px-2 text-right text-slate-600">{it.net_weight_kg} kg</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
+                    {pl.items && pl.items.length > 0 && (() => {
+                      const totalCartons = pl.items.reduce((s: number, it: any) => s + (Number(it.cartons_count) || 0), 0);
+                      const totalQty     = pl.items.reduce((s: number, it: any) => s + (Number(it.qty_units) || 0), 0);
+                      const totalNetWt   = pl.items.reduce((s: number, it: any) => s + (Number(it.net_weight_kg) || 0), 0);
+                      const totalGrossWt = pl.items.reduce((s: number, it: any) => s + (Number(it.gross_weight_kg) || 0), 0);
+                      return (
+                        <div className="space-y-2">
+                          {/* Summary totals bar */}
+                          <div className="grid grid-cols-3 gap-2 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2.5 text-[11px]">
+                            <div className="text-center">
+                              <p className="text-teal-600 font-semibold uppercase tracking-wide">Total Cartons</p>
+                              <p className="text-teal-900 font-black text-base">{totalCartons} <span className="text-xs font-bold">CTNS</span></p>
+                            </div>
+                            <div className="text-center border-x border-teal-200">
+                              <p className="text-teal-600 font-semibold uppercase tracking-wide">Total Quantity</p>
+                              <p className="text-teal-900 font-black text-base">{totalQty.toLocaleString()} <span className="text-xs font-bold">Units</span></p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-teal-600 font-semibold uppercase tracking-wide">Total Net Wt</p>
+                              <p className="text-teal-900 font-black text-base">{totalNetWt.toFixed(2)} <span className="text-xs font-bold">KG</span></p>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-1 gap-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-[11px]">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500 font-semibold uppercase tracking-wide">Total Gross Wt (Est.)</span>
+                              <span className="text-slate-800 font-bold">{totalGrossWt.toFixed(2)} KG</span>
+                            </div>
+                          </div>
+                          {/* Product table */}
+                          <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                            <table className="w-full text-left text-[11px] font-mono">
+                              <thead className="bg-slate-100 text-slate-700 font-bold">
+                                <tr>
+                                  <th className="py-1.5 px-2 font-sans">Product</th>
+                                  <th className="py-1.5 px-2 text-right">Cartons</th>
+                                  <th className="py-1.5 px-2 text-right">Qty</th>
+                                  <th className="py-1.5 px-2 text-right">Net Wt</th>
+                                  <th className="py-1.5 px-2 text-right">Gross Wt</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-200">
+                                {pl.items.map((it: any) => (
+                                  <tr key={it.id}>
+                                    <td className="py-1.5 px-2 font-sans font-semibold text-slate-900">{it.product_name}</td>
+                                    <td className="py-1.5 px-2 text-right">{it.cartons_count} CTNS</td>
+                                    <td className="py-1.5 px-2 text-right font-bold text-teal-800">{Number(it.qty_units).toLocaleString()}</td>
+                                    <td className="py-1.5 px-2 text-right text-slate-600">{Number(it.net_weight_kg).toFixed(2)} kg</td>
+                                    <td className="py-1.5 px-2 text-right text-slate-500">{Number(it.gross_weight_kg).toFixed(2)} kg</td>
+                                  </tr>
+                                ))}
+                                {/* Footer totals row */}
+                                <tr className="bg-teal-50 font-bold border-t-2 border-teal-300">
+                                  <td className="py-1.5 px-2 font-sans text-teal-900 uppercase text-[10px] tracking-wide">TOTAL</td>
+                                  <td className="py-1.5 px-2 text-right text-teal-900">{totalCartons} CTNS</td>
+                                  <td className="py-1.5 px-2 text-right text-teal-900">{totalQty.toLocaleString()}</td>
+                                  <td className="py-1.5 px-2 text-right text-teal-900">{totalNetWt.toFixed(2)} kg</td>
+                                  <td className="py-1.5 px-2 text-right text-teal-900">{totalGrossWt.toFixed(2)} kg</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
