@@ -491,9 +491,12 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
 
       let vendorId = defaultVendorId;
       const vText = String(r.vendor || r.vendor_name || r.supplier || '').trim().toLowerCase();
-      if (vText) {
+      const vCode = String(r.vendor_code || '').trim().toLowerCase();
+      if (vText || vCode) {
         const matchedV = allVendors.find(
-          (v) => String(v.name || '').toLowerCase() === vText || String(v.code || '').toLowerCase() === vText
+          (v) =>
+            (vText && (String(v.name || '').toLowerCase() === vText || String(v.code || '').toLowerCase() === vText)) ||
+            (vCode && String(v.code || '').toLowerCase() === vCode)
         );
         if (matchedV) vendorId = matchedV.id;
       }
@@ -544,46 +547,91 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
 allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template'], (req: Request, res: Response) => {
   try {
     const shipmentId = req.params.id ? parseInt(req.params.id, 10) : null;
+    const allocRows = shipmentId
+      ? db.all<any>(
+          `SELECT sva.*, v.name as vendor_name, v.code as vendor_code,
+                  scr.product_name, scr.hsn_code, scr.required_quantity, scr.unit as req_unit, scr.notes as req_notes
+           FROM shipment_vendor_allocations sva
+           LEFT JOIN vendors v ON sva.vendor_id = v.id
+           LEFT JOIN shipment_customer_requirements scr ON sva.requirement_id = scr.id
+           WHERE sva.shipment_id = ?
+           ORDER BY v.name ASC, sva.id ASC`,
+          shipmentId
+        )
+      : [];
+
     const reqs = shipmentId
       ? db.all<any>(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? ORDER BY id ASC`, shipmentId)
       : [];
 
-    const rows =
-      reqs.length > 0
-        ? reqs.map((r) => ({
-            'PRODUCT NAME': r.product_name,
-            'HSN CODE': r.hsn_code || '',
-            'CARTONS': 1,
-            'UNITS PER CARTON': Number(r.required_quantity) || 12,
-            'TOTAL QTY': Number(r.required_quantity) || 12,
-            'UNIT WT (KG)': 0.5,
-            'NET WT (KG)': (Number(r.required_quantity) || 12) * 0.5,
-            'GROSS WT (KG)': (Number(r.required_quantity) || 12) * 0.525,
-            'UNIT PRICE (INR)': 0,
-            'MRP': 0,
-            'DISCOUNT %': 0,
-            'GST %': 0,
-            'CURRENCY': 'INR',
-            'NOTES': r.notes || '',
-          }))
-        : [
-            {
-              'PRODUCT NAME': 'SAMPLE BISCUIT 200G',
-              'HSN CODE': '1905.31.10',
-              'CARTONS': 10,
-              'UNITS PER CARTON': 24,
-              'TOTAL QTY': 240,
-              'UNIT WT (KG)': 0.2,
-              'NET WT (KG)': 48,
-              'GROSS WT (KG)': 50.4,
-              'UNIT PRICE (INR)': 45,
-              'MRP': 55,
-              'DISCOUNT %': 0,
-              'GST %': 0,
-              'CURRENCY': 'INR',
-              'NOTES': '',
-            },
-          ];
+    const allocatedReqIds = new Set(allocRows.map((a) => Number(a.requirement_id)));
+    const unallocatedReqs = reqs.filter((r) => !allocatedReqIds.has(Number(r.id)));
+
+    const rows: any[] = [];
+    for (const a of allocRows) {
+      const qty = Number(a.allocated_quantity) || Number(a.required_quantity) || 12;
+      rows.push({
+        'VENDOR': a.vendor_name || '',
+        'VENDOR CODE': a.vendor_code || '',
+        'PRODUCT NAME': a.product_name || `Requirement #${a.requirement_id}`,
+        'HSN CODE': a.hsn_code || '',
+        'CARTONS': 1,
+        'UNITS PER CARTON': qty,
+        'TOTAL QTY': qty,
+        'UNIT WT (KG)': 0.5,
+        'NET WT (KG)': Math.round(qty * 0.5 * 100) / 100,
+        'GROSS WT (KG)': Math.round(qty * 0.525 * 100) / 100,
+        'UNIT PRICE (INR)': 0,
+        'MRP': 0,
+        'DISCOUNT %': 0,
+        'GST %': 0,
+        'CURRENCY': 'INR',
+        'NOTES': a.notes || a.req_notes || '',
+      });
+    }
+
+    for (const r of unallocatedReqs) {
+      const qty = Number(r.required_quantity) || 12;
+      rows.push({
+        'VENDOR': '',
+        'VENDOR CODE': '',
+        'PRODUCT NAME': r.product_name,
+        'HSN CODE': r.hsn_code || '',
+        'CARTONS': 1,
+        'UNITS PER CARTON': qty,
+        'TOTAL QTY': qty,
+        'UNIT WT (KG)': 0.5,
+        'NET WT (KG)': Math.round(qty * 0.5 * 100) / 100,
+        'GROSS WT (KG)': Math.round(qty * 0.525 * 100) / 100,
+        'UNIT PRICE (INR)': 0,
+        'MRP': 0,
+        'DISCOUNT %': 0,
+        'GST %': 0,
+        'CURRENCY': 'INR',
+        'NOTES': r.notes || '',
+      });
+    }
+
+    if (rows.length === 0) {
+      rows.push({
+        'VENDOR': 'Sample Vendor',
+        'VENDOR CODE': 'VEND-001',
+        'PRODUCT NAME': 'SAMPLE BISCUIT 200G',
+        'HSN CODE': '1905.31.10',
+        'CARTONS': 10,
+        'UNITS PER CARTON': 24,
+        'TOTAL QTY': 240,
+        'UNIT WT (KG)': 0.2,
+        'NET WT (KG)': 48,
+        'GROSS WT (KG)': 50.4,
+        'UNIT PRICE (INR)': 45,
+        'MRP': 55,
+        'DISCOUNT %': 0,
+        'GST %': 0,
+        'CURRENCY': 'INR',
+        'NOTES': '',
+      });
+    }
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
