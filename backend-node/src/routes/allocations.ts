@@ -58,14 +58,18 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
   try {
     const shipmentId = parseInt(req.params.id, 10);
     const rows = db.all<any>(
-      `SELECT svpi.*, v.name as vendor_name
+      `SELECT svpi.*, v.name as vendor_name, v.code as vendor_code
        FROM shipment_vendor_proforma_items svpi
        LEFT JOIN vendors v ON svpi.vendor_id = v.id
        WHERE svpi.shipment_id = ?
        ORDER BY svpi.id ASC`,
       shipmentId
     );
-    res.json(rows);
+    const mapped = rows.map((r) => ({
+      ...r,
+      vendor: r.vendor_id ? { id: r.vendor_id, name: r.vendor_name, code: r.vendor_code } : null,
+    }));
+    res.json(mapped);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -226,8 +230,128 @@ allocationsRouter.post('/:id/convert-to-products', (req: Request, res: Response)
 allocationsRouter.get('/:id/preliminary-quotation', (req: Request, res: Response) => {
   try {
     const shipmentId = parseInt(req.params.id, 10);
-    const items = db.all<any>(`SELECT * FROM customer_quotation_items WHERE shipment_id = ?`, shipmentId);
+    const shipment = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+    const lkrInrRate = Number(shipment?.lkr_inr_rate) || 3.65;
+    const marginPct = Number(shipment?.colombo_invoice_margin_pct ?? shipment?.profit_margin_pct) || 15.0;
+
+    // Sync any proforma items missing from customer_quotation_items
+    const proformaItems = db.all<any>(
+      `SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ? ORDER BY id ASC`,
+      shipmentId
+    );
+    const existingQuotes = db.all<any>(
+      `SELECT * FROM customer_quotation_items WHERE shipment_id = ?`,
+      shipmentId
+    );
+
+    for (const pi of proformaItems) {
+      const alreadyExists = existingQuotes.some(
+        (q) =>
+          String(q.product_name || '').toLowerCase() === String(pi.product_name || '').toLowerCase() &&
+          Number(q.vendor_id || 0) === Number(pi.vendor_id || 0)
+      );
+      if (!alreadyExists) {
+        const unitPriceInr = Number(pi.proforma_price) || 0;
+        const unitCostLkr = lkrInrRate > 0 ? unitPriceInr / lkrInrRate : unitPriceInr;
+        const estimatedSellingLkr = unitCostLkr * (1 + marginPct / 100);
+        db.run(
+          `INSERT INTO customer_quotation_items (
+            shipment_id, vendor_id, product_name, hsn_code, quantity, unit,
+            unit_price_inr, unit_cost_lkr, estimated_selling_price_lkr,
+            approval_status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          shipmentId,
+          pi.vendor_id ?? null,
+          pi.product_name,
+          pi.hsn_code ?? null,
+          Number(pi.proforma_qty) || 1,
+          'PCS',
+          Math.round(unitPriceInr * 100) / 100,
+          Math.round(unitCostLkr * 100) / 100,
+          Math.round(estimatedSellingLkr * 100) / 100
+        );
+      }
+    }
+
+    const items = db.all<any>(
+      `SELECT cqi.*, v.name as vendor_name
+       FROM customer_quotation_items cqi
+       LEFT JOIN vendors v ON cqi.vendor_id = v.id
+       WHERE cqi.shipment_id = ?
+       ORDER BY cqi.id ASC`,
+      shipmentId
+    );
     res.json(items);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/shipments/:id/quotation/:itemId/approve
+allocationsRouter.post('/:id/quotation/:itemId/approve', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const itemId = parseInt(req.params.itemId, 10);
+    const { quantity, target_price } = req.body || {};
+
+    db.run(
+      `UPDATE customer_quotation_items SET
+        quantity = COALESCE(?, quantity),
+        customer_target_price = COALESCE(?, customer_target_price),
+        approval_status = 'APPROVED',
+        updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND shipment_id = ?`,
+      quantity ?? null,
+      target_price ?? null,
+      itemId,
+      shipmentId
+    );
+    const updated = db.get<any>(`SELECT * FROM customer_quotation_items WHERE id = ?`, itemId);
+    res.json(updated);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/shipments/:id/quotation/:itemId/remove
+allocationsRouter.post('/:id/quotation/:itemId/remove', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const itemId = parseInt(req.params.itemId, 10);
+    db.run(
+      `UPDATE customer_quotation_items SET approval_status = 'REJECTED', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND shipment_id = ?`,
+      itemId,
+      shipmentId
+    );
+    const updated = db.get<any>(`SELECT * FROM customer_quotation_items WHERE id = ?`, itemId);
+    res.json(updated);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/shipments/:id/quotation/:itemId/negotiate
+allocationsRouter.post('/:id/quotation/:itemId/negotiate', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const itemId = parseInt(req.params.itemId, 10);
+    const { quantity, target_price, notes } = req.body || {};
+    db.run(
+      `UPDATE customer_quotation_items SET
+        quantity = COALESCE(?, quantity),
+        customer_target_price = COALESCE(?, customer_target_price),
+        notes = COALESCE(?, notes),
+        approval_status = 'NEGOTIATING',
+        updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND shipment_id = ?`,
+      quantity ?? null,
+      target_price ?? null,
+      notes ?? null,
+      itemId,
+      shipmentId
+    );
+    const updated = db.get<any>(`SELECT * FROM customer_quotation_items WHERE id = ?`, itemId);
+    res.json(updated);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
