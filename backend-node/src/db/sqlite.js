@@ -15,19 +15,20 @@ if (!fs.existsSync(dbPath)) {
 }
 export const sqliteDb = new DatabaseSync(dbPath);
 console.log(`[SQLite] Connected successfully to: ${dbPath}`);
+const normalizeParams = (params) => params.map((p) => (p === undefined ? null : p));
 export const db = {
     all(sql, ...params) {
         const stmt = sqliteDb.prepare(sql);
-        return stmt.all(...params);
+        return stmt.all(...normalizeParams(params));
     },
     get(sql, ...params) {
         const stmt = sqliteDb.prepare(sql);
-        const res = stmt.get(...params);
+        const res = stmt.get(...normalizeParams(params));
         return (res || null);
     },
     run(sql, ...params) {
         const stmt = sqliteDb.prepare(sql);
-        const result = stmt.run(...params);
+        const result = stmt.run(...normalizeParams(params));
         return {
             changes: Number(result.changes),
             lastInsertRowid: Number(result.lastInsertRowid),

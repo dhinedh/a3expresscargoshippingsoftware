@@ -318,11 +318,22 @@ shipmentsRouter.put('/:id/config', (req: Request, res: Response) => {
         notes = COALESCE(?, notes),
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?`,
-      body.shipment_date, body.status, body.destination, body.currency,
-      body.current_stage, body.usd_rate, body.lkr_inr_rate, body.profit_margin_pct,
-      body.indian_invoice_margin_pct, body.colombo_invoice_margin_pct, body.margin_mode,
-      body.common_expenses_inr, body.common_expenses_lkr, body.port_expenses_lkr,
-      body.notes, id
+      body.shipment_date ?? null,
+      body.status ?? null,
+      body.destination ?? null,
+      body.currency ?? null,
+      body.current_stage ?? null,
+      body.usd_rate ?? null,
+      body.lkr_inr_rate ?? null,
+      body.profit_margin_pct ?? null,
+      body.indian_invoice_margin_pct ?? null,
+      body.colombo_invoice_margin_pct ?? null,
+      body.margin_mode ?? null,
+      body.common_expenses_inr ?? null,
+      body.common_expenses_lkr ?? null,
+      body.port_expenses_lkr ?? null,
+      body.notes ?? null,
+      id
     );
 
     recalculateShipment(id);

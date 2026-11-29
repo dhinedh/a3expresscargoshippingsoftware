@@ -21,21 +21,23 @@ export const sqliteDb = new DatabaseSync(dbPath);
 
 console.log(`[SQLite] Connected successfully to: ${dbPath}`);
 
+const normalizeParams = (params: any[]) => params.map((p) => (p === undefined ? null : p));
+
 export const db = {
   all<T = any>(sql: string, ...params: any[]): T[] {
     const stmt = sqliteDb.prepare(sql);
-    return stmt.all(...params) as T[];
+    return stmt.all(...normalizeParams(params)) as T[];
   },
 
   get<T = any>(sql: string, ...params: any[]): T | null {
     const stmt = sqliteDb.prepare(sql);
-    const res = stmt.get(...params);
+    const res = stmt.get(...normalizeParams(params));
     return (res || null) as T | null;
   },
 
   run(sql: string, ...params: any[]): { changes: number; lastInsertRowid: number } {
     const stmt = sqliteDb.prepare(sql);
-    const result = stmt.run(...params);
+    const result = stmt.run(...normalizeParams(params));
     return {
       changes: Number(result.changes),
       lastInsertRowid: Number(result.lastInsertRowid),
