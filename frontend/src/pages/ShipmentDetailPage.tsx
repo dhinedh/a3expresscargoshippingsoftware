@@ -2265,63 +2265,116 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
       {/* Tab 5: Predicted vs Actual & OCR */}
       {activeTab === 'actuals' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
+          {/* Settlement Overview & 1-Click Pre-fill Banner */}
+          {(() => {
+            const actDuty = Number(shipment.actuals?.actual_duty_lkr) || 0;
+            const actCost = Number(shipment.actuals?.actual_cost_lkr) || 0;
+            const actRev = Number(shipment.actuals?.actual_revenue_lkr) || 0;
+            const actProfit = Number(shipment.actuals?.actual_profit_lkr) || 0;
+            const hasRecorded = actDuty > 0 || actCost > 0 || actRev > 0;
+            const settlementStatus = actRev > 0 && actCost > 0 ? 'SETTLED' : hasRecorded ? 'PARTIAL' : 'PENDING';
+            const realizedMarginPct = actRev > 0 ? ((actProfit / actRev) * 100).toFixed(1) : '0.0';
+
+            return (
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-slate-800">Actuals &amp; Financial Settlement</h2>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                      settlementStatus === 'SETTLED'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : settlementStatus === 'PARTIAL'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    }`}>
+                      {settlementStatus === 'SETTLED' ? '✓ SETTLED' : settlementStatus === 'PARTIAL' ? 'PARTIAL ACTUALS' : 'PENDING SETTLEMENT'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Reconcile predicted customs duty &amp; landed cost against actual clearing bills and realized revenue ({realizedMarginPct}% realized margin).
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const predRev = Math.round((totalPredictedCost + totalPredictedProfit) * 100) / 100;
+                    const predDuty = Math.round(totalPredictedDuty * 100) / 100;
+                    const predCost = Math.round(totalPredictedCost * 100) / 100;
+                    const predProfit = Math.round((predRev - predCost) * 100) / 100;
+                    setActualsForm(prev => ({
+                      ...prev,
+                      actual_duty_lkr: predDuty,
+                      actual_cost_lkr: predCost,
+                      actual_revenue_lkr: predRev,
+                      actual_profit_lkr: predProfit,
+                    }));
+                  }}
+                  className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  ⚡ Pre-fill from Predicted
+                </button>
+              </div>
+            );
+          })()}
+
           {/* Comparison Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-400 uppercase">Customs Duty Comparison</span>
-              <div className="mt-2 space-y-1">
-                <div className="flex justify-between text-xs">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Customs Duty Comparison</span>
+              <div className="mt-2.5 space-y-1.5">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Predicted Duty:</span>
-                  <span className="font-mono font-bold">LKR {totalPredictedDuty.toLocaleString()}</span>
+                  <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedDuty.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Actual Duty Paid:</span>
-                  <span className="font-mono font-bold text-amber-700">LKR {(shipment.actuals?.actual_duty_lkr || 0).toLocaleString()}</span>
+                  <span className="font-mono font-bold text-amber-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_duty_lkr || 0).toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs border-t pt-1">
+                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
                   <span className="font-semibold">Variance:</span>
-                  <span className={`font-mono font-bold ${(shipment.actuals?.actual_duty_lkr || 0) <= totalPredictedDuty ? 'text-emerald-600' : 'text-red-600'}`}>
+                  <span className={`font-mono font-bold whitespace-nowrap ${(shipment.actuals?.actual_duty_lkr || 0) <= totalPredictedDuty ? 'text-emerald-600' : 'text-red-600'}`}>
                     LKR {((shipment.actuals?.actual_duty_lkr || 0) - totalPredictedDuty).toLocaleString()}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-400 uppercase">Total Shipment Cost</span>
-              <div className="mt-2 space-y-1">
-                <div className="flex justify-between text-xs">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Total Shipment Cost</span>
+              <div className="mt-2.5 space-y-1.5">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Predicted Cost:</span>
-                  <span className="font-mono font-bold">LKR {totalPredictedCost.toLocaleString()}</span>
+                  <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedCost.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Actual Total Cost:</span>
-                  <span className="font-mono font-bold text-blue-700">LKR {(shipment.actuals?.actual_cost_lkr || 0).toLocaleString()}</span>
+                  <span className="font-mono font-bold text-blue-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_cost_lkr || 0).toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs border-t pt-1">
+                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
                   <span className="font-semibold">Variance:</span>
-                  <span className="font-mono font-bold text-slate-700">
+                  <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
                     LKR {((shipment.actuals?.actual_cost_lkr || 0) - totalPredictedCost).toLocaleString()}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-400 uppercase">Profit Realization</span>
-              <div className="mt-2 space-y-1">
-                <div className="flex justify-between text-xs">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Profit Realization</span>
+              <div className="mt-2.5 space-y-1.5">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Predicted Profit:</span>
-                  <span className="font-mono font-bold text-emerald-600">LKR {totalPredictedProfit.toLocaleString()}</span>
+                  <span className="font-mono font-bold text-emerald-600 whitespace-nowrap">LKR {totalPredictedProfit.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between items-center gap-2 text-xs">
                   <span className="text-slate-500">Actual Realized Profit:</span>
-                  <span className="font-mono font-bold text-emerald-700">LKR {(shipment.actuals?.actual_profit_lkr || 0).toLocaleString()}</span>
+                  <span className="font-mono font-bold text-emerald-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_profit_lkr || 0).toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-xs border-t pt-1">
+                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
                   <span className="font-semibold">Variance:</span>
-                  <span className="font-mono font-bold text-slate-700">
+                  <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
                     LKR {((shipment.actuals?.actual_profit_lkr || 0) - totalPredictedProfit).toLocaleString()}
                   </span>
                 </div>
@@ -2425,6 +2478,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Settlement Notes / Clearing Remarks</label>
+                  <input
+                    type="text"
+                    value={actualsForm.notes}
+                    onChange={e => setActualsForm({ ...actualsForm, notes: e.target.value })}
+                    placeholder="e.g. Customs BoE #48120 cleared, customer balance received via bank transfer"
+                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                  />
                 </div>
 
                 <button
