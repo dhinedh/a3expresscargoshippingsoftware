@@ -573,11 +573,12 @@ export const apiClient = {
     await axios.delete(`${API_BASE}/shipments/${shipmentId}/proforma-items/${itemId}`);
   },
 
-  uploadVendorProformaExcel: async (shipmentId: number, file: File): Promise<ShipmentVendorProformaItem[]> => {
+  uploadVendorProformaExcel: async (shipmentId: number, file: File, vendorId?: number): Promise<ShipmentVendorProformaItem[]> => {
     const formData = new FormData();
     formData.append('file', file);
     const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/proforma/upload-excel`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      params: vendorId ? { vendor_id: vendorId } : undefined,
     });
     return res.data;
   },
@@ -586,10 +587,11 @@ export const apiClient = {
     return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/proforma/export/excel`;
   },
 
-  getVendorProformaTemplateUrl: (shipmentId?: number) => {
-    return shipmentId
+  getVendorProformaTemplateUrl: (shipmentId?: number, vendorId?: number) => {
+    const base = shipmentId
       ? `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/proforma/excel-template`
       : `${RAW_BASE}${API_BASE}/shipments/proforma/excel-template`;
+    return vendorId ? `${base}?vendor_id=${vendorId}` : base;
   },
 
   getStage2ProformaExportPdfUrl: (shipmentId: number) => {

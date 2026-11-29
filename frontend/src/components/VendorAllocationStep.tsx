@@ -61,6 +61,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const [proformaItems, setProformaItems] = useState<ShipmentVendorProformaItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [uploadingPI, setUploadingPI] = useState<boolean>(false);
+  const [piExcelVendorId, setPiExcelVendorId] = useState<number>(0);
   const [converting, setConverting] = useState<boolean>(false);
   const [showSimulatorModal, setShowSimulatorModal] = useState<boolean>(false);
   type TabType = 'allocation' | 'proforma' | 'quotation' | 'payments' | 'audit' | 'packing_lists';
@@ -551,7 +552,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
   // Download Vendor PI Excel Template Pre-filled from Shipment
   const downloadSampleVendorPiExcel = () => {
-    const templateUrl = apiClient.getVendorProformaTemplateUrl(shipmentId);
+    const effectiveVendorId = piExcelVendorId || allocations[0]?.vendor_id || vendors[0]?.id || undefined;
+    const templateUrl = apiClient.getVendorProformaTemplateUrl(shipmentId, effectiveVendorId);
     const link = document.createElement('a');
     link.href = templateUrl;
     document.body.appendChild(link);
@@ -565,9 +567,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
     try {
       setUploadingPI(true);
-      const items = await apiClient.uploadVendorProformaExcel(shipmentId, file);
-      setProformaItems(items);
-      alert('Vendor Proforma Invoice (PI) file uploaded and imported successfully!');
+      const effectiveVendorId = piExcelVendorId || undefined;
+      const result = await apiClient.uploadVendorProformaExcel(shipmentId, file, effectiveVendorId);
+      setProformaItems(Array.isArray(result) ? result : (result as any)?.items || []);
+      alert('Vendor Proforma Invoice (PI) file uploaded and updated successfully!');
       fetchData();
     } catch (err) {
       alert('Failed to upload Vendor Proforma Invoice file');
@@ -1305,6 +1308,18 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={piExcelVendorId || ''}
+                onChange={e => setPiExcelVendorId(Number(e.target.value) || 0)}
+                className="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 cursor-pointer"
+                title="Select Vendor for Excel Template & Upload (no Step 4.1 allocation needed)"
+              >
+                <option value="">-- Vendor for Excel (Auto / Per-Row) --</option>
+                {vendors.map(v => (
+                  <option key={v.id} value={v.id}>{v.name} ({v.code})</option>
+                ))}
+              </select>
+
               <button
                 type="button"
                 onClick={downloadSampleVendorPiExcel}

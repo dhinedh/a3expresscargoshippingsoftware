@@ -517,27 +517,74 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       const currency = String(r.currency || 'INR').trim().toUpperCase();
       const notes = r.notes || r.remarks ? String(r.notes || r.remarks).trim() : null;
 
-      const ins = db.run(
-        `INSERT INTO shipment_vendor_proforma_items (
-          shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
-          proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
-          net_weight_kg, gross_weight_kg, proforma_price, mrp, discount_pct, gst_pct,
-          total_payable, currency, notes, created_at
-        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-        shipmentId, vendorId, cleanName, sku, hsn,
-        qty, cartons, unitsPerCtn, unitWt,
-        Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100,
-        price, mrp, discountPct, gstPct,
-        Math.round(totalPayable * 100) / 100, currency, notes
+      const existingPi = db.get<any>(
+        `SELECT id FROM shipment_vendor_proforma_items WHERE shipment_id = ? AND vendor_id = ? AND LOWER(TRIM(product_name)) = LOWER(?)`,
+        shipmentId,
+        vendorId,
+        cleanName
       );
-      createdItems.push(db.get<any>(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, ins.lastInsertRowid));
+
+      if (existingPi) {
+        db.run(
+          `UPDATE shipment_vendor_proforma_items SET
+            sku = COALESCE(?, sku),
+            hsn_code = COALESCE(?, hsn_code),
+            proforma_qty = ?,
+            cartons_count = ?,
+            units_per_carton = ?,
+            unit_weight_val = ?,
+            net_weight_kg = ?,
+            gross_weight_kg = ?,
+            proforma_price = ?,
+            mrp = ?,
+            discount_pct = ?,
+            gst_pct = ?,
+            total_payable = ?,
+            currency = ?,
+            notes = COALESCE(?, notes)
+           WHERE id = ?`,
+          sku, hsn, qty, cartons, unitsPerCtn, unitWt,
+          Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100,
+          price, mrp, discountPct, gstPct,
+          Math.round(totalPayable * 100) / 100, currency, notes,
+          existingPi.id
+        );
+        createdItems.push(db.get<any>(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, existingPi.id));
+      } else {
+        const ins = db.run(
+          `INSERT INTO shipment_vendor_proforma_items (
+            shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
+            proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
+            net_weight_kg, gross_weight_kg, proforma_price, mrp, discount_pct, gst_pct,
+            total_payable, currency, notes, created_at
+          ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+          shipmentId, vendorId, cleanName, sku, hsn,
+          qty, cartons, unitsPerCtn, unitWt,
+          Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100,
+          price, mrp, discountPct, gstPct,
+          Math.round(totalPayable * 100) / 100, currency, notes
+        );
+        createdItems.push(db.get<any>(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, ins.lastInsertRowid));
+      }
     }
 
     if (createdItems.length === 0) {
       return res.status(400).json({ detail: 'No valid proforma rows found in uploaded Excel file.' });
     }
 
-    res.status(201).json({ imported_count: createdItems.length, items: createdItems });
+    const allItems = db.all<any>(
+      `SELECT svpi.*, v.name as vendor_name, v.code as vendor_code
+       FROM shipment_vendor_proforma_items svpi
+       LEFT JOIN vendors v ON svpi.vendor_id = v.id
+       WHERE svpi.shipment_id = ?
+       ORDER BY svpi.id ASC`,
+      shipmentId
+    ).map((r) => ({
+      ...r,
+      vendor: r.vendor_id ? { id: r.vendor_id, name: r.vendor_name || `Vendor #${r.vendor_id}`, code: r.vendor_code || '' } : undefined,
+    }));
+
+    res.status(201).json(allItems);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -547,6 +594,8 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
 allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template'], (req: Request, res: Response) => {
   try {
     const shipmentId = req.params.id ? parseInt(req.params.id, 10) : null;
+    const queryVendorId = req.query.vendor_id ? Number(req.query.vendor_id) : null;
+    const pickedVendor = queryVendorId ? db.get<any>(`SELECT * FROM vendors WHERE id = ?`, queryVendorId) : null;
     const allocRows = shipmentId
       ? db.all<any>(
           `SELECT sva.*, v.name as vendor_name, v.code as vendor_code,
@@ -593,8 +642,8 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
     for (const r of unallocatedReqs) {
       const qty = Number(r.required_quantity) || 12;
       rows.push({
-        'VENDOR': '',
-        'VENDOR CODE': '',
+        'VENDOR': pickedVendor?.name || '',
+        'VENDOR CODE': pickedVendor?.code || '',
         'PRODUCT NAME': r.product_name,
         'HSN CODE': r.hsn_code || '',
         'CARTONS': 1,
