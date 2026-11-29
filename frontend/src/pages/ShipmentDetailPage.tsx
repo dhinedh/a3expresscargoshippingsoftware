@@ -817,12 +817,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     { id: 'customers' as const, stepNo: 2, title: '2. Customer Consignees', subtitle: 'Consignee directory', icon: Users, badge: shipment?.customers?.length || 0 },
     { id: 'requirements' as const, stepNo: 3, title: '3. Customer Requirements', subtitle: 'Item purchase requests', icon: Package },
     { id: 'customer_alloc' as const, stepNo: 4, title: '4. Vendor Process', subtitle: '6-step supplier workflow', icon: Users },
-    { id: 'products' as const, stepNo: 5, title: '5. Products & Excel Bulk Upload', subtitle: 'Bulk sheets & catalog', icon: Package, badge: shipment?.products?.filter(p => p.is_active !== false).length || 0 },
-    { id: 'quotations' as const, stepNo: 6, title: '6. Duty & Quotations', subtitle: 'Formulas & P_1, P_2 sheets', icon: Calculator },
-    { id: 'documents' as const, stepNo: 7, title: '7. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
-    { id: 'actuals' as const, stepNo: 8, title: '8. Actuals & Settlement', subtitle: 'OCR & realized profit', icon: TrendingUp },
-    { id: 'audit' as const, stepNo: 9, title: '9. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
-    { id: 'tracking' as const, stepNo: 10, title: '10. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
+    { id: 'quotations' as const, stepNo: 5, title: '5. Duty & Quotations', subtitle: 'Formulas & P_1, P_2 sheets', icon: Calculator },
+    { id: 'documents' as const, stepNo: 6, title: '6. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
+    { id: 'actuals' as const, stepNo: 7, title: '7. Actuals & Settlement', subtitle: 'OCR & realized profit', icon: TrendingUp },
+    { id: 'audit' as const, stepNo: 8, title: '8. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
+    { id: 'tracking' as const, stepNo: 9, title: '9. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
   ];
 
   const VENDOR_SUB_STEPS = [
@@ -844,12 +843,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     { tab: 'customer_alloc', subTab: 'payments', label: '4.4 Advance & TT Payments' },
     { tab: 'customer_alloc', subTab: 'audit', label: '4.5 Actual Invoice Comparison' },
     { tab: 'customer_alloc', subTab: 'packing_lists', label: '4.6 Continuous Packing Lists' },
-    { tab: 'products', subTab: null, label: '5. Products & Excel Bulk Upload' },
-    { tab: 'quotations', subTab: null, label: '6. Duty & Quotations' },
-    { tab: 'documents', subTab: null, label: '7. Invoices & Export Studio' },
-    { tab: 'actuals', subTab: null, label: '8. Actuals & Settlement' },
-    { tab: 'audit', subTab: null, label: '9. Audit Trail (Req 15)' },
-    { tab: 'tracking', subTab: null, label: '10. Operational Tracking' },
+    { tab: 'quotations', subTab: null, label: '5. Duty & Quotations' },
+    { tab: 'documents', subTab: null, label: '6. Invoices & Export Studio' },
+    { tab: 'actuals', subTab: null, label: '7. Actuals & Settlement' },
+    { tab: 'audit', subTab: null, label: '8. Audit Trail (Req 15)' },
+    { tab: 'tracking', subTab: null, label: '9. Operational Tracking' },
   ];
 
   const currentFlatIndex = flatSteps.findIndex(s => {
@@ -1855,7 +1853,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             setVendorSubTab(tab);
             localStorage.setItem(`a3_shipment_${shipment.id}_sub_tab`, tab);
           }}
-          onFinish={() => setActiveTab('products')}
+          onFinish={() => setActiveTab('quotations')}
           onBack={() => setActiveTab('requirements')}
         />
       )}
@@ -2031,14 +2029,14 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             );
           })()}
 
-          {/* Step 6 Footer Navigation */}
+          {/* Step 5 Footer Navigation */}
           <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <button
               type="button"
-              onClick={() => setActiveTab('products')}
+              onClick={() => { setActiveTab('customer_alloc'); setVendorSubTab('packing_lists' as any); localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, 'packing_lists'); }}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 5: Products & Excel Bulk Upload
+              ← Step 4.6: Continuous Packing Lists
             </button>
 
             <button
@@ -2046,7 +2044,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('documents')}
               className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Continue to Step 7: Invoices & Export Studio</span>
+              <span>Continue to Step 6: Invoices &amp; Export Studio</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
