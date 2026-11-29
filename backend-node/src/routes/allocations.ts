@@ -501,17 +501,40 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
         if (matchedV) vendorId = matchedV.id;
       }
 
-      const cartons = parseInt(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs ?? 1, 10) || 0;
-      const unitsPerCtn = parseInt(r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn ?? 0, 10) || 0;
-      const qty = parseFloat(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty ?? (cartons * unitsPerCtn || 1)) || 1;
-      const unitWt = parseFloat(r.unit_weight_val ?? r.unit_wt ?? r.unit_wt_kg ?? 0) || 0;
-      const netWt = parseFloat(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg ?? (qty * unitWt)) || 0;
-      const grossWt = parseFloat(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg ?? (netWt > 0 ? netWt * 1.05 : 0)) || 0;
-      const price = parseFloat(r.proforma_price ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price ?? 0) || 0;
-      const mrp = parseFloat(r.mrp ?? 0) || 0;
-      const discountPct = parseFloat(r.discount_pct ?? r.discount ?? 0) || 0;
-      const gstPct = parseFloat(r.gst_pct ?? r.gst ?? 0) || 0;
-      const totalPayable = parseFloat(r.total_payable ?? r.total_amount ?? r.amount ?? (qty * price)) || (qty * price);
+      const cleanNum = (val: any, fallback = 0): number => {
+        if (val === null || val === undefined || val === '') return fallback;
+        const n = parseFloat(String(val).replace(/,/g, '').trim());
+        return isNaN(n) ? fallback : n;
+      };
+
+      const cartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 1));
+      const unitsPerCtn = Math.round(cleanNum(r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
+      const qty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, cartons * unitsPerCtn || 1) || 1;
+
+      let unitWt = cleanNum(r.unit_weight_val ?? r.unit_wt ?? r.unit_wt_kg, 0);
+      if (unitWt <= 0) {
+        const wtMatch = cleanName.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+        if (wtMatch) {
+          const val = parseFloat(wtMatch[1]);
+          const u = wtMatch[2].toLowerCase();
+          unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
+        }
+      }
+      const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
+      const grossWt = cleanNum(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg, netWt > 0 ? netWt * 1.05 : 0);
+
+      let price = cleanNum(r.proforma_price ?? r.price_per_unit ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price, 0);
+      const mrp = cleanNum(r.mrp, 0);
+      const discountPct = cleanNum(r.discount_pct ?? r.discount, 0);
+      const gstPct = cleanNum(r.gst_pct ?? r.gst, 0);
+      let totalPayable = cleanNum(r.total_payable ?? r.total_price ?? r.total_amount ?? r.amount, 0);
+
+      if (price <= 0 && totalPayable > 0 && qty > 0) {
+        price = Math.round((totalPayable / qty) * 100) / 100;
+      } else if (totalPayable <= 0 && price > 0) {
+        totalPayable = Math.round(qty * price * 100) / 100;
+      }
+
       const hsn = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null;
       const sku = r.sku ? String(r.sku).trim() : null;
       const currency = String(r.currency || 'INR').trim().toUpperCase();
