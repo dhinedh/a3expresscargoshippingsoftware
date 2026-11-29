@@ -68,48 +68,215 @@ documentsRouter.get('/shipments/:shipmentId/documents/indian-excel', async (req,
         if (!s)
             return res.status(404).json({ detail: 'Shipment not found' });
         const products = db.all(`SELECT * FROM shipment_products WHERE shipment_id = ? AND is_active = 1`, shipmentId);
+        const cust = db.get(`SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1`, shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || `SHP-${s.id}`;
+        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
+        const usdRateInr = Number(s.usd_rate) || 85.0; // INR per USD
+        const lkrInrRate = Number(s.lkr_inr_rate) || 3.65; // LKR per INR
+        const marginPct = Number(s.indian_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
         const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet('Indian Commercial Invoice');
-        sheet.columns = [
-            { header: 'SL NO', key: 'sl', width: 8 },
-            { header: 'DESCRIPTION', key: 'desc', width: 35 },
-            { header: 'HSN CODE', key: 'hsn', width: 15 },
-            { header: 'QTY', key: 'qty', width: 10 },
-            { header: 'UNIT', key: 'unit', width: 10 },
-            { header: 'RATE (INR)', key: 'rate', width: 15 },
-            { header: 'AMOUNT (INR)', key: 'amount', width: 18 },
-        ];
-        sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+        workbook.creator = 'A3 Express Software';
+        const ws = workbook.addWorksheet('INVOICE');
+        const colWidths = [10, 16, 16, 16, 16, 14, 12, 10, 12, 14, 16];
+        ws.columns = colWidths.map((w) => ({ width: w }));
+        const thinBorder = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        };
+        const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        const applyBoxStyle = (startR, startC, endR, endC, opts) => {
+            for (let r = startR; r <= endR; r++) {
+                for (let c = startC; c <= endC; c++) {
+                    const cell = ws.getRow(r).getCell(c);
+                    cell.border = thinBorder;
+                    if (opts?.fill)
+                        cell.fill = opts.fill;
+                    if (opts?.bold || opts?.size)
+                        cell.font = { bold: Boolean(opts?.bold), size: opts?.size || 10 };
+                    if (opts?.align)
+                        cell.alignment = opts.align;
+                }
+            }
+        };
+        // Row 1: Title
+        ws.mergeCells('A1:K1');
+        ws.getCell('A1').value = 'COMMERCIAL INVOICE';
+        ws.getCell('A1').font = { bold: true, size: 14 };
+        ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 24;
+        applyBoxStyle(1, 1, 1, 11, { bold: true, size: 14, align: { horizontal: 'center', vertical: 'middle' } });
+        // Rows 2-6: Exporter & Invoice Meta
+        ws.mergeCells('A2:E2');
+        ws.getCell('A2').value = 'EXPORTER';
+        applyBoxStyle(2, 1, 2, 5, { bold: true, fill: headerFill });
+        ws.getCell('A3').value = 'A3 EXPRESS CARGO,';
+        ws.getCell('A4').value = 'NO.20, SUNDRAM 3RD STREET, FIRST LINE, VYASARPADI,';
+        ws.getCell('A5').value = 'CHENNAI-600 039, INDIA';
+        ws.getCell('A6').value = 'BRANCH OFFICE: OLD NO.127, NEW NO.20, NEW STREET, MANNADY, CHENNAI - 600001.';
+        ws.mergeCells('F2:I2');
+        ws.getCell('F2').value = 'Invoice No. & Date';
+        applyBoxStyle(2, 6, 2, 9, { bold: true, fill: headerFill });
+        ws.mergeCells('J2:K2');
+        ws.getCell('J2').value = "Exporter's Ref";
+        applyBoxStyle(2, 10, 2, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('F3:I3');
+        ws.getCell('F3').value = `${shipmentNo}   DT. ${dateStr}`;
+        applyBoxStyle(3, 6, 3, 9, { bold: true });
+        ws.mergeCells('J3:K3');
+        ws.getCell('J3').value = 'AEC/EXP/2026';
+        applyBoxStyle(3, 10, 3, 11);
+        ws.mergeCells('F4:I4');
+        ws.getCell('F4').value = 'Other Reference(s)';
+        applyBoxStyle(4, 6, 4, 9, { bold: true, fill: headerFill });
+        ws.mergeCells('J4:K4');
+        ws.getCell('J4').value = 'B/L NO.';
+        applyBoxStyle(4, 10, 4, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('F5:I5');
+        ws.getCell('F5').value = 'IEC NO: 0411012345';
+        applyBoxStyle(5, 6, 5, 9);
+        // Rows 7-10: Consignee & Origin/Destination
+        ws.mergeCells('A7:E7');
+        ws.getCell('A7').value = 'CONSIGNEE';
+        applyBoxStyle(7, 1, 7, 5, { bold: true, fill: headerFill });
+        ws.getCell('A8').value = cust ? `${cust.name.toUpperCase()} (${cust.code || ''})` : 'CUSTOMER 1 (A3 COLOMBO)';
+        ws.getCell('A8').font = { bold: true };
+        ws.getCell('A9').value = cust ? [cust.address, cust.country || 'Sri Lanka'].filter(Boolean).join(', ') : 'Colombo, Sri Lanka';
+        ws.mergeCells('F7:I7');
+        ws.getCell('F7').value = 'Country of Origin and Goods';
+        applyBoxStyle(7, 6, 7, 9, { bold: true, fill: headerFill });
+        ws.mergeCells('J7:K7');
+        ws.getCell('J7').value = 'Country of Destination';
+        applyBoxStyle(7, 10, 7, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('F8:I8');
+        ws.getCell('F8').value = 'INDIA';
+        applyBoxStyle(8, 6, 8, 9, { bold: true });
+        ws.mergeCells('J8:K8');
+        ws.getCell('J8').value = 'SRI LANKA';
+        applyBoxStyle(8, 10, 8, 11, { bold: true });
+        ws.mergeCells('F9:K9');
+        ws.getCell('F9').value = 'Buyer (if other than consignee)';
+        applyBoxStyle(9, 6, 9, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('F10:K10');
+        ws.getCell('F10').value = 'PAN ASIA BANK PLC, DAM STREET BRANCH, COLOMBO 12 SRI LANKA';
+        applyBoxStyle(10, 6, 10, 11);
+        // Rows 11-14: Logistics Info
+        ws.mergeCells('A11:C11');
+        ws.getCell('A11').value = 'Vessel / Flight No.';
+        applyBoxStyle(11, 1, 11, 3, { bold: true, fill: headerFill });
+        ws.mergeCells('D11:E11');
+        ws.getCell('D11').value = 'Port of Loading';
+        applyBoxStyle(11, 4, 11, 5, { bold: true, fill: headerFill });
+        ws.mergeCells('F11:K11');
+        ws.getCell('F11').value = 'Terms of Delivery and Payment';
+        applyBoxStyle(11, 6, 11, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('A12:C12');
+        ws.getCell('A12').value = 'BY SEA';
+        applyBoxStyle(12, 1, 12, 3, { bold: true });
+        ws.mergeCells('D12:E12');
+        ws.getCell('D12').value = 'KATTUPALLI, INDIA';
+        applyBoxStyle(12, 4, 12, 5, { bold: true });
+        ws.mergeCells('F12:K12');
+        ws.getCell('F12').value = 'C&F COLOMBO - DP AT SIGHT';
+        applyBoxStyle(12, 6, 12, 11, { bold: true });
+        ws.mergeCells('A13:C13');
+        ws.getCell('A13').value = 'Port of Discharge';
+        applyBoxStyle(13, 1, 13, 3, { bold: true, fill: headerFill });
+        ws.mergeCells('D13:K13');
+        ws.getCell('D13').value = 'Final Place of Delivery';
+        applyBoxStyle(13, 4, 13, 11, { bold: true, fill: headerFill });
+        ws.mergeCells('A14:C14');
+        ws.getCell('A14').value = 'COLOMBO, SRI LANKA';
+        applyBoxStyle(14, 1, 14, 3, { bold: true });
+        ws.mergeCells('D14:K14');
+        ws.getCell('D14').value = 'COLOMBO, SRI LANKA';
+        applyBoxStyle(14, 4, 14, 11, { bold: true });
+        // Rows 15-16: Table Headers
+        ws.mergeCells('A15:A16');
+        ws.getCell('A15').value = 'Marks & Nos.';
+        ws.mergeCells('B15:E16');
+        ws.getCell('B15').value = 'Description of Goods';
+        ws.mergeCells('F15:F16');
+        ws.getCell('F15').value = 'HS CODE';
+        ws.mergeCells('G15:G16');
+        ws.getCell('G15').value = 'Quantity';
+        ws.mergeCells('H15:H16');
+        ws.getCell('H15').value = 'Unit';
+        ws.mergeCells('I15:I16');
+        ws.getCell('I15').value = 'No. of Pkgs';
+        ws.mergeCells('J15:J16');
+        ws.getCell('J15').value = 'Rate (USD)';
+        ws.mergeCells('K15:K16');
+        ws.getCell('K15').value = 'Amount (USD)';
+        applyBoxStyle(15, 1, 16, 11, { bold: true, fill: headerFill, align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
+        // Row 17: Summary Lead-in
+        const totalPkgs = products.reduce((acc, p) => acc + (parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1), 0);
+        ws.getCell('A17').value = 'VN/CMB';
+        ws.mergeCells('B17:E17');
+        ws.getCell('B17').value = 'AS PER ITEM DETAILS BELOW';
+        ws.getCell('I17').value = `${totalPkgs} PKGS`;
+        applyBoxStyle(17, 1, 17, 11, { bold: true });
+        ws.getCell('I17').alignment = { horizontal: 'center' };
+        // Item rows starting at Row 18
+        let rIdx = 18;
         let sl = 1;
-        let grandTotal = 0;
+        let totalQty = 0;
+        let totalAmountUsd = 0;
         for (const p of products) {
             const qty = parseFloat(p.quantity || 1);
-            const rate = parseFloat(p.indian_price || p.purchase_price || 0);
-            const total = qty * rate;
-            grandTotal += total;
-            sheet.addRow({
-                sl: sl++,
-                desc: p.product_name,
-                hsn: p.hsn_code || '-',
-                qty,
-                unit: p.unit || 'PCS',
-                rate: Math.round(rate * 100) / 100,
-                amount: Math.round(total * 100) / 100,
-            });
+            const pkgs = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
+            // Convert purchase price to USD with margin
+            let unitInr = parseFloat(p.indian_price || p.purchase_price || 0);
+            if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
+                unitInr = unitInr / lkrInrRate;
+            }
+            const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
+            const amountUsd = Math.round(qty * rateUsd * 100) / 100;
+            totalQty += qty;
+            totalAmountUsd += amountUsd;
+            ws.getCell(`A${rIdx}`).value = sl++;
+            ws.mergeCells(`B${rIdx}:E${rIdx}`);
+            ws.getCell(`B${rIdx}`).value = p.product_name;
+            ws.getCell(`F${rIdx}`).value = String(p.hsn_code || '-').replace(/\./g, '');
+            ws.getCell(`G${rIdx}`).value = qty;
+            ws.getCell(`H${rIdx}`).value = p.unit || 'PCS';
+            ws.getCell(`I${rIdx}`).value = pkgs;
+            ws.getCell(`J${rIdx}`).value = rateUsd;
+            ws.getCell(`K${rIdx}`).value = amountUsd;
+            applyBoxStyle(rIdx, 1, rIdx, 11);
+            ws.getCell(`A${rIdx}`).alignment = { horizontal: 'center' };
+            ws.getCell(`F${rIdx}`).alignment = { horizontal: 'center' };
+            ws.getCell(`G${rIdx}`).alignment = { horizontal: 'right' };
+            ws.getCell(`H${rIdx}`).alignment = { horizontal: 'center' };
+            ws.getCell(`I${rIdx}`).alignment = { horizontal: 'center' };
+            ws.getCell(`J${rIdx}`).alignment = { horizontal: 'right' };
+            ws.getCell(`K${rIdx}`).alignment = { horizontal: 'right' };
+            ws.getCell(`J${rIdx}`).numFmt = '0.00';
+            ws.getCell(`K${rIdx}`).numFmt = '0.00';
+            rIdx++;
         }
-        const totalRow = sheet.addRow({
-            sl: '',
-            desc: 'TOTAL',
-            hsn: '',
-            qty: '',
-            unit: '',
-            rate: '',
-            amount: Math.round(grandTotal * 100) / 100,
-        });
-        totalRow.font = { bold: true };
+        // Total Row
+        ws.mergeCells(`A${rIdx}:F${rIdx}`);
+        ws.getCell(`A${rIdx}`).value = 'TOTAL C&F USD :';
+        ws.getCell(`G${rIdx}`).value = Math.round(totalQty * 100) / 100;
+        ws.getCell(`K${rIdx}`).value = Math.round(totalAmountUsd * 100) / 100;
+        applyBoxStyle(rIdx, 1, rIdx, 11, { bold: true, fill: headerFill });
+        ws.getCell(`G${rIdx}`).alignment = { horizontal: 'right' };
+        ws.getCell(`K${rIdx}`).alignment = { horizontal: 'right' };
+        ws.getCell(`K${rIdx}`).numFmt = '0.00';
+        // Declaration & Signature Footer
+        const fStart = rIdx + 2;
+        const fEnd = fStart + 2;
+        ws.mergeCells(`A${fStart}:G${fEnd}`);
+        ws.getCell(`A${fStart}`).value = 'Declaration:\nWe declare that this Invoice shows the actual price of the goods described and that all particulars are true and correct.';
+        applyBoxStyle(fStart, 1, fEnd, 7, { align: { vertical: 'top', wrapText: true } });
+        ws.mergeCells(`H${fStart}:K${fEnd}`);
+        ws.getCell(`H${fStart}`).value = 'For A3 EXPRESS CARGO\n\n\nAuthorized Signature & Date';
+        applyBoxStyle(fStart, 8, fEnd, 11, { bold: true, align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
+        const safeNo = shipmentNo.replace(/\//g, '_');
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', `attachment; filename=Indian_Invoice_${s.shipment_no.replace(/\//g, '_')}.xlsx`);
+        res.setHeader('Content-Disposition', `attachment; filename=A3_INDIAN_INVOICE_${safeNo}_CMB.xlsx`);
         await workbook.xlsx.write(res);
         res.end();
     }
