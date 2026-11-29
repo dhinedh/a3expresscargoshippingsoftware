@@ -635,6 +635,103 @@ allocationsRouter.get('/:id/proforma-actual-comparison', (req, res) => {
         res.json([]);
     }
 });
+// POST /api/v1/shipments/:id/packing-lists/next-number
+// Returns the next packing list number for a shipment (e.g. PL-AEC-17-003)
+allocationsRouter.post('/:id/packing-lists/next-number', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        const vendorId = req.query.vendor_id ? Number(req.query.vendor_id) : null;
+        const existing = (() => {
+            try {
+                return db.all(`SELECT * FROM shipment_packing_lists WHERE shipment_id = ? ORDER BY id ASC`, shipmentId);
+            }
+            catch {
+                return [];
+            }
+        })();
+        const sequence = existing.length + 1;
+        const shipment = db.get(`SELECT shipment_key FROM shipments WHERE id = ?`, shipmentId);
+        const keyPart = (shipment?.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
+        const plNumber = `PL-${keyPart}-${String(sequence).padStart(3, '0')}`;
+        res.json({ pl_number: plNumber, sequence_val: sequence, vendor_id: vendorId });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/v1/shipments/:id/packing-lists/generate
+// Auto-generates a packing list from proforma items (optionally filtered by vendor)
+allocationsRouter.post('/:id/packing-lists/generate', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        const vendorId = req.query.vendor_id ? Number(req.query.vendor_id) : null;
+        const notes = req.query.notes ? String(req.query.notes) : (req.body?.notes || null);
+        const shipment = db.get(`SELECT id, shipment_key FROM shipments WHERE id = ?`, shipmentId);
+        if (!shipment)
+            return res.status(404).json({ detail: 'Shipment not found' });
+        // Determine next PL number
+        const existing = (() => {
+            try {
+                return db.all(`SELECT id FROM shipment_packing_lists WHERE shipment_id = ?`, shipmentId);
+            }
+            catch {
+                return [];
+            }
+        })();
+        const sequence = existing.length + 1;
+        const keyPart = (shipment.shipment_key || `SHP-${shipmentId}`).replace(/\//g, '-').replace(/\s/g, '');
+        const plNumber = `PL-${keyPart}-${String(sequence).padStart(3, '0')}`;
+        // Fetch proforma items (filtered by vendor if supplied)
+        const proformaItems = (() => {
+            try {
+                if (vendorId) {
+                    return db.all(`SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ? AND vendor_id = ? ORDER BY id ASC`, shipmentId, vendorId);
+                }
+                return db.all(`SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ? ORDER BY id ASC`, shipmentId);
+            }
+            catch {
+                return [];
+            }
+        })();
+        // Create the packing list header
+        const plResult = db.run(`INSERT INTO shipment_packing_lists (shipment_id, packing_list_number, generated_at, notes)
+       VALUES (?, ?, CURRENT_TIMESTAMP, ?)`, shipmentId, plNumber, notes ?? null);
+        const plId = plResult.lastInsertRowid;
+        // Insert line items from proforma
+        const insertedItems = [];
+        for (const pi of proformaItems) {
+            const cartons = Number(pi.cartons_count) || 0;
+            const qtyUnits = Number(pi.proforma_qty) || 0;
+            const netWt = Number(pi.net_weight_kg) || 0;
+            const grossWt = Number(pi.gross_weight_kg) || 0;
+            db.run(`INSERT INTO shipment_packing_list_items
+           (packing_list_id, shipment_id, product_name, cartons_count, qty_units, net_weight_kg, gross_weight_kg, hsn_code, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, plId, shipmentId, pi.product_name, cartons, qtyUnits, netWt, grossWt, pi.hsn_code ?? null, null);
+            insertedItems.push({
+                product_name: pi.product_name,
+                cartons_count: cartons,
+                qty_units: qtyUnits,
+                net_weight_kg: netWt,
+                gross_weight_kg: grossWt,
+                hsn_code: pi.hsn_code ?? null,
+            });
+        }
+        res.status(201).json({
+            id: plId,
+            shipment_id: shipmentId,
+            pl_number: plNumber,
+            sequence_val: sequence,
+            vendor_id: vendorId,
+            notes: notes ?? null,
+            generated_at: new Date().toISOString(),
+            items: insertedItems,
+            items_count: insertedItems.length,
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // GET /api/v1/shipments/:id/packing-lists
 allocationsRouter.get('/:id/packing-lists', (req, res) => {
     try {
@@ -655,7 +752,7 @@ allocationsRouter.get('/:id/packing-lists', (req, res) => {
                 shipment_id: pl.shipment_id,
                 vendor_id: pl.vendor_id,
                 vendor_name: vendor?.name || 'All Vendors',
-                pl_number: pl.pl_number,
+                pl_number: pl.packing_list_number || pl.pl_number,
                 generated_at: pl.generated_at,
                 notes: pl.notes,
                 items: items.map((item) => ({
