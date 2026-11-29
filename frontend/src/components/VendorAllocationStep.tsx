@@ -2359,31 +2359,48 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <span>Pending Vendor Items Eligible for Post-Arrival Modification:</span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {requirements.map(r => (
-                  <div key={r.id} className="bg-white p-3 rounded-xl border border-amber-200 flex justify-between items-center">
-                    <div>
-                      <div className="font-bold text-slate-900">{r.product_name}</div>
-                      <div className="text-[11px] text-slate-500 font-mono">HSN: {r.hsn_code || '-'} | Required Qty: {r.required_quantity} {r.unit}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedModifyReq(r);
-                        setModifyReqForm({
-                          new_qty: Number(r.required_quantity) || 1,
-                          unit: r.unit || 'CTNS',
-                          reason: 'Customer Emergency Request',
-                          notes: ''
-                        });
-                        setShowModifyReqModal(true);
-                      }}
-                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
-                    >
-                      Modify Pending Qty
-                    </button>
-                  </div>
-                ))}
+              <div className="overflow-hidden rounded-lg border border-amber-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-amber-100 text-amber-900 font-bold">
+                    <tr>
+                      <th className="py-2 px-3 font-sans">#</th>
+                      <th className="py-2 px-3 font-sans">Product Name</th>
+                      <th className="py-2 px-3 font-sans">HSN Code</th>
+                      <th className="py-2 px-3 text-right font-sans">Required Qty</th>
+                      <th className="py-2 px-3 font-sans">Unit</th>
+                      <th className="py-2 px-3 text-center font-sans">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-amber-100 bg-white">
+                    {requirements.map((r, idx) => (
+                      <tr key={r.id} className="hover:bg-amber-50/40 transition-colors">
+                        <td className="py-2 px-3 text-slate-400 font-mono text-[11px]">{idx + 1}</td>
+                        <td className="py-2 px-3 font-bold text-slate-900">{r.product_name}</td>
+                        <td className="py-2 px-3 font-mono text-slate-600 text-[11px]">{r.hsn_code || '-'}</td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">{r.required_quantity}</td>
+                        <td className="py-2 px-3 text-slate-600">{r.unit}</td>
+                        <td className="py-2 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedModifyReq(r);
+                              setModifyReqForm({
+                                new_qty: Number(r.required_quantity) || 1,
+                                unit: r.unit || 'CTNS',
+                                reason: 'Customer Emergency Request',
+                                notes: ''
+                              });
+                              setShowModifyReqModal(true);
+                            }}
+                            className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap"
+                          >
+                            Modify Qty
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
