@@ -1501,6 +1501,24 @@ allocationsRouter.get('/:id/packing-lists', (req: Request, res: Response) => {
   try {
     const shipmentId = parseInt(req.params.id, 10);
     const pls = db.all<any>(`SELECT * FROM shipment_packing_lists WHERE shipment_id = ?`, shipmentId);
+
+    // Build a lookup map of product_name -> proforma item so we can recalculate
+    // net_weight_kg on the fly (corrects any stale / double-multiplied stored values).
+    const proformaItems = (() => {
+      try {
+        return db.all<any>(
+          `SELECT product_name, cartons_count, units_per_carton, unit_weight_val, unit_type
+             FROM shipment_vendor_proforma_items
+            WHERE shipment_id = ?`,
+          shipmentId
+        );
+      } catch { return []; }
+    })();
+    const proformaMap = new Map<string, any>();
+    for (const pi of proformaItems) {
+      if (!proformaMap.has(pi.product_name)) proformaMap.set(pi.product_name, pi);
+    }
+
     const result = pls.map((pl) => {
       const vendor = pl.vendor_id ? db.get<any>(`SELECT name FROM vendors WHERE id = ?`, pl.vendor_id) : null;
       const items = (() => {
@@ -1515,15 +1533,33 @@ allocationsRouter.get('/:id/packing-lists', (req: Request, res: Response) => {
         pl_number: pl.pl_number || pl.packing_list_number,
         generated_at: pl.generated_at,
         notes: pl.notes,
-        items: items.map((item: any) => ({
-          id: item.id,
-          product_name: item.product_name,
-          cartons_count: Number(item.cartons_count) || 0,
-          qty_units: Number(item.qty_units) || 0,
-          net_weight_kg: Number(item.net_weight_kg) || 0,
-          gross_weight_kg: Number(item.gross_weight_kg) || 0,
-          notes: item.notes,
-        })),
+        items: items.map((item: any) => {
+          const cartons = Number(item.cartons_count) || 0;
+          let qtyUnits = Number(item.qty_units) || 0;
+          let netWt = Number(item.net_weight_kg) || 0;
+          let grossWt = Number(item.gross_weight_kg) || 0;
+
+          // Recalculate from proforma item if available to fix stale/double-multiplied values
+          const pi = proformaMap.get(item.product_name);
+          if (pi) {
+            const piCartons = Number(pi.cartons_count) || cartons;
+            const unitsPerCtn = Number(pi.units_per_carton) || 1;
+            const unitWt = Number(pi.unit_weight_val) || 0;
+            qtyUnits = piCartons * unitsPerCtn;
+            netWt = Number((qtyUnits * unitWt).toFixed(2));
+            grossWt = Number((netWt * 1.05).toFixed(2));
+          }
+
+          return {
+            id: item.id,
+            product_name: item.product_name,
+            cartons_count: cartons,
+            qty_units: qtyUnits,
+            net_weight_kg: netWt,
+            gross_weight_kg: grossWt,
+            notes: item.notes,
+          };
+        }),
       };
     });
     res.json(result);
