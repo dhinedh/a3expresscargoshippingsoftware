@@ -252,7 +252,7 @@ requirementsRouter.post('/:id/requirements/upload-excel', upload.single('file'),
       }
 
       const qty = parseFloat(r.required_quantity ?? r.required_qty ?? r.quantity ?? r.qty ?? 1) || 1.0;
-      const unit = String(r.unit || r.uom || 'PCS').trim() || 'PCS';
+      const unit = String(r.unit || r.unit_type || r.uom || r.units || r.unit_of_measurement || 'PCS').trim() || 'PCS';
       const hsn = (r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null) || autoResolveHsn(cleanName);
       const notes = r.notes || r.remarks || r.specifications ? String(r.notes || r.remarks || r.specifications).trim() : null;
 
