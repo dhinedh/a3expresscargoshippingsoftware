@@ -298,6 +298,60 @@ export async function restoreFromMongo(): Promise<void> {
           );
         }
 
+        // Restore shipment_vendor_payments
+        if (Array.isArray(s.vendor_payments)) {
+          for (const vp of s.vendor_payments) {
+            try {
+              db.run(
+                `INSERT OR IGNORE INTO shipment_vendor_payments (
+                  id, shipment_id, vendor_id, payment_ref, payment_type,
+                  amount_paid, currency, payment_date, payment_method, status, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                vp.id ?? null,
+                s.id,
+                vp.vendor_id,
+                vp.payment_ref || 'TT-RESTORED',
+                vp.payment_type || 'ADVANCE',
+                vp.amount_paid ?? 0,
+                vp.currency || 'INR',
+                vp.payment_date ?? null,
+                vp.payment_method || 'BANK_TT',
+                vp.status || 'COMPLETED',
+                vp.notes ?? null
+              );
+            } catch { /* table may not exist yet */ }
+          }
+        }
+
+        // Restore customer_quotation_items
+        if (Array.isArray(s.quotation_items)) {
+          for (const qi of s.quotation_items) {
+            try {
+              db.run(
+                `INSERT OR IGNORE INTO customer_quotation_items (
+                  id, shipment_id, requirement_id, vendor_id, product_name,
+                  hsn_code, quantity, unit, unit_price_inr, unit_cost_lkr,
+                  estimated_selling_price_lkr, customer_target_price, approval_status, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                qi.id ?? null,
+                s.id,
+                qi.requirement_id ?? null,
+                qi.vendor_id ?? null,
+                qi.product_name || 'Item',
+                qi.hsn_code ?? null,
+                qi.quantity ?? 1,
+                qi.unit || 'PCS',
+                qi.unit_price_inr ?? 0,
+                qi.unit_cost_lkr ?? 0,
+                qi.estimated_selling_price_lkr ?? 0,
+                qi.customer_target_price ?? null,
+                qi.approval_status || 'PENDING',
+                qi.notes ?? null
+              );
+            } catch { /* table may not exist yet */ }
+          }
+        }
+
         restoredCount++;
       }
 
@@ -356,6 +410,14 @@ export async function syncShipmentToMongo(shipmentId: number): Promise<void> {
       shipmentId
     );
     const actuals = db.get<any>('SELECT * FROM shipment_actuals WHERE shipment_id = ?', shipmentId);
+    const vendorPayments = (() => {
+      try { return db.all<any>('SELECT * FROM shipment_vendor_payments WHERE shipment_id = ?', shipmentId); }
+      catch { return []; }
+    })();
+    const quotationItems = (() => {
+      try { return db.all<any>('SELECT * FROM customer_quotation_items WHERE shipment_id = ?', shipmentId); }
+      catch { return []; }
+    })();
 
     const doc = {
       _id: s.id,
@@ -370,6 +432,7 @@ export async function syncShipmentToMongo(shipmentId: number): Promise<void> {
       current_stage: s.current_stage,
       usd_rate: s.usd_rate,
       lkr_inr_rate: s.lkr_inr_rate,
+      usd_inr_rate: s.usd_inr_rate,
       profit_margin_pct: s.profit_margin_pct,
       indian_invoice_margin_pct: s.indian_invoice_margin_pct,
       colombo_invoice_margin_pct: s.colombo_invoice_margin_pct,
@@ -382,6 +445,8 @@ export async function syncShipmentToMongo(shipmentId: number): Promise<void> {
       allocations,
       proforma_items: proformaItems,
       actuals: actuals || null,
+      vendor_payments: vendorPayments,
+      quotation_items: quotationItems,
       updated_at: new Date().toISOString(),
     };
 

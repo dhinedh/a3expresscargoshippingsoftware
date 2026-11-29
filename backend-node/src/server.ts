@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { connectMongo } from './db/mongo.js';
-import { restoreFromMongo } from './services/mongoSync.js';
+import { restoreFromMongo, syncShipmentToMongo, deleteShipmentFromMongo } from './services/mongoSync.js';
 import { tariffRouter } from './routes/tariff.js';
 import { itemsRouter } from './routes/items.js';
 import { customersRouter } from './routes/customers.js';
@@ -49,6 +49,24 @@ app.use('/api/v1/tariff', tariffRouter);
 app.use('/api/v1/items', itemsRouter);
 app.use('/api/v1/customers', customersRouter);
 app.use('/api/v1/vendors', vendorsRouter);
+// Auto-sync any shipment mutation (requirements, allocations, proforma, payments, products, actuals) to MongoDB Atlas
+app.use('/api/v1/shipments/:id', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const shipmentId = parseInt(req.params.id, 10);
+    if (shipmentId > 0) {
+      res.on('finish', () => {
+        if (res.statusCode < 400) {
+          if (req.method === 'DELETE' && req.originalUrl.replace(/\/$/, '').endsWith(`/shipments/${shipmentId}`)) {
+            void deleteShipmentFromMongo(shipmentId);
+          } else {
+            void syncShipmentToMongo(shipmentId);
+          }
+        }
+      });
+    }
+  }
+  next();
+});
 app.use('/api/v1/shipments', shipmentsRouter);
 app.use('/api/v1/shipments', requirementsRouter);
 app.use('/api/v1/shipments', allocationsRouter);
