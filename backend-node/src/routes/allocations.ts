@@ -100,7 +100,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     shipment_id INTEGER NOT NULL,
     vendor_id INTEGER,
-    packing_list_number TEXT,
+    pl_number TEXT NOT NULL,
     generated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     notes TEXT
   )
@@ -111,13 +111,12 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS shipment_packing_list_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     packing_list_id INTEGER NOT NULL,
-    shipment_id INTEGER NOT NULL,
     product_name TEXT NOT NULL,
-    cartons_count INTEGER DEFAULT 0,
+    cartons_count REAL DEFAULT 0,
     qty_units REAL DEFAULT 0.0,
     net_weight_kg REAL DEFAULT 0.0,
     gross_weight_kg REAL DEFAULT 0.0,
-    hsn_code TEXT,
+    cbm REAL DEFAULT 0.0,
     notes TEXT
   )
 `);
@@ -886,7 +885,7 @@ allocationsRouter.post('/:id/packing-lists/generate', (req: Request, res: Respon
 
     // Create the packing list header
     const plResult = db.run(
-      `INSERT INTO shipment_packing_lists (shipment_id, vendor_id, packing_list_number, generated_at, notes)
+      `INSERT INTO shipment_packing_lists (shipment_id, vendor_id, pl_number, generated_at, notes)
        VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?)`,
       shipmentId,
       vendorId ?? null,
@@ -905,16 +904,15 @@ allocationsRouter.post('/:id/packing-lists/generate', (req: Request, res: Respon
 
       db.run(
         `INSERT INTO shipment_packing_list_items
-           (packing_list_id, shipment_id, product_name, cartons_count, qty_units, net_weight_kg, gross_weight_kg, hsn_code, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (packing_list_id, product_name, cartons_count, qty_units, net_weight_kg, gross_weight_kg, cbm, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         plId,
-        shipmentId,
         pi.product_name,
         cartons,
         qtyUnits,
         netWt,
         grossWt,
-        pi.hsn_code ?? null,
+        0,
         null
       );
 
@@ -960,7 +958,7 @@ allocationsRouter.get('/:id/packing-lists', (req: Request, res: Response) => {
         shipment_id: pl.shipment_id,
         vendor_id: pl.vendor_id,
         vendor_name: vendor?.name || 'All Vendors',
-        pl_number: pl.packing_list_number || pl.pl_number,
+        pl_number: pl.pl_number || pl.packing_list_number,
         generated_at: pl.generated_at,
         notes: pl.notes,
         items: items.map((item: any) => ({
