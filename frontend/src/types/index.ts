@@ -483,4 +483,18 @@ export interface TrackingDashboardSummary {
   shipments: TrackingShipmentRow[];
 }
 
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: string;
+  avatar_initials: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
 

@@ -14,6 +14,7 @@ import { documentsRouter } from './routes/documents.js';
 
 import { ingestRouter } from './routes/ingest.js';
 import { exportRouter } from './routes/export.js';
+import { authRouter } from './routes/auth.js';
 
 dotenv.config();
 
@@ -42,6 +43,7 @@ app.get('/', (req, res) => {
 });
 
 // Mount Routes matching frontend API_BASE: /api/v1/...
+app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/tariff', tariffRouter);
 app.use('/api/v1/items', itemsRouter);
 app.use('/api/v1/customers', customersRouter);

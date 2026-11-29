@@ -1,11 +1,73 @@
 import axios from 'axios';
-import type { Chapter, TariffLine, ImportLog, BatchImportSummary, PaginatedTariffResponse, TariffSearchResult, UnifiedProductSearchResult, ItemEntry, PaginatedItemEntryResponse, Customer, Shipment, ShipmentActual, DashboardSummary, Vendor, VendorProductMatchResponse, ShipmentCustomerRequirement, CustomerRequirementHistory, ShipmentVendorAllocation, ShipmentVendorProformaItem } from '../types';
+import type { Chapter, TariffLine, ImportLog, BatchImportSummary, PaginatedTariffResponse, TariffSearchResult, UnifiedProductSearchResult, ItemEntry, PaginatedItemEntryResponse, Customer, Shipment, ShipmentActual, DashboardSummary, Vendor, VendorProductMatchResponse, ShipmentCustomerRequirement, CustomerRequirementHistory, ShipmentVendorAllocation, ShipmentVendorProformaItem, AuthUser, LoginResponse } from '../types';
 
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : 'https://a3-cargo-new.onrender.com');
 axios.defaults.baseURL = RAW_BASE;
 const API_BASE = '/api/v1';
 
+export const AUTH_TOKEN_KEY = 'a3_auth_token';
+export const AUTH_USER_KEY = 'a3_auth_user';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(AUTH_TOKEN_KEY) || sessionStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setStoredAuth(token: string, user: AuthUser, rememberMe: boolean): void {
+  clearStoredAuth();
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem(AUTH_TOKEN_KEY, token);
+  storage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+}
+
+export function getStoredUser(): AuthUser | null {
+  const raw = localStorage.getItem(AUTH_USER_KEY) || sessionStorage.getItem(AUTH_USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredAuth(): void {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_USER_KEY);
+}
+
+axios.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 export const apiClient = {
+  // Auth
+  login: async (email: string, password: string, rememberMe: boolean = true): Promise<LoginResponse> => {
+    const res = await axios.post(`${API_BASE}/auth/login`, {
+      email,
+      password,
+      remember_me: rememberMe,
+    });
+    return res.data;
+  },
+
+  getCurrentUser: async (): Promise<AuthUser> => {
+    const res = await axios.get(`${API_BASE}/auth/me`);
+    return res.data;
+  },
+
+  logout: async (): Promise<void> => {
+    try {
+      await axios.post(`${API_BASE}/auth/logout`);
+    } catch {
+      // Ignore network errors on logout
+    }
+  },
   // Sections & Chapters
   getSections: async (): Promise<Chapter[]> => {
     const res = await axios.get(`${API_BASE}/tariff/sections`);

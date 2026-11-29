@@ -13,8 +13,10 @@ import {
   HelpCircle,
   Settings,
   Boxes,
-  GitFork
+  GitFork,
+  LogOut
 } from 'lucide-react';
+import type { AuthUser } from '../types';
 
 interface NavbarProps {
   activeTab: string;
@@ -22,6 +24,8 @@ interface NavbarProps {
   onOpenCreateShipment: () => void;
   onOpenAddVendor: () => void;
   onOpenAddCustomer: () => void;
+  user?: AuthUser | null;
+  onLogout?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -29,7 +33,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   onOpenCreateShipment,
   onOpenAddVendor,
-  onOpenAddCustomer
+  onOpenAddCustomer,
+  user,
+  onLogout
 }) => {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,10 +65,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="bg-[#091E42] text-white border-b border-[#253858] sticky top-0 z-40 font-sans shadow-xs">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         {/* Left Section: Brand Logo & Context Navigation */}
-        <div className="flex items-center gap-4" ref={navRef}>
+        <div className="flex items-center gap-2.5 min-w-0" ref={navRef}>
           {/* Logo & Brand */}
           <div
-            className="flex items-center gap-2.5 cursor-pointer py-1 select-none shrink-0"
+            className="flex items-center gap-2 cursor-pointer py-1 select-none shrink-0"
             onClick={() => setActiveTab('shipments')}
             title="A3 Express Cargo - Home"
           >
@@ -70,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Ship className="w-4.5 h-4.5" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-black tracking-tight text-white font-mono">
+              <span className="text-sm font-black tracking-tight text-white font-mono whitespace-nowrap">
                 A3 EXPRESS
               </span>
               <span className="text-[10px] font-bold bg-[#172B4D] text-[#4C9AFF] px-1.5 py-0.5 rounded border border-[#253858] font-mono">
@@ -80,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Navigation Menus (Atlassian Dropdowns) */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-0.5">
             {/* 1. SHIPMENTS */}
             <div className="relative">
               <button
@@ -193,39 +199,39 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 4. MASTER ITEMS */}
             <button
               onClick={() => setActiveTab('items')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'items'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Boxes className="w-3.5 h-3.5 opacity-80" />
+              <Boxes className="w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Item Catalog</span>
             </button>
 
             {/* 5. TARIFF DATABASE */}
             <button
               onClick={() => setActiveTab('tariff')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tariff'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Database className="w-3.5 h-3.5 opacity-80" />
+              <Database className="w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Tariff Explorer</span>
             </button>
 
             {/* 6. TRACKING & TRACEABILITY */}
             <button
               onClick={() => setActiveTab('tracking')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tracking'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <GitFork className="w-3.5 h-3.5 text-[#4C9AFF]" />
+              <GitFork className="w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
               <span>Tracking</span>
               <span className="text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
             </button>
@@ -233,13 +239,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 7. ANALYTICS */}
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'dashboard'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5 opacity-80" />
+              <BarChart3 className="w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Analytics</span>
             </button>
           </nav>
@@ -248,7 +254,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onOpenCreateShipment}
-            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-3.5 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1.5 cursor-pointer ml-1 active:scale-95"
+            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-3 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ml-1 active:scale-95"
             title="Create New Shipment Pipeline"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -257,16 +263,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Right Section: Search Bar & User / Utility Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* Quick Search Input */}
-          <div className="relative hidden md:block">
+          <div className="relative hidden xl:block">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search HS code, shipment..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-48 lg:w-64 pl-8 pr-8 py-1 text-xs bg-[#172B4D] border border-[#253858] rounded-md text-white placeholder-slate-400 focus:outline-hidden focus:bg-[#091E42] focus:border-[#4C9AFF] transition-all"
+              className="w-40 2xl:w-56 pl-8 pr-8 py-1 text-xs bg-[#172B4D] border border-[#253858] rounded-md text-white placeholder-slate-400 focus:outline-hidden focus:bg-[#091E42] focus:border-[#4C9AFF] transition-all"
             />
             <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono bg-[#091E42]/80 px-1 py-0.5 rounded border border-[#253858]">
               ⌘K
@@ -298,27 +304,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => toggleMenu('profile')}
               className="w-7 h-7 rounded-full bg-[#0052CC] text-white font-bold text-[11px] flex items-center justify-center ring-2 ring-[#4C9AFF]/30 hover:ring-[#4C9AFF] transition-all cursor-pointer"
-              title="A3 Express Admin Profile"
+              title={user ? `${user.name} (${user.email})` : 'A3 Express Admin Profile'}
             >
-              AS
+              {user?.avatar_initials || 'AS'}
             </button>
 
             {openMenu === 'profile' && (
               <div className="absolute right-0 mt-1.5 w-64 bg-[#091E42] border border-[#253858] rounded-xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-3">
                 <div className="flex items-center gap-3 pb-3 border-b border-[#253858]">
-                  <div className="w-9 h-9 rounded-xl bg-[#0C66E4] text-white font-extrabold flex items-center justify-center text-sm shadow-sm">
-                    AS
+                  <div className="w-9 h-9 rounded-xl bg-[#0C66E4] text-white font-extrabold flex items-center justify-center text-sm shadow-sm shrink-0">
+                    {user?.avatar_initials || 'AS'}
                   </div>
-                  <div>
-                    <div className="text-xs font-bold text-white">A3 Cargo Administrator</div>
-                    <div className="text-[10px] text-slate-400">admin@a3expresscargo.com</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">
+                      {user?.name || 'A3 Cargo Administrator'}
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {user?.email || 'admin@a3expresscargo.com'}
+                    </div>
                   </div>
                 </div>
 
                 <div className="space-y-1 text-xs font-medium">
                   <div className="flex justify-between py-1 text-slate-300">
                     <span>Role:</span>
-                    <span className="font-bold text-[#4C9AFF]">Operations Admin</span>
+                    <span className="font-bold text-[#4C9AFF]">{user?.role || 'Operations Admin'}</span>
                   </div>
                   <div className="flex justify-between py-1 text-slate-300">
                     <span>Region:</span>
@@ -329,9 +339,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span className="font-bold text-amber-400">Atlassian Cloud ADS</span>
                   </div>
                 </div>
+
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => handleMenuClick(onLogout)}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#172B4D] hover:bg-red-500/20 text-red-300 hover:text-red-200 border border-[#253858] hover:border-red-500/40 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
+          {/* Direct Logout Button */}
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold text-red-300 hover:text-white bg-[#172B4D] hover:bg-red-600/80 border border-[#253858] hover:border-red-500 transition-all whitespace-nowrap cursor-pointer"
+              title="Log out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Log out</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

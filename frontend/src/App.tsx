@@ -7,11 +7,18 @@ import {
   FileSpreadsheet,
   ShieldCheck
 } from 'lucide-react';
-import type { Chapter, TariffLine, PaginatedTariffResponse } from './types';
-import { apiClient } from './api/client';
-import './utils/toast';
+import type { Chapter, TariffLine, PaginatedTariffResponse, AuthUser } from './types';
+import {
+  apiClient,
+  getStoredToken,
+  getStoredUser,
+  setStoredAuth,
+  clearStoredAuth
+} from './api/client';
+import { toast } from './utils/toast';
 import { ToastContainer } from './components/ToastContainer';
 import { Navbar } from './components/Navbar';
+import { LoginPage } from './pages/LoginPage';
 import { ItemEntryPage } from './pages/ItemEntryPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
@@ -22,6 +29,10 @@ import { TrackingDashboardPage } from './pages/TrackingDashboardPage';
 import { TraceabilityPanel } from './components/TraceabilityPanel';
 
 export function App() {
+  // Authentication state
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(getStoredToken()));
+
   // Active navigation tab
   const [activeTab, setActiveTab] = useState<string>('shipments');
   const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(null);
@@ -105,14 +116,53 @@ export function App() {
   };
 
   useEffect(() => {
-    fetchMetaData();
+    const token = getStoredToken();
+    if (!token) {
+      setAuthChecking(false);
+      return;
+    }
+    apiClient
+      .getCurrentUser()
+      .then((verifiedUser) => {
+        setUser(verifiedUser);
+      })
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          clearStoredAuth();
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'tariff') {
+    if (user) {
+      fetchMetaData();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user && activeTab === 'tariff') {
       fetchTariffLines();
     }
-  }, [query, selectedChapterId, page, activeTab]);
+  }, [query, selectedChapterId, page, activeTab, user]);
+
+  const handleLoginSuccess = (token: string, loggedInUser: AuthUser, rememberMe: boolean) => {
+    setStoredAuth(token, loggedInUser, rememberMe);
+    setUser(loggedInUser);
+    toast.success(`Welcome back, ${loggedInUser.name}`);
+  };
+
+  const handleLogout = async () => {
+    await apiClient.logout();
+    clearStoredAuth();
+    setUser(null);
+    setSelectedShipmentId(null);
+    setActiveTab('shipments');
+    toast.info('You have been signed out.');
+  };
 
   // Upload Single PDF
   const handleFileUpload = async (file: File) => {
@@ -167,6 +217,26 @@ export function App() {
     setActiveTab('shipment_detail');
   };
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-9 h-9 rounded-full border-4 border-[#0C66E4] border-t-transparent animate-spin" />
+          <p className="text-xs font-semibold text-slate-600">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <ToastContainer />
+        <LoginPage onLoginSuccess={handleLoginSuccess} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans">
       {/* Top Dropdown Navbar */}
@@ -176,6 +246,8 @@ export function App() {
         onOpenCreateShipment={handleCreateNewShipment}
         onOpenAddVendor={() => setActiveTab('vendors')}
         onOpenAddCustomer={() => setActiveTab('customers')}
+        user={user}
+        onLogout={handleLogout}
       />
 
       {/* Global Toast Container */}
