@@ -357,6 +357,78 @@ allocationsRouter.post('/:id/quotation/:itemId/negotiate', (req: Request, res: R
   }
 });
 
+// GET /api/v1/shipments/:id/vendor-payments
+allocationsRouter.get('/:id/vendor-payments', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const rows = db.all<any>(
+      `SELECT * FROM shipment_vendor_payments WHERE shipment_id = ? ORDER BY id DESC`,
+      shipmentId
+    );
+    res.json(rows);
+  } catch {
+    res.json([]);
+  }
+});
+
+// POST /api/v1/shipments/:id/vendor-payments
+allocationsRouter.post('/:id/vendor-payments', (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id, 10);
+    const src = { ...(req.body || {}), ...(req.query || {}) };
+
+    const vendorId = Number(src.vendor_id);
+    const totalPurchaseAmount = Number(src.total_purchase_amount) || 0;
+    const advancePaid = Number(src.advance_paid ?? src.amount_paid) || 0;
+    const paymentRef = String(src.payment_ref || `TT-${Date.now().toString().slice(-6)}`);
+    const paymentMethod = String(src.payment_method || 'BANK_TT');
+    const paymentType = String(src.payment_type || 'ADVANCE');
+    const notes = src.notes ? String(src.notes) : '';
+
+    if (!vendorId) {
+      return res.status(400).json({ detail: 'vendor_id is required' });
+    }
+
+    const shipment = db.get<any>(`SELECT id FROM shipments WHERE id = ?`, shipmentId);
+    if (!shipment) {
+      return res.status(404).json({ detail: 'Shipment not found' });
+    }
+
+    const balance = Math.max(0, totalPurchaseAmount - advancePaid);
+    const status = balance <= 0.01 && totalPurchaseAmount > 0 ? 'COMPLETED' : 'PARTIAL_ADVANCE';
+    const paymentDate = new Date().toISOString().slice(0, 10);
+    const formattedNotes = `Total: ₹${totalPurchaseAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })} | Advance: ₹${advancePaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })} | Balance: ₹${balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}. ${notes}`.trim();
+
+    const result = db.run(
+      `INSERT INTO shipment_vendor_payments (
+        shipment_id, vendor_id, payment_ref, payment_type, amount_paid,
+        currency, payment_date, payment_method, status, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+      shipmentId,
+      vendorId,
+      paymentRef,
+      paymentType,
+      Math.round(advancePaid * 100) / 100,
+      paymentDate,
+      paymentMethod,
+      status,
+      formattedNotes
+    );
+
+    res.status(201).json({
+      payment_id: result.lastInsertRowid,
+      vendor_id: vendorId,
+      total_purchase_amount: totalPurchaseAmount,
+      advance_paid: advancePaid,
+      balance_pending: balance,
+      payment_ref: paymentRef,
+      status,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/v1/shipments/:id/vendor-payments/summary
 allocationsRouter.get('/:id/vendor-payments/summary', (req: Request, res: Response) => {
   try {
