@@ -583,17 +583,17 @@ export const apiClient = {
   },
 
   getStage2ProformaExportExcelUrl: (shipmentId: number) => {
-    return `${API_BASE}/shipments/${shipmentId}/proforma/export/excel`;
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/proforma/export/excel`;
   },
 
   getVendorProformaTemplateUrl: (shipmentId?: number) => {
     return shipmentId
-      ? `${API_BASE}/shipments/${shipmentId}/proforma/excel-template`
-      : `${API_BASE}/shipments/proforma/excel-template`;
+      ? `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/proforma/excel-template`
+      : `${RAW_BASE}${API_BASE}/shipments/proforma/excel-template`;
   },
 
   getStage2ProformaExportPdfUrl: (shipmentId: number) => {
-    return `${API_BASE}/shipments/${shipmentId}/proforma/export/pdf`;
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/proforma/export/pdf`;
   },
 
   // Option 3: PDF / Image OCR Proforma Ingestion (Requirement 11)

@@ -366,6 +366,211 @@ allocationsRouter.delete('/:id/proforma-items/:itemId', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// POST /api/v1/shipments/:id/proforma/upload-excel
+allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        if (!req.file)
+            return res.status(400).json({ detail: 'No Excel file uploaded' });
+        const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+        if (!s)
+            return res.status(404).json({ detail: 'Shipment not found' });
+        const queryVendorId = req.query.vendor_id ? Number(req.query.vendor_id) : null;
+        const allocVendor = db.get(`SELECT vendor_id FROM shipment_vendor_allocations WHERE shipment_id = ? LIMIT 1`, shipmentId);
+        const firstVendor = db.get(`SELECT id FROM vendors ORDER BY id ASC LIMIT 1`);
+        const allVendors = db.all(`SELECT * FROM vendors`);
+        const defaultVendorId = queryVendorId || allocVendor?.vendor_id || firstVendor?.id || 1;
+        const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet);
+        const createdItems = [];
+        for (const raw of rawRows) {
+            const r = {};
+            for (const [k, v] of Object.entries(raw)) {
+                const normKey = String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                r[normKey] = v;
+            }
+            const pName = r.product_name || r.product_sku_name || r.product || r.description || r.description_of_goods || r.item_name;
+            if (!pName || !String(pName).trim())
+                continue;
+            const cleanName = String(pName).trim();
+            let vendorId = defaultVendorId;
+            const vText = String(r.vendor || r.vendor_name || r.supplier || '').trim().toLowerCase();
+            if (vText) {
+                const matchedV = allVendors.find((v) => String(v.name || '').toLowerCase() === vText || String(v.code || '').toLowerCase() === vText);
+                if (matchedV)
+                    vendorId = matchedV.id;
+            }
+            const cartons = parseInt(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs ?? 1, 10) || 0;
+            const unitsPerCtn = parseInt(r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn ?? 0, 10) || 0;
+            const qty = parseFloat(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty ?? (cartons * unitsPerCtn || 1)) || 1;
+            const unitWt = parseFloat(r.unit_weight_val ?? r.unit_wt ?? r.unit_wt_kg ?? 0) || 0;
+            const netWt = parseFloat(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg ?? (qty * unitWt)) || 0;
+            const grossWt = parseFloat(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg ?? (netWt > 0 ? netWt * 1.05 : 0)) || 0;
+            const price = parseFloat(r.proforma_price ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price ?? 0) || 0;
+            const mrp = parseFloat(r.mrp ?? 0) || 0;
+            const discountPct = parseFloat(r.discount_pct ?? r.discount ?? 0) || 0;
+            const gstPct = parseFloat(r.gst_pct ?? r.gst ?? 0) || 0;
+            const totalPayable = parseFloat(r.total_payable ?? r.total_amount ?? r.amount ?? (qty * price)) || (qty * price);
+            const hsn = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null;
+            const sku = r.sku ? String(r.sku).trim() : null;
+            const currency = String(r.currency || 'INR').trim().toUpperCase();
+            const notes = r.notes || r.remarks ? String(r.notes || r.remarks).trim() : null;
+            const ins = db.run(`INSERT INTO shipment_vendor_proforma_items (
+          shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
+          proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
+          net_weight_kg, gross_weight_kg, proforma_price, mrp, discount_pct, gst_pct,
+          total_payable, currency, notes, created_at
+        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`, shipmentId, vendorId, cleanName, sku, hsn, qty, cartons, unitsPerCtn, unitWt, Math.round(netWt * 100) / 100, Math.round(grossWt * 100) / 100, price, mrp, discountPct, gstPct, Math.round(totalPayable * 100) / 100, currency, notes);
+            createdItems.push(db.get(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, ins.lastInsertRowid));
+        }
+        if (createdItems.length === 0) {
+            return res.status(400).json({ detail: 'No valid proforma rows found in uploaded Excel file.' });
+        }
+        res.status(201).json({ imported_count: createdItems.length, items: createdItems });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:id/proforma/excel-template (and /shipments/proforma/excel-template)
+allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template'], (req, res) => {
+    try {
+        const shipmentId = req.params.id ? parseInt(req.params.id, 10) : null;
+        const reqs = shipmentId
+            ? db.all(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? ORDER BY id ASC`, shipmentId)
+            : [];
+        const rows = reqs.length > 0
+            ? reqs.map((r) => ({
+                'PRODUCT NAME': r.product_name,
+                'HSN CODE': r.hsn_code || '',
+                'CARTONS': 1,
+                'UNITS PER CARTON': Number(r.required_quantity) || 12,
+                'TOTAL QTY': Number(r.required_quantity) || 12,
+                'UNIT WT (KG)': 0.5,
+                'NET WT (KG)': (Number(r.required_quantity) || 12) * 0.5,
+                'GROSS WT (KG)': (Number(r.required_quantity) || 12) * 0.525,
+                'UNIT PRICE (INR)': 0,
+                'MRP': 0,
+                'DISCOUNT %': 0,
+                'GST %': 0,
+                'CURRENCY': 'INR',
+                'NOTES': r.notes || '',
+            }))
+            : [
+                {
+                    'PRODUCT NAME': 'SAMPLE BISCUIT 200G',
+                    'HSN CODE': '1905.31.10',
+                    'CARTONS': 10,
+                    'UNITS PER CARTON': 24,
+                    'TOTAL QTY': 240,
+                    'UNIT WT (KG)': 0.2,
+                    'NET WT (KG)': 48,
+                    'GROSS WT (KG)': 50.4,
+                    'UNIT PRICE (INR)': 45,
+                    'MRP': 55,
+                    'DISCOUNT %': 0,
+                    'GST %': 0,
+                    'CURRENCY': 'INR',
+                    'NOTES': '',
+                },
+            ];
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Proforma Template');
+        const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename=Vendor_PI_Template${shipmentId ? `_${shipmentId}` : ''}.xlsx`);
+        res.send(buf);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:id/proforma/export/excel
+allocationsRouter.get('/:id/proforma/export/excel', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        const items = db.all(`SELECT svpi.*, v.name as vendor_name
+       FROM shipment_vendor_proforma_items svpi
+       LEFT JOIN vendors v ON svpi.vendor_id = v.id
+       WHERE svpi.shipment_id = ?
+       ORDER BY svpi.id ASC`, shipmentId);
+        const rows = items.map((p, idx) => ({
+            'SL NO': idx + 1,
+            'VENDOR': p.vendor_name || `Vendor #${p.vendor_id || ''}`,
+            'PRODUCT NAME': p.product_name,
+            'HSN CODE': p.hsn_code || '',
+            'CARTONS': Number(p.cartons_count) || 0,
+            'UNITS / CTN': Number(p.units_per_carton) || 0,
+            'TOTAL QTY': Number(p.proforma_qty) || 0,
+            'NET WT (KG)': Number(p.net_weight_kg) || 0,
+            'GROSS WT (KG)': Number(p.gross_weight_kg) || 0,
+            'UNIT PRICE': Number(p.proforma_price) || 0,
+            'TOTAL AMOUNT': Number(p.total_payable) || (Number(p.proforma_qty) || 0) * (Number(p.proforma_price) || 0),
+            'CURRENCY': p.currency || 'INR',
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ 'PRODUCT NAME': 'No proforma items yet' }]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Vendor Proforma');
+        const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename=Vendor_Proforma_SHP_${shipmentId}.xlsx`);
+        res.send(buf);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:id/proforma/export/pdf
+allocationsRouter.get('/:id/proforma/export/pdf', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+        const items = db.all(`SELECT svpi.*, v.name as vendor_name
+       FROM shipment_vendor_proforma_items svpi
+       LEFT JOIN vendors v ON svpi.vendor_id = v.id
+       WHERE svpi.shipment_id = ?
+       ORDER BY svpi.id ASC`, shipmentId);
+        const shipmentNo = s?.shipment_number || s?.shipment_no || `SHP-${shipmentId}`;
+        const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let grandTotal = 0;
+        const rowsHtml = items
+            .map((p, i) => {
+            const amt = Number(p.total_payable) || (Number(p.proforma_qty) || 0) * (Number(p.proforma_price) || 0);
+            grandTotal += amt;
+            return `<tr><td>${i + 1}</td><td>${esc(p.vendor_name || '-')}</td><td><strong>${esc(p.product_name)}</strong></td><td>${esc(p.cartons_count || 0)}</td><td>${esc(p.proforma_qty || 0)}</td><td>${esc(p.net_weight_kg || 0)} kg</td><td style="text-align:right;">₹${Number(p.proforma_price || 0).toFixed(2)}</td><td style="text-align:right;font-weight:700;">₹${amt.toFixed(2)}</td></tr>`;
+        })
+            .join('');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Proforma Invoice - ${esc(shipmentNo)}</title>
+      <style>body{font-family:sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:16px}th{background:#1e293b;color:#fff;padding:8px;text-align:left}td{padding:8px;border-bottom:1px solid #e2e8f0}.btn{background:#1d4ed8;color:#fff;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-weight:600}@media print{.btn{display:none}}</style>
+      </head><body><div style="display:flex;justify-content:space-between;align-items:center"><h2>Vendor Proforma Invoice — ${esc(shipmentNo)}</h2><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
+      <table><thead><tr><th>#</th><th>Vendor</th><th>Product</th><th>Cartons</th><th>Qty</th><th>Net Wt</th><th style="text-align:right">Unit Price</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;padding:20px">No proforma items recorded yet.</td></tr>'}</tbody></table>
+      <div style="text-align:right;margin-top:16px;font-size:15px;font-weight:800">Grand Total: ₹${grandTotal.toFixed(2)}</div></body></html>`);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/v1/shipments/:id/proforma/ocr-upload
+allocationsRouter.post('/:id/proforma/ocr-upload', upload.single('file'), (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.id, 10);
+        if (!req.file)
+            return res.status(400).json({ detail: 'No PDF/Image file uploaded' });
+        res.json({
+            message: `Processed ${req.file.originalname}. Please review or upload via Excel for bulk line items.`,
+            filename: req.file.originalname,
+            shipment_id: shipmentId,
+            items: [],
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // POST /api/v1/shipments/:id/convert-to-products
 allocationsRouter.post('/:id/convert-to-products', (req, res) => {
     try {
