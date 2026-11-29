@@ -303,8 +303,14 @@ allocationsRouter.post('/:id/proforma-items', (req, res) => {
         const shipmentId = parseInt(req.params.id, 10);
         const body = req.body;
         const proformaQty = Number(body.proforma_qty) || 1.0;
-        const proformaPrice = Number(body.proforma_price) || 0.0;
-        const totalPayable = Number(body.total_payable) || (proformaQty * proformaPrice);
+        let proformaPrice = Number(body.proforma_price) || 0.0;
+        let totalPayable = Number(body.total_payable) || 0.0;
+        if (proformaPrice <= 0 && totalPayable > 0 && proformaQty > 0) {
+            proformaPrice = Math.round((totalPayable / proformaQty) * 100) / 100;
+        }
+        else if (totalPayable <= 0 && proformaPrice > 0) {
+            totalPayable = Math.round(proformaQty * proformaPrice * 100) / 100;
+        }
         const result = db.run(`INSERT INTO shipment_vendor_proforma_items (
         shipment_id, allocation_id, vendor_id, product_name, sku, hsn_code,
         proforma_qty, cartons_count, units_per_carton, unit_weight_val, unit_weight_unit,
@@ -424,10 +430,14 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
             const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
             const grossWt = cleanNum(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg, netWt > 0 ? netWt * 1.05 : 0);
             let price = cleanNum(r.proforma_price ?? r.price_per_unit ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price, 0);
+            const netPricePerKg = cleanNum(r.net_price_per_kg ?? r.net_price_kg ?? r.net_price ?? r.price_per_kg, 0);
             const mrp = cleanNum(r.mrp, 0);
             const discountPct = cleanNum(r.discount_pct ?? r.discount, 0);
             const gstPct = cleanNum(r.gst_pct ?? r.gst, 0);
             let totalPayable = cleanNum(r.total_payable ?? r.total_price ?? r.total_amount ?? r.amount, 0);
+            if (totalPayable <= 0 && netPricePerKg > 0) {
+                totalPayable = Math.round((netWt > 0 ? netWt * netPricePerKg : qty * netPricePerKg) * 100) / 100;
+            }
             if (price <= 0 && totalPayable > 0 && qty > 0) {
                 price = Math.round((totalPayable / qty) * 100) / 100;
             }

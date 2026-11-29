@@ -1451,8 +1451,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       const grossWt = Math.abs(item.gross_weight_kg || 0);
                       const unitWt = Math.abs(Number(item.unit_weight_val) || 0);
                       const totalQty = Math.abs(Number(item.proforma_qty) || 0);
-                      const unitPrice = Number(item.proforma_price) || 0;
-                      const lineTotal = totalQty * unitPrice;
+                      const rawTotal = Number(item.total_payable) || 0;
+                      const rawUnitPrice = Number(item.proforma_price) || 0;
+                      const lineTotal = rawTotal > 0 ? rawTotal : (totalQty * rawUnitPrice);
+                      const unitPrice = rawUnitPrice > 0 ? rawUnitPrice : (totalQty > 0 && lineTotal > 0 ? lineTotal / totalQty : 0);
                       const pricePerKg = netWt > 0 ? (lineTotal / netWt) : (unitWt > 0 ? (unitPrice / unitWt) : 0);
                       const currSymbol = item.currency === 'USD' ? '$' : '₹';
 
@@ -2822,35 +2824,55 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </span>
                   </div>
 
-                  {/* 3. Total Payable */}
-                  <div>
-                    <label className="block text-xs font-bold text-emerald-800 mb-1">
-                      {piForm.price_basis === 'TOTAL_LOT'
-                        ? `Whole Lot Total (${piForm.currency}) *`
-                        : `Total Payable (${piForm.currency}) *`}
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
-                        {piForm.currency === 'USD' ? '$' : '₹'}
+                  {/* 3. Net Price / KG & Total Price (Always bi-directional) */}
+                  <div className={piForm.price_basis === 'TOTAL_LOT' ? 'sm:col-span-1 grid grid-cols-2 gap-2' : 'sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100'}>
+                    <div>
+                      <label className="block text-xs font-bold text-emerald-800 mb-1">
+                        Net Price / KG ({piForm.currency})
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
+                          {piForm.currency === 'USD' ? '$' : '₹'}
+                        </span>
+                        <input
+                          type="number"
+                          step="any"
+                          value={piForm.price_per_kg}
+                          onChange={e => updatePiFormField('price_per_kg', Number(e.target.value))}
+                          placeholder="0.00"
+                          className="w-full pl-7 pr-2.5 py-2 border border-emerald-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-bold text-emerald-900 bg-emerald-50/30 outline-hidden"
+                        />
+                      </div>
+                      <span className="block text-[10px] text-slate-500 mt-1">
+                        Auto-calculates Total Price ({Number(piForm.net_weight_kg || 0).toFixed(2)} kg net)
                       </span>
-                      <input
-                        type="number"
-                        step="any"
-                        required
-                        value={piForm.total_payable}
-                        onChange={e => updatePiFormField('total_payable', Number(e.target.value))}
-                        placeholder="0.00"
-                        className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
-                      />
                     </div>
-                    <span className="block text-[10px] text-emerald-700 mt-1 font-medium">
-                      {piForm.currency === 'USD' ? '$' : '₹'}
-                      {Number(piForm.price_per_carton || 0).toFixed(2)}/ctn &bull;{' '}
-                      {piForm.currency === 'USD' ? '$' : '₹'}
-                      {Number(piForm.proforma_price || 0).toFixed(2)}/unit &bull;{' '}
-                      {piForm.currency === 'USD' ? '$' : '₹'}
-                      {Number(piForm.price_per_kg || 0).toFixed(2)}/kg
-                    </span>
+
+                    <div>
+                      <label className="block text-xs font-bold text-emerald-800 mb-1">
+                        Total Price / Payable ({piForm.currency}) *
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
+                          {piForm.currency === 'USD' ? '$' : '₹'}
+                        </span>
+                        <input
+                          type="number"
+                          step="any"
+                          required
+                          value={piForm.total_payable}
+                          onChange={e => updatePiFormField('total_payable', Number(e.target.value))}
+                          placeholder="0.00"
+                          className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
+                        />
+                      </div>
+                      <span className="block text-[10px] text-emerald-700 mt-1 font-medium">
+                        {piForm.currency === 'USD' ? '$' : '₹'}
+                        {Number(piForm.price_per_carton || 0).toFixed(2)}/ctn &bull;{' '}
+                        {piForm.currency === 'USD' ? '$' : '₹'}
+                        {Number(piForm.proforma_price || 0).toFixed(2)}/unit
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
