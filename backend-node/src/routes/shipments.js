@@ -430,6 +430,17 @@ shipmentsRouter.post('/:id/upload-excel', upload.single('file'), (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// GET /api/v1/shipments/:id/removal-history
+shipmentsRouter.get('/:id/removal-history', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        const rows = db.all(`SELECT * FROM shipment_product_removal_history WHERE shipment_id = ? ORDER BY removed_at DESC`, id);
+        res.json(rows);
+    }
+    catch {
+        res.json([]);
+    }
+});
 // DELETE /api/v1/shipments/:id
 shipmentsRouter.delete('/:id', (req, res) => {
     try {
