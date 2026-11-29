@@ -5,6 +5,7 @@ export async function restoreFromMongo(): Promise<void> {
   const mongoDb = getMongoDb();
   if (!mongoDb) return;
 
+  db.exec('PRAGMA foreign_keys = OFF;');
   try {
     // 1. Restore Customers
     const mongoCustomers = await mongoDb.collection('customers').find({}).toArray();
@@ -321,6 +322,8 @@ export async function restoreFromMongo(): Promise<void> {
     );
   } catch (err: any) {
     console.error('[MongoDB Restore] Failed to restore from MongoDB Atlas:', err.message);
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON;');
   }
 }
 
