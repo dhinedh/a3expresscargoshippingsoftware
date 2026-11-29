@@ -65,9 +65,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="bg-[#091E42] text-white border-b border-[#253858] sticky top-0 z-40 font-sans shadow-xs">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
         {/* Left Section: Brand Logo & Context Navigation */}
-        <div className="flex items-center gap-2.5 min-w-0" ref={navRef}>
+        <div className="flex items-center gap-1.5 shrink-0" ref={navRef}>
           {/* Logo & Brand */}
           <div
             className="flex items-center gap-2 cursor-pointer py-1 select-none shrink-0"
@@ -268,14 +268,14 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Right Section: Search Bar & User / Utility Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Quick Search Input */}
-          <div className="relative hidden xl:block">
+          <div className="relative hidden 2xl:block">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search HS code, shipment..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-40 2xl:w-56 pl-8 pr-8 py-1 text-xs bg-[#172B4D] border border-[#253858] rounded-md text-white placeholder-slate-400 focus:outline-hidden focus:bg-[#091E42] focus:border-[#4C9AFF] transition-all"
+              className="w-44 2xl:w-56 pl-8 pr-8 py-1 text-xs bg-[#172B4D] border border-[#253858] rounded-md text-white placeholder-slate-400 focus:outline-hidden focus:bg-[#091E42] focus:border-[#4C9AFF] transition-all"
             />
             <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono bg-[#091E42]/80 px-1 py-0.5 rounded border border-[#253858]">
               ⌘K
