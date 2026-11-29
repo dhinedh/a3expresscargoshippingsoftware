@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { connectMongo } from './db/mongo.js';
-import { restoreFromMongo, syncShipmentToMongo, deleteShipmentFromMongo } from './services/mongoSync.js';
+import { restoreFromMongo, syncShipmentToMongo, deleteShipmentFromMongo, syncAllCustomersToMongo, syncAllVendorsToMongo, syncAllItemsToMongo } from './services/mongoSync.js';
 import { tariffRouter } from './routes/tariff.js';
 import { itemsRouter } from './routes/items.js';
 import { customersRouter } from './routes/customers.js';
@@ -46,9 +46,24 @@ app.get('/', (req, res) => {
 // Mount Routes matching frontend API_BASE: /api/v1/...
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/tariff', tariffRouter);
-app.use('/api/v1/items', itemsRouter);
-app.use('/api/v1/customers', customersRouter);
-app.use('/api/v1/vendors', vendorsRouter);
+app.use('/api/v1/items', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => { if (res.statusCode < 400) void syncAllItemsToMongo(); });
+  }
+  next();
+}, itemsRouter);
+app.use('/api/v1/customers', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => { if (res.statusCode < 400) void syncAllCustomersToMongo(); });
+  }
+  next();
+}, customersRouter);
+app.use('/api/v1/vendors', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => { if (res.statusCode < 400) void syncAllVendorsToMongo(); });
+  }
+  next();
+}, vendorsRouter);
 // Auto-sync any shipment mutation (requirements, allocations, proforma, payments, products, actuals) to MongoDB Atlas
 app.use('/api/v1/shipments/:id', (req, res, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {

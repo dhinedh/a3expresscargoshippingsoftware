@@ -237,6 +237,13 @@ export async function syncShipmentToMongo(shipmentId) {
         };
         await mongoDb.collection('shipments').replaceOne({ _id: s.id }, doc, { upsert: true });
         await mongoDb.collection('shipments_cloud').replaceOne({ _id: s.id }, doc, { upsert: true });
+        // Also ensure any newly created/linked customers are synced
+        for (const c of customers) {
+            const fullCust = db.get('SELECT * FROM customers WHERE id = ?', c.id);
+            if (fullCust) {
+                await mongoDb.collection('customers').replaceOne({ _id: fullCust.id }, { ...fullCust, _id: fullCust.id }, { upsert: true });
+            }
+        }
     }
     catch (err) {
         console.error(`[MongoDB Sync] Failed to sync shipment #${shipmentId}:`, err.message);
@@ -252,5 +259,47 @@ export async function deleteShipmentFromMongo(shipmentId) {
     }
     catch (err) {
         console.error(`[MongoDB Sync] Failed to delete shipment #${shipmentId}:`, err.message);
+    }
+}
+export async function syncAllCustomersToMongo() {
+    const mongoDb = getMongoDb();
+    if (!mongoDb)
+        return;
+    try {
+        const rows = db.all('SELECT * FROM customers');
+        for (const c of rows) {
+            await mongoDb.collection('customers').replaceOne({ _id: c.id }, { ...c, _id: c.id }, { upsert: true });
+        }
+    }
+    catch (err) {
+        console.error('[MongoDB Sync] Failed to sync customers:', err.message);
+    }
+}
+export async function syncAllVendorsToMongo() {
+    const mongoDb = getMongoDb();
+    if (!mongoDb)
+        return;
+    try {
+        const rows = db.all('SELECT * FROM vendors');
+        for (const v of rows) {
+            await mongoDb.collection('vendors').replaceOne({ _id: v.id }, { ...v, _id: v.id }, { upsert: true });
+        }
+    }
+    catch (err) {
+        console.error('[MongoDB Sync] Failed to sync vendors:', err.message);
+    }
+}
+export async function syncAllItemsToMongo() {
+    const mongoDb = getMongoDb();
+    if (!mongoDb)
+        return;
+    try {
+        const rows = db.all('SELECT * FROM item_entries');
+        for (const item of rows) {
+            await mongoDb.collection('item_entries').replaceOne({ _id: item.id }, { ...item, _id: item.id }, { upsert: true });
+        }
+    }
+    catch (err) {
+        console.error('[MongoDB Sync] Failed to sync items:', err.message);
     }
 }
