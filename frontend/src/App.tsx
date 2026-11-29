@@ -36,6 +36,7 @@ export function App() {
   // Active navigation tab
   const [activeTab, setActiveTab] = useState<string>('shipments');
   const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(null);
+  const [creatingShipment, setCreatingShipment] = useState<boolean>(false);
 
   // Global Traceability Drawer state
   const [isTraceabilityOpen, setIsTraceabilityOpen] = useState<boolean>(false);
@@ -49,6 +50,8 @@ export function App() {
   };
 
   const handleCreateNewShipment = async () => {
+    if (creatingShipment) return;
+    setCreatingShipment(true);
     try {
       const nextNo = await apiClient.getNextShipmentNumber();
       const newShipment = await apiClient.createShipment({
@@ -70,6 +73,8 @@ export function App() {
       setActiveTab('shipment_detail');
     } catch (err: any) {
       alert('Failed to initialize new shipment: ' + (err.response?.data?.detail || err.message || 'Unknown error'));
+    } finally {
+      setCreatingShipment(false);
     }
   };
 
@@ -244,6 +249,7 @@ export function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenCreateShipment={handleCreateNewShipment}
+        creatingShipment={creatingShipment}
         onOpenAddVendor={() => setActiveTab('vendors')}
         onOpenAddCustomer={() => setActiveTab('customers')}
         user={user}

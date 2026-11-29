@@ -189,25 +189,27 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
     };
   }, [shipment, lkrInrRateSim]);
 
-  // Floating collapse badge when closed
+  // Slim docked collapse strip when closed (never overlaps content)
   if (!isOpen) {
     return (
-      <button
-        onClick={() => onToggle(true)}
-        className="fixed top-28 right-0 z-50 bg-slate-900 text-white shadow-2xl rounded-l-2xl px-3 py-3.5 flex flex-col items-center gap-2 hover:bg-slate-800 transition-all border-l border-y border-indigo-500/40 group cursor-pointer"
-        title="Open Duty & Financial Calculation Report Sidebar"
-      >
-        <div className="relative">
-          <Calculator className="w-5 h-5 text-indigo-400 group-hover:scale-110 transition-transform" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
+      <aside className="hidden lg:flex sticky top-14 h-[calc(100vh-56px)] w-11 shrink-0 bg-slate-900 border-l border-slate-800 flex-col items-center py-4 gap-3 z-20 select-none">
+        <button
+          onClick={() => onToggle(true)}
+          className="p-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-indigo-400 hover:text-white transition-all border border-slate-700 cursor-pointer"
+          title="Open Duty & Profit Report Sidebar"
+        >
+          <PanelRightOpen className="w-4 h-4" />
+        </button>
+        <div className="relative mt-1" title="Duty & Profit Report">
+          <Calculator className="w-4 h-4 text-slate-400" />
+          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-400 rounded-full" />
         </div>
-        <PanelRightOpen className="w-4 h-4 text-slate-400 group-hover:text-white" />
-      </button>
+      </aside>
     );
   }
 
   return (
-    <aside className="fixed top-14 right-0 bottom-0 z-50 w-[420px] max-w-[90vw] bg-slate-900 border-l border-slate-800 text-slate-100 flex flex-col shadow-2xl transition-all duration-300 select-none overflow-hidden animate-in slide-in-from-right">
+    <aside className="sticky top-14 h-[calc(100vh-56px)] w-[360px] xl:w-[420px] shrink-0 bg-slate-900 border-l border-slate-800 text-slate-100 flex flex-col shadow-xl transition-all duration-200 select-none overflow-hidden z-20">
       
       {/* Executive Header Bar */}
       <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">

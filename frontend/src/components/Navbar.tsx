@@ -22,6 +22,7 @@ interface NavbarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenCreateShipment: () => void;
+  creatingShipment?: boolean;
   onOpenAddVendor: () => void;
   onOpenAddCustomer: () => void;
   user?: AuthUser | null;
@@ -32,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   onOpenCreateShipment,
+  creatingShipment = false,
   onOpenAddVendor,
   onOpenAddCustomer,
   user,
@@ -253,12 +255,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Atlassian Primary "+ Create" Button */}
           <button
             type="button"
+            disabled={creatingShipment}
             onClick={onOpenCreateShipment}
-            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-3 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ml-1 active:scale-95"
+            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-3 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ml-1 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             title="Create New Shipment Pipeline"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Create</span>
+            <span>{creatingShipment ? 'Creating...' : 'Create'}</span>
           </button>
         </div>
 

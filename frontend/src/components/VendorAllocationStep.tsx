@@ -1412,9 +1412,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     {proformaItems.map(item => {
                       const netWt = Math.abs(item.net_weight_kg || 0);
                       const grossWt = Math.abs(item.gross_weight_kg || 0);
-                      const unitWt = Math.abs(item.unit_weight_val || 0);
-                      const totalQty = Math.abs(item.proforma_qty || 0);
-                      const unitPrice = item.proforma_price || 0;
+                      const unitWt = Math.abs(Number(item.unit_weight_val) || 0);
+                      const totalQty = Math.abs(Number(item.proforma_qty) || 0);
+                      const unitPrice = Number(item.proforma_price) || 0;
                       const lineTotal = totalQty * unitPrice;
                       const pricePerKg = netWt > 0 ? (lineTotal / netWt) : (unitWt > 0 ? (unitPrice / unitWt) : 0);
                       const currSymbol = item.currency === 'USD' ? '$' : '₹';
@@ -1452,16 +1452,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           {unitWt} {item.unit_weight_unit || 'KG'}
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40">
-                          {netWt.toFixed(2)} KG
+                          {(Number(netWt) || 0).toFixed(2)} KG
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-semibold text-slate-600">
-                          {grossWt.toFixed(2)} KG
+                          {(Number(grossWt) || 0).toFixed(2)} KG
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                          {currSymbol}{unitPrice.toFixed(2)}
+                          {currSymbol}{(Number(unitPrice) || 0).toFixed(2)}
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-emerald-800 bg-emerald-50/60">
-                          {currSymbol}{pricePerKg.toFixed(2)} / kg
+                          {currSymbol}{(Number(pricePerKg) || 0).toFixed(2)} / kg
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
                           {currSymbol}{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1639,16 +1639,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {qItem.quantity} {qItem.unit}
                           </td>
                           <td className="py-3 px-3 text-right font-mono text-slate-700">
-                            ₹{qItem.unit_price_inr?.toFixed(2)}
+                            ₹{(Number(qItem.unit_price_inr) || 0).toFixed(2)}
                           </td>
                           <td className="py-3 px-3 text-right font-mono text-slate-700">
-                            Rs. {qItem.unit_cost_lkr?.toFixed(2)}
+                            Rs. {(Number(qItem.unit_cost_lkr) || 0).toFixed(2)}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-amber-950 bg-amber-50/40">
-                            Rs. {qItem.estimated_selling_price_lkr?.toFixed(2)}
+                            Rs. {(Number(qItem.estimated_selling_price_lkr) || 0).toFixed(2)}
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-purple-700">
-                            {qItem.customer_target_price ? `Rs. ${qItem.customer_target_price.toFixed(2)}` : '-'}
+                            {qItem.customer_target_price != null && qItem.customer_target_price !== '' ? `Rs. ${(Number(qItem.customer_target_price) || 0).toFixed(2)}` : '-'}
                           </td>
                           <td className="py-3 px-3 text-center">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -2755,34 +2755,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     <span className="block text-[10px] text-emerald-700 mt-1">
                       Auto-calculated (editable)
                     </span>
-                  </div>
-                </div>
-
-                {/* Compact Equivalent Rates Summary Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
-                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_UNIT' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <div className="text-[10px] uppercase font-semibold opacity-75">Per Unit</div>
-                    <div className="font-mono font-bold">
-                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.proforma_price || 0).toFixed(2)}
-                    </div>
-                  </div>
-                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_CARTON' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <div className="text-[10px] uppercase font-semibold opacity-75">Per Carton</div>
-                    <div className="font-mono font-bold">
-                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}
-                    </div>
-                  </div>
-                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'PER_KG' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <div className="text-[10px] uppercase font-semibold opacity-75">Per KG Net</div>
-                    <div className="font-mono font-bold">
-                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_kg || 0).toFixed(2)}
-                    </div>
-                  </div>
-                  <div className={`px-2.5 py-1.5 rounded-lg border ${piForm.price_basis === 'TOTAL_LOT' ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <div className="text-[10px] uppercase font-semibold opacity-75">Whole Lot</div>
-                    <div className="font-mono font-bold">
-                      {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.total_payable || 0).toLocaleString()}
-                    </div>
                   </div>
                 </div>
               </div>

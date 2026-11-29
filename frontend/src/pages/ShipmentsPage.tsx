@@ -31,6 +31,7 @@ interface ShipmentsPageProps {
 export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }) => {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(false);
+  const [creatingShipment, setCreatingShipment] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [fyFilter, setFyFilter] = useState<string>('ALL');
@@ -60,6 +61,8 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
   };
 
   const handleCreateNewShipment = async () => {
+    if (creatingShipment) return;
+    setCreatingShipment(true);
     try {
       const nextNo = await apiClient.getNextShipmentNumber();
       const newShipment = await apiClient.createShipment({
@@ -80,6 +83,8 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
       onSelectShipment(newShipment.id);
     } catch (err: any) {
       alert('Failed to initialize shipment: ' + (err.response?.data?.detail || err.message || 'Unknown error'));
+    } finally {
+      setCreatingShipment(false);
     }
   };
 

@@ -1790,7 +1790,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <div className="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 shadow-xs">
                     <span className="text-[11px] font-semibold text-emerald-700">Net Customer Profit</span>
                     <div className="text-sm font-bold font-mono text-emerald-800 mt-0.5">
-                      LKR {netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({profitMarginPct.toFixed(1)}%)
+                      LKR {netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({(Number(profitMarginPct) || 0).toFixed(1)}%)
                     </div>
                   </div>
                 </div>
@@ -1865,8 +1865,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                                   LKR {netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </td>
                                 <td className="p-3 text-right font-mono font-bold">
-                                  <span className={`px-1.5 py-0.5 rounded ${profitPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                                    {profitPct >= 0 ? `+${profitPct.toFixed(1)}%` : `${profitPct.toFixed(1)}%`}
+                                  <span className={`px-1.5 py-0.5 rounded ${(Number(profitPct) || 0) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                    {(Number(profitPct) || 0) >= 0 ? `+${(Number(profitPct) || 0).toFixed(1)}%` : `${(Number(profitPct) || 0).toFixed(1)}%`}
                                   </span>
                                 </td>
                               </tr>
@@ -2917,7 +2917,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         </div>
       )}
 
-      {/* Persistent Right Calculation & Duty Report Sidebar */}
+      </div>
+
+      {/* Persistent Docked Right Calculation & Duty Report Sidebar */}
       <RightCalculationReportSidebar
         shipment={shipment}
         isOpen={isRightSidebarOpen}
@@ -2925,7 +2927,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         onUpdateRates={handleUpdateRatesFromSidebar}
         onOpenTraceability={onOpenTraceability}
       />
-      </div>
     </div>
   );
 };
