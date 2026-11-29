@@ -2167,12 +2167,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 <span className="font-mono text-blue-700 font-bold">{a.allocated_quantity} {a.unit}</span>
                               </div>
                             );
-                          }) : vPis.map(pi => (
-                            <div key={pi.id} className="flex justify-between items-center text-[11px] py-0.5">
-                              <span className="font-semibold text-slate-800">{pi.product_name}</span>
-                              <span className="font-mono text-blue-700 font-bold">{pi.proforma_qty} PCS</span>
-                            </div>
-                          ))}
+                          }) : vPis.map(pi => {
+                            const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
+                            const displayQty = isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty;
+                            const displayUnit = isCarton ? 'Cartons' : (pi.unit_type || 'Bags');
+                            return (
+                              <div key={pi.id} className="flex justify-between items-center text-[11px] py-0.5">
+                                <span className="font-semibold text-slate-800">{pi.product_name}</span>
+                                <span className="font-mono text-blue-700 font-bold">{Number(displayQty).toLocaleString()} {displayUnit}</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 
