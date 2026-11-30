@@ -986,42 +986,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Stage 2 Main Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Truck className="w-5 h-5 text-blue-600" />
-            Stage 2: Vendor Process & Proforma Invoice (PI)
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Allocate suppliers, ingest vendor packing specifications, track payments, audit invoices, and generate packing lists.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quotation Simulator Button */}
-          <button
-            type="button"
-            onClick={() => setShowSimulatorModal(true)}
-            className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-            title="Simulate landed cost, tariff duty & model quotation for container products"
-          >
-            <Calculator className="w-4 h-4 text-blue-200" />
-            <span>Quotation Simulator</span>
-          </button>
-
-          {/* Quick Create New Vendor Button */}
-          <button
-            type="button"
-            onClick={() => setShowCreateVendorModal(true)}
-            className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-            title="Register a new supplier directly from shipment workflow"
-          >
-            <Building2 className="w-4 h-4 text-purple-600" />
-            <span>+ Create New Vendor</span>
-          </button>
-        </div>
-      </div>
 
 
 
