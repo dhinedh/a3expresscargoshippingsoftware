@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronLeft, ChevronRight, PanelLeftClose, PanelLeft, Settings, Package, UploadCloud, Users, FileText, Download,
   TrendingUp, Plus, Trash2, FileSpreadsheet, FileSearch, Sparkles,
-  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork
+  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save
 } from 'lucide-react';
 import type { Shipment, Customer, ShipmentProduct, TariffSearchResult, ItemEntry, UnifiedProductSearchResult } from '../types';
 import { apiClient } from '../api/client';
@@ -69,6 +69,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     const resolvedTab = tab === 'products' ? 'quotations' : tab;
     localStorage.setItem(`a3_shipment_${shipmentId}_main_tab`, resolvedTab);
     setActiveTabState(resolvedTab);
+    if (resolvedTab === 'quotations') {
+      apiClient.syncShipmentProducts(shipmentId).then(s => setShipment(s)).catch(() => {});
+    }
   };
 
   const [vendorSubTab, setVendorSubTab] = useState<
@@ -199,8 +202,65 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [tariffDropdownOpen, setTariffDropdownOpen] = useState(false);
   const [selectedTariff, setSelectedTariff] = useState<TariffSearchResult | null>(null);
   const [proformaItems, setProformaItems] = useState<any[]>([]);
+  const [quotOverrides, setQuotOverrides] = useState<Record<string, {
+    final_quotation_price?: number;
+    discount_lkr?: number;
+    short_qty?: number;
+  }>>({});
+  const [savingQuot, setSavingQuot] = useState(false);
   const typeaheadWrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`a3_quot_ov_${shipmentId}`);
+      if (saved) setQuotOverrides(JSON.parse(saved));
+    } catch {}
+  }, [shipmentId]);
+
+  const handleQuotFieldChange = (key: string, field: 'final_quotation_price' | 'discount_lkr' | 'short_qty', val: number, prodId?: number) => {
+    setQuotOverrides(prev => {
+      const existing = prev[key] || {};
+      const updated = { ...prev, [key]: { ...existing, [field]: val } };
+      try {
+        localStorage.setItem(`a3_quot_ov_${shipmentId}`, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    if (prodId && typeof prodId === 'number' && prodId > 0) {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      debounceTimer.current = setTimeout(async () => {
+        try {
+          await apiClient.updateProduct(shipmentId, prodId, { [field]: val });
+        } catch (err) {
+          console.error('Failed to auto-save quotation field', err);
+        }
+      }, 600);
+    }
+  };
+
+  const handleSaveAllQuotationRows = async () => {
+    setSavingQuot(true);
+    try {
+      const promises: Promise<any>[] = [];
+      for (const [key, ov] of Object.entries(quotOverrides)) {
+        const prod = shipment?.products.find((p: any) => String(p.id) === key || p.product_name === key);
+        if (prod && typeof prod.id === 'number') {
+          promises.push(apiClient.updateProduct(shipmentId, prod.id, ov));
+        }
+      }
+      if (promises.length > 0) {
+        await Promise.all(promises);
+        await loadShipment();
+      }
+      alert('Quotation values saved successfully!');
+    } catch (err) {
+      alert('Failed to save some quotation values');
+    } finally {
+      setSavingQuot(false);
+    }
+  };
 
   const loadShipment = async () => {
     setLoading(true);
@@ -1904,6 +1964,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {(() => {
             const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));
             const currentCustId = selectedQuotCustId || shipment.customers[0]?.id;
+            const lkrInrRate = num(configData.lkr_inr_rate) || 3.65;
 
             // Build quotation rows from customer requirements + proforma prices
             // (falls back to shipment.products if requirements are empty for backward compat)
@@ -1913,12 +1974,18 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             // Map requirements to quotation-compatible rows
             const custProds: any[] = custReqs.length > 0
               ? custReqs.map((r: any) => {
-                  // Find matching proforma item for this product to get purchase price
-                  const pi = proformaItems.find((pi: any) => pi.product_name === r.product_name);
+                  const pi = proformaItems.find((piItem: any) => piItem.product_name && r.product_name && piItem.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
                   const purchasePrice = num(pi?.proforma_price) || num(pi?.price_per_kg) || 0;
-                  // Try to find existing product record for editable fields
-                  const existingProd = custProdsFromProducts.find((p: any) => p.product_name === r.product_name);
-                  return existingProd || {
+                  const existingProd = custProdsFromProducts.find((p: any) => p.product_name && r.product_name && p.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+                  if (existingProd) {
+                    return {
+                      ...existingProd,
+                      quantity: r.required_quantity ?? existingProd.quantity,
+                      unit: r.unit ?? existingProd.unit,
+                      purchase_price: existingProd.purchase_price || purchasePrice,
+                    };
+                  }
+                  return {
                     id: `req-${r.id}`,
                     product_name: r.product_name,
                     hsn_code: r.hsn_code,
@@ -1937,11 +2004,66 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 })
               : custProdsFromProducts;
 
-            const totalGrossSales = custProds.reduce((sum, p) => sum + (num(p.quantity) * num(p.final_quotation_price)), 0);
-            const totalDiscounts = custProds.reduce((sum, p) => sum + (num(p.quantity) * num(p.discount_lkr)), 0);
-            const totalShortages = custProds.reduce((sum, p) => sum + num(p.short_amt_lkr), 0);
-            const totalNetSettlement = custProds.reduce((sum, p) => sum + num(p.net_settlement_lkr), 0);
-            const totalCost = custProds.reduce((sum, p) => sum + (num(p.quantity) * num(p.total_cost_lkr)), 0);
+            // Calculate live derived values with overrides
+            const computedRows = custProds.map((p) => {
+              const prodKey = String(p.id);
+              const ov = quotOverrides[prodKey] || quotOverrides[p.product_name] || {};
+              const qty = num(p.quantity);
+              const netBuyInr = num(p.purchase_price) * qty;
+
+              // Landed Cost (LKR)
+              const unitLandedCostLkr = num(p.total_cost_lkr) > 0 
+                ? num(p.total_cost_lkr) 
+                : (num(p.purchase_price) > 0 ? (num(p.purchase_price) / lkrInrRate) : 0);
+              const totalLandedCostLkr = unitLandedCostLkr * qty;
+
+              // Default Suggested / Quoted Price
+              const defaultFinalPrice = num(p.final_quotation_price) > 0
+                ? num(p.final_quotation_price)
+                : (num(p.suggested_price) > 0
+                    ? num(p.suggested_price)
+                    : (unitLandedCostLkr > 0 ? Math.round(unitLandedCostLkr * 1.15 * 100) / 100 : 0));
+              const finalPriceLkr = ov.final_quotation_price !== undefined ? ov.final_quotation_price : defaultFinalPrice;
+
+              // Discount
+              const discountLkr = ov.discount_lkr !== undefined ? ov.discount_lkr : num(p.discount_lkr);
+
+              // Set Price = Price/Pkt - Discount
+              const setPriceLkr = Math.max(0, finalPriceLkr - discountLkr);
+
+              // Short Qty
+              const shortQty = ov.short_qty !== undefined ? ov.short_qty : num(p.short_qty);
+
+              // Net Settlement = (Qty - Short Qty) * Set Price
+              const netSettlementLkr = Math.max(0, qty - shortQty) * setPriceLkr;
+
+              // Profit %
+              const profitPct = totalLandedCostLkr > 0 ? (((netSettlementLkr - totalLandedCostLkr) / totalLandedCostLkr) * 100) : 0;
+
+              const realId = typeof p.id === 'number' ? p.id : (typeof p.id === 'string' && !p.id.startsWith('req-') ? parseInt(p.id, 10) : undefined);
+
+              return {
+                ...p,
+                qty,
+                netBuyInr,
+                unitLandedCostLkr,
+                totalLandedCostLkr,
+                finalPriceLkr,
+                discountLkr,
+                setPriceLkr,
+                shortQty,
+                netSettlementLkr,
+                profitPct,
+                realId,
+                prodKey
+              };
+            });
+
+            const totalGrossSales = computedRows.reduce((sum, r) => sum + (r.qty * r.finalPriceLkr), 0);
+            const totalDiscounts = computedRows.reduce((sum, r) => sum + (r.qty * r.discountLkr), 0);
+            const totalShortages = computedRows.reduce((sum, r) => sum + (r.shortQty * r.setPriceLkr), 0);
+            const totalNetSettlement = computedRows.reduce((sum, r) => sum + r.netSettlementLkr, 0);
+            const totalCost = computedRows.reduce((sum, r) => sum + r.totalLandedCostLkr, 0);
             const netProfit = totalNetSettlement - totalCost;
             const profitMarginPct = totalNetSettlement > 0 ? (netProfit / totalNetSettlement) * 100 : 0;
 
@@ -1981,8 +2103,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                     <div>
                       <h3 className="font-bold text-slate-800 text-sm">Customer Item Quotation & Settlement Matrix</h3>
-                      <p className="text-xs text-slate-500">Edit price per pkt, discounts, and shortage deductions directly inline.</p>
+                      <p className="text-xs text-slate-500">Edit price per pkt, discounts, and shortage deductions directly inline. Live calculations auto-save.</p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveAllQuotationRows}
+                      disabled={savingQuot}
+                      className="px-3.5 py-1.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{savingQuot ? 'Saving...' : 'Save All Changes'}</span>
+                    </button>
                   </div>
 
                   <div className="overflow-x-auto">
@@ -2004,55 +2135,81 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
-                        {custProds.length === 0 ? (
+                        {computedRows.length === 0 ? (
                           <tr>
                             <td colSpan={12} className="p-6 text-center text-slate-400 italic font-sans">
                               No products assigned to this customer yet.
                             </td>
                           </tr>
                         ) : (
-                          custProds.map((p, idx) => {
-                            const qty = num(p.quantity);
-                            const netBuyInr = num(p.purchase_price) * qty;
-                            const landedCostLkr = num(p.total_cost_lkr) * qty;
-                            const finalPriceLkr = num(p.final_quotation_price);
-                            const discountLkr = num(p.discount_lkr);
-                            const setPriceLkr = num(p.set_price_lkr);
-                            const shortQty = num(p.short_qty);
-                            const netSettlementLkr = num(p.net_settlement_lkr);
-                            const profitPct = landedCostLkr > 0 ? (((netSettlementLkr - landedCostLkr) / landedCostLkr) * 100) : 0;
-
-                            return (
-                              <tr key={p.id} className="hover:bg-slate-50">
-                                <td className="p-3 font-semibold">{idx + 1}</td>
-                                <td className="p-3 font-bold font-sans text-slate-800">{p.product_name}</td>
-                                <td className="p-3 font-mono text-slate-600">{p.hsn_code || '-'}</td>
-                                <td className="p-3 text-right font-bold">{qty.toLocaleString('en-US')}</td>
-                                <td className="p-3 text-right font-mono text-slate-600">Rs. {netBuyInr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                                <td className="p-3 text-right font-mono text-slate-700">LKR {landedCostLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                                <td className="p-3 text-right font-mono text-blue-700 font-bold">
-                                  LKR {finalPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </td>
-                                <td className="p-3 text-right font-mono text-amber-700">
-                                  LKR {discountLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </td>
-                                <td className="p-3 text-right font-mono font-bold text-slate-900">
-                                  LKR {setPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </td>
-                                <td className="p-3 text-right font-mono text-rose-600">
-                                  {shortQty.toLocaleString('en-US')}
-                                </td>
-                                <td className="p-3 text-right font-mono font-bold text-emerald-700">
-                                  LKR {netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </td>
-                                <td className="p-3 text-right font-mono font-bold">
-                                  <span className={`px-1.5 py-0.5 rounded ${(Number(profitPct) || 0) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                                    {(Number(profitPct) || 0) >= 0 ? `+${(Number(profitPct) || 0).toFixed(1)}%` : `${(Number(profitPct) || 0).toFixed(1)}%`}
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          })
+                          computedRows.map((r, idx) => (
+                            <tr key={r.id} className="hover:bg-slate-50">
+                              <td className="p-3 font-semibold">{idx + 1}</td>
+                              <td className="p-3 font-bold font-sans text-slate-800">
+                                <div>{r.product_name}</div>
+                                {r.unit && <div className="text-[10px] text-slate-400 font-normal">Unit: {r.unit}</div>}
+                              </td>
+                              <td className="p-3 font-mono text-slate-600">{r.hsn_code || '-'}</td>
+                              <td className="p-3 text-right font-bold">{r.qty.toLocaleString('en-US')}</td>
+                              <td className="p-3 text-right font-mono text-slate-600">Rs. {r.netBuyInr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                              <td className="p-3 text-right font-mono text-slate-700">
+                                <div className="font-bold">LKR {r.totalLandedCostLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                {r.unitLandedCostLkr > 0 && (
+                                  <div className="text-[10px] text-slate-400">Rs. {r.unitLandedCostLkr.toFixed(2)}/u</div>
+                                )}
+                              </td>
+                              <td className="p-2 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={r.finalPriceLkr === 0 ? '' : r.finalPriceLkr}
+                                    placeholder="0.00"
+                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'final_quotation_price', parseFloat(e.target.value) || 0, r.realId)}
+                                    className="w-24 text-right px-2 py-1 border border-blue-300 rounded font-bold text-blue-700 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                  />
+                                </div>
+                              </td>
+                              <td className="p-2 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={r.discountLkr === 0 ? '' : r.discountLkr}
+                                    placeholder="0.00"
+                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'discount_lkr', parseFloat(e.target.value) || 0, r.realId)}
+                                    className="w-20 text-right px-2 py-1 border border-amber-300 rounded font-semibold text-amber-700 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                  />
+                                </div>
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
+                                LKR {r.setPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-2 text-right">
+                                <input
+                                  type="number"
+                                  step="1"
+                                  min="0"
+                                  value={r.shortQty === 0 ? '' : r.shortQty}
+                                  placeholder="0"
+                                  onChange={(e) => handleQuotFieldChange(r.prodKey, 'short_qty', parseInt(e.target.value, 10) || 0, r.realId)}
+                                  className="w-16 text-right px-2 py-1 border border-rose-300 rounded font-semibold text-rose-600 bg-rose-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                                />
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
+                                LKR {r.netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold">
+                                <span className={`px-1.5 py-0.5 rounded text-[11px] ${r.profitPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                  {r.profitPct >= 0 ? `+${r.profitPct.toFixed(1)}%` : `${r.profitPct.toFixed(1)}%`}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
                         )}
                       </tbody>
                     </table>

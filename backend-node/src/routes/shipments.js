@@ -51,6 +51,41 @@ export function formatSubHsn(baseHsn, index) {
         return `${clean}.${String(index).padStart(2, '0')}`;
     }
 }
+function syncRequirementsToProducts(shipmentId) {
+    try {
+        const requirements = db.all(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? ORDER BY id ASC`, shipmentId);
+        if (!requirements || requirements.length === 0)
+            return;
+        const pis = db.all(`SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ?`, shipmentId);
+        for (const r of requirements) {
+            const pi = pis.find((p) => p.product_name && p.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+            const purchasePrice = Number(pi?.proforma_price) || Number(pi?.price_per_kg) || 0;
+            const unitWt = Number(pi?.unit_weight_val) || 0;
+            const netWt = unitWt * Number(r.required_quantity);
+            const grossWt = netWt * 1.05;
+            const existing = db.get(`SELECT id, purchase_price, total_cost_lkr FROM shipment_products WHERE shipment_id = ? AND LOWER(TRIM(product_name)) = LOWER(TRIM(?))`, shipmentId, r.product_name);
+            if (!existing) {
+                db.run(`INSERT INTO shipment_products (
+            shipment_id, customer_id, product_name, hsn_code, quantity,
+            unit, purchase_price, currency, weight_val, weight_unit,
+            net_weight_kg, gross_weight_kg, is_active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'INR', ?, 'KG', ?, ?, 1)`, shipmentId, r.customer_id, r.product_name, r.hsn_code, r.required_quantity, r.unit, purchasePrice, unitWt, netWt, grossWt);
+            }
+            else if (purchasePrice > 0 && (!existing.purchase_price || existing.purchase_price === 0 || !existing.total_cost_lkr || existing.total_cost_lkr === 0)) {
+                db.run(`UPDATE shipment_products SET
+            purchase_price = ?,
+            weight_val = CASE WHEN weight_val IS NULL OR weight_val = 0 THEN ? ELSE weight_val END,
+            net_weight_kg = CASE WHEN net_weight_kg IS NULL OR net_weight_kg = 0 THEN ? ELSE net_weight_kg END,
+            gross_weight_kg = CASE WHEN gross_weight_kg IS NULL OR gross_weight_kg = 0 THEN ? ELSE gross_weight_kg END,
+            quantity = ?
+          WHERE id = ?`, purchasePrice, unitWt, netWt, grossWt, r.required_quantity, existing.id);
+            }
+        }
+    }
+    catch (err) {
+        console.error('[syncRequirementsToProducts error]:', err);
+    }
+}
 function getFullShipment(id) {
     const s = db.get(`SELECT * FROM shipments WHERE id = ?`, id);
     if (!s)
@@ -58,7 +93,7 @@ function getFullShipment(id) {
     const customers = db.all(`SELECT c.* FROM shipment_customers sc
      JOIN customers c ON sc.customer_id = c.id
      WHERE sc.shipment_id = ?`, id);
-    const products = db.all(`SELECT sp.*, c.name as customer_name
+    let products = db.all(`SELECT sp.*, c.name as customer_name
      FROM shipment_products sp
      LEFT JOIN customers c ON sp.customer_id = c.id
      WHERE sp.shipment_id = ?
@@ -66,6 +101,16 @@ function getFullShipment(id) {
     const actuals = db.get(`SELECT * FROM shipment_actuals WHERE shipment_id = ?`, id);
     const requirements = db.all(`SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? ORDER BY id ASC`, id);
     const purchaseOrders = db.all(`SELECT * FROM shipment_purchase_orders WHERE shipment_id = ? ORDER BY id ASC`, id);
+    // Auto-sync if requirements exist and products are empty or uncalculated
+    if (requirements.length > 0 && (products.length === 0 || products.some((p) => !p.total_cost_lkr || p.total_cost_lkr === 0))) {
+        syncRequirementsToProducts(id);
+        recalculateShipment(id);
+        products = db.all(`SELECT sp.*, c.name as customer_name
+       FROM shipment_products sp
+       LEFT JOIN customers c ON sp.customer_id = c.id
+       WHERE sp.shipment_id = ?
+       ORDER BY sp.id ASC`, id);
+    }
     return {
         ...s,
         is_deleted: Boolean(s.is_deleted),
@@ -378,10 +423,27 @@ shipmentsRouter.put('/:id/products/:productId', (req, res) => {
         unit = COALESCE(?, unit),
         purchase_price = COALESCE(?, purchase_price),
         currency = COALESCE(?, currency),
-        final_quotation_price = COALESCE(?, final_quotation_price)
-      WHERE id = ? AND shipment_id = ?`, body.customer_id, body.product_name, body.product_category, body.hsn_code, body.quantity, body.weight_val, body.weight_unit, body.unit, body.purchase_price, body.currency, body.final_quotation_price, productId, shipmentId);
+        final_quotation_price = COALESCE(?, final_quotation_price),
+        discount_lkr = COALESCE(?, discount_lkr),
+        set_price_lkr = COALESCE(?, set_price_lkr),
+        short_qty = COALESCE(?, short_qty),
+        short_amt_lkr = COALESCE(?, short_amt_lkr),
+        net_settlement_lkr = COALESCE(?, net_settlement_lkr)
+      WHERE id = ? AND shipment_id = ?`, body.customer_id, body.product_name, body.product_category, body.hsn_code, body.quantity, body.weight_val, body.weight_unit, body.unit, body.purchase_price, body.currency, body.final_quotation_price, body.discount_lkr, body.set_price_lkr, body.short_qty, body.short_amt_lkr, body.net_settlement_lkr, productId, shipmentId);
         recalculateShipment(shipmentId);
         res.json(getFullShipment(shipmentId));
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/v1/shipments/:id/sync-products
+shipmentsRouter.post('/:id/sync-products', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        syncRequirementsToProducts(id);
+        recalculateShipment(id);
+        res.json(getFullShipment(id));
     }
     catch (err) {
         res.status(500).json({ error: err.message });

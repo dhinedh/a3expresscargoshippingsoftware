@@ -250,6 +250,11 @@ export const apiClient = {
   },
 
   // Products
+  syncShipmentProducts: async (shipmentId: number): Promise<Shipment> => {
+    const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/sync-products`);
+    return res.data;
+  },
+
   addProduct: async (shipmentId: number, data: any): Promise<Shipment> => {
     const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/products`, data);
     return res.data;

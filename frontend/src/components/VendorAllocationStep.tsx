@@ -1205,7 +1205,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <div className="text-[11px] font-semibold text-slate-600">Exclusive allocated products for {v.name}:</div>
                           <div className="space-y-1 bg-white p-2.5 rounded-lg border border-slate-200 text-xs font-medium max-h-40 overflow-y-auto">
                             {vAllocs.map(a => {
-                              const reqItem = requirements.find(r => r.id === a.requirement_id);
+                              const reqItem = requirements.find(r => r.id === a.requirement_id || (r.product_name && a.product_name && r.product_name.trim().toLowerCase() === a.product_name.trim().toLowerCase()));
                               return (
                                 <div key={a.id} className="flex justify-between items-center py-1 border-b border-slate-100 last:border-0">
                                   <span className="font-bold text-slate-800 flex items-center gap-1">
@@ -1213,7 +1213,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                     {reqItem?.product_name || `Requirement #${a.requirement_id}`}
                                   </span>
                                   <span className="font-mono text-blue-700 font-bold">
-                                    {a.allocated_quantity} {a.unit}
+                                    {reqItem ? `${reqItem.required_quantity} ${reqItem.unit}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
                                   </span>
                                 </div>
                               );
@@ -2160,17 +2160,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             Allocated Products ({vAllocs.length > 0 ? vAllocs.length : vPis.length}):
                           </div>
                           {vAllocs.length > 0 ? vAllocs.map(a => {
-                            const r = requirements.find(req => req.id === a.requirement_id);
+                            const r = requirements.find(req => req.id === a.requirement_id || (req.product_name && a.product_name && req.product_name.trim().toLowerCase() === a.product_name.trim().toLowerCase()));
                             return (
                               <div key={a.id} className="flex justify-between items-center text-[11px] py-0.5">
                                 <span className="font-semibold text-slate-800">{r?.product_name || `Req #${a.requirement_id}`}</span>
                                 <span className="font-mono text-blue-700 font-bold">
-                                  {r?.required_quantity ?? a.allocated_quantity} {r?.unit || a.unit}
+                                  {r ? `${r.required_quantity} ${r.unit}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
                                 </span>
                               </div>
                             );
                           }) : vPis.map(pi => {
-                            const req = requirements.find(r => r.product_name === pi.product_name);
+                            const req = requirements.find(r => r.product_name && pi.product_name && r.product_name.trim().toLowerCase() === pi.product_name.trim().toLowerCase());
                             return (
                               <div key={pi.id} className="flex justify-between items-center text-[11px] py-0.5">
                                 <span className="font-semibold text-slate-800">{pi.product_name}</span>
@@ -2179,7 +2179,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                     ? `${req.required_quantity} ${req.unit}`
                                     : (() => {
                                         const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
-                                        return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Cartons' : (pi.unit_type || 'Bags')}`;
+                                        return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Carton' : (pi.unit_type || 'Bags')}`;
                                       })()
                                   }
                                 </span>
