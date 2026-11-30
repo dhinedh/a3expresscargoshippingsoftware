@@ -297,6 +297,10 @@ export interface ShipmentVendorProformaItem {
   gst_pct?: number;
   total_payable?: number;
   currency: string;
+  calculated_duty_lkr?: number;
+  total_duty_lkr?: number;
+  general_duty_rate?: string;
+  vat_rate?: string;
   notes?: string;
   created_at: string;
   vendor?: Vendor;

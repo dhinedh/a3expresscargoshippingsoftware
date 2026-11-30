@@ -291,6 +291,12 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
        LEFT JOIN vendors v ON svpi.vendor_id = v.id
        WHERE svpi.shipment_id = ?
        ORDER BY svpi.id ASC`, shipmentId);
+        const spRows = db.all(`SELECT * FROM shipment_products WHERE shipment_id = ?`, shipmentId);
+        const spMap = new Map();
+        for (const sp of spRows) {
+            if (sp.product_name)
+                spMap.set(sp.product_name.trim().toLowerCase(), sp);
+        }
         const mapped = rows.map((r) => {
             let cartons = Number(r.cartons_count) || 1;
             let unitsPerCtn = Number(r.units_per_carton) || 1;
@@ -334,6 +340,9 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
                     catch { /* ignore */ }
                 }
             }
+            const sp = spMap.get(r.product_name?.trim().toLowerCase());
+            const calculatedDutyLkr = Number(sp?.calculated_duty_lkr) || 0;
+            const totalDutyLkr = Number((calculatedDutyLkr * qty).toFixed(2));
             return {
                 ...r,
                 cartons_count: cartons,
@@ -343,6 +352,10 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
                 gross_weight_kg: grossWt,
                 proforma_price: price,
                 total_payable: totalPayable,
+                calculated_duty_lkr: calculatedDutyLkr,
+                total_duty_lkr: totalDutyLkr,
+                general_duty_rate: sp?.general_duty_rate || null,
+                vat_rate: sp?.vat_rate || null,
                 vendor: r.vendor_id ? { id: r.vendor_id, name: r.vendor_name, code: r.vendor_code } : null,
             };
         });

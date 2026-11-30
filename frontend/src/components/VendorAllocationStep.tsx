@@ -1399,6 +1399,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <th className="py-3 px-3 text-right">Gross Wt (KG)</th>
                       <th className="py-3 px-3 text-right">Unit Price</th>
                       <th className="py-3 px-3 text-right text-emerald-900 bg-emerald-50/80 font-extrabold">Net Price / KG</th>
+                      <th className="py-3 px-3 text-right text-purple-900 bg-purple-50/80 font-extrabold">Duty (LKR)</th>
                       <th className="py-3 px-3 text-right text-blue-950 bg-blue-50/80 font-extrabold">Total Amount</th>
                       <th className="py-3 px-3 text-center">Actions</th>
                     </tr>
@@ -1460,6 +1461,18 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-emerald-800 bg-emerald-50/60">
                           {currSymbol}{(Number(pricePerKg) || 0).toFixed(2)} / kg
                         </td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
+                          {Number(item.calculated_duty_lkr) > 0 ? (
+                            <div>
+                              <div>LKR {Number(item.calculated_duty_lkr).toFixed(2)} <span className="text-[10px] text-purple-600 font-normal">/ u</span></div>
+                              <div className="text-[10px] text-slate-500 font-normal">
+                                Total: LKR {Number(item.total_duty_lkr || (Number(item.calculated_duty_lkr) * totalQty)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 font-normal italic">-</span>
+                          )}
+                        </td>
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
                           {currSymbol}{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
@@ -1487,6 +1500,40 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     );
                     })}
                   </tbody>
+                  <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900 text-xs">
+                    <tr>
+                      <td colSpan={2} className="py-3 px-3 font-sans">Total ({proformaItems.length} Items)</td>
+                      <td className="py-3 px-3 text-center font-mono">
+                        {proformaItems.reduce((acc, it) => acc + (Number(it.cartons_count) || 0), 0)}
+                      </td>
+                      <td className="py-3 px-3 text-center">-</td>
+                      <td className="py-3 px-3 text-center font-mono">
+                        {proformaItems.reduce((acc, it) => acc + (Number(it.proforma_qty) || 0), 0).toLocaleString()}
+                      </td>
+                      <td className="py-3 px-3 text-right">-</td>
+                      <td className="py-3 px-3 text-right font-mono text-emerald-800">
+                        {proformaItems.reduce((acc, it) => acc + (Number(it.net_weight_kg) || 0), 0).toFixed(2)} KG
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-slate-700">
+                        {proformaItems.reduce((acc, it) => acc + (Number(it.gross_weight_kg) || 0), 0).toFixed(2)} KG
+                      </td>
+                      <td className="py-3 px-3 text-right">-</td>
+                      <td className="py-3 px-3 text-right">-</td>
+                      <td className="py-3 px-3 text-right font-mono text-purple-900 bg-purple-100/60 font-extrabold">
+                        LKR {proformaItems.reduce((acc, it) => acc + (Number(it.total_duty_lkr) || ((Number(it.calculated_duty_lkr) || 0) * (Number(it.proforma_qty) || 0))), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-blue-950 bg-blue-100/60 font-extrabold">
+                        {proformaItems[0]?.currency === 'USD' ? '$' : '₹'}
+                        {proformaItems.reduce((acc, it) => {
+                          const qty = Math.abs(Number(it.proforma_qty) || 0);
+                          const rawTot = Number(it.total_payable) || 0;
+                          const rawPrice = Number(it.proforma_price) || 0;
+                          return acc + (rawTot > 0 ? rawTot : (qty * rawPrice));
+                        }, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 px-3 text-center">-</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             )}
@@ -3525,7 +3572,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
         >
           <span>
             {currentSubIndex === subTabs.length - 1
-              ? 'Continue to Step 5: Duty & Quotations'
+              ? 'Continue to Step 5: Invoices & Export Studio'
               : `Next: ${subTabLabels[subTabs[currentSubIndex + 1]]}`}
           </span>
           <ArrowRight className="w-4 h-4" />
