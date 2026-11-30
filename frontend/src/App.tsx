@@ -27,6 +27,7 @@ import { CustomerMasterPage } from './pages/CustomerMasterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { VendorManagementPage } from './pages/VendorManagementPage';
 import { TrackingDashboardPage } from './pages/TrackingDashboardPage';
+import { PriceSimulatorPage } from './pages/PriceSimulatorPage';
 import { TraceabilityPanel } from './components/TraceabilityPanel';
 
 export function App() {
@@ -322,7 +323,7 @@ export function App() {
       <ToastContainer />
 
       {/* Main Content Area */}
-      <main className={activeTab === 'shipment_detail' ? 'w-full flex-1 flex flex-col' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full'}>
+      <main className={activeTab === 'shipment_detail' || activeTab === 'simulator' ? 'w-full flex-1 flex flex-col' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full'}>
         {activeTab === 'shipments' && (
           <ShipmentsPage onSelectShipment={handleSelectShipment} />
         )}
@@ -332,6 +333,16 @@ export function App() {
             shipmentId={selectedShipmentId}
             onBack={() => setActiveTab('shipments')}
             onOpenTraceability={handleOpenTraceability}
+          />
+        )}
+
+        {activeTab === 'simulator' && (
+          <PriceSimulatorPage
+            initialShipmentId={selectedShipmentId}
+            onNavigateToShipment={(id) => {
+              setSelectedShipmentId(id);
+              setActiveTab('shipment_detail');
+            }}
           />
         )}
 

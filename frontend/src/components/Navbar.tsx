@@ -14,6 +14,7 @@ import {
   Settings,
   Boxes,
   GitFork,
+  Calculator,
   LogOut
 } from 'lucide-react';
 import type { AuthUser } from '../types';
@@ -238,7 +239,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
             </button>
 
-            {/* 7. ANALYTICS */}
+            {/* 7. PRICE SIMULATOR (AEC_17) */}
+            <button
+              onClick={() => setActiveTab('simulator')}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                activeTab === 'simulator'
+                  ? 'bg-[#172B4D] text-[#4C9AFF]'
+                  : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
+              }`}
+            >
+              <Calculator className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Price Simulator</span>
+              <span className="text-[9px] bg-emerald-600 text-white px-1 rounded-full ml-0.5">AEC</span>
+            </button>
+
+            {/* 8. ANALYTICS */}
             <button
               onClick={() => setActiveTab('dashboard')}
               className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${

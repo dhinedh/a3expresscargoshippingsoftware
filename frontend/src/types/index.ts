@@ -502,4 +502,40 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+export interface QuotationSimulationItem {
+  s_no: number;
+  requirement_id?: number;
+  product_name: string;
+  pkt_size_g: number;
+  no_bags: number;
+  units_per_bag: number;
+  total_unit: number;
+  last_vendor_price: number;
+  last_vendor_currency: string;
+  last_vendor_name: string;
+  last_shipment_no: string;
+  hsn_code: string;
+  duty_pct: number;
+  landed_cost_lkr: number;
+  price_per_pkt_lkr: number;
+  net_sell_amt_lkr: number;
+}
+
+export interface QuotationSimulationResponse {
+  shipment_id: number;
+  shipment_no: string;
+  financial_year?: string;
+  destination?: string;
+  lkr_inr_rate: number;
+  usd_rate: number;
+  margin_pct: number;
+  items: QuotationSimulationItem[];
+  totals: {
+    total_bags: number;
+    total_units: number;
+    total_sell_amt_lkr: number;
+    total_sell_amt_usd: number;
+  };
+}
+
 

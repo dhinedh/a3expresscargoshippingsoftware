@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Chapter, TariffLine, ImportLog, BatchImportSummary, PaginatedTariffResponse, TariffSearchResult, UnifiedProductSearchResult, ItemEntry, PaginatedItemEntryResponse, Customer, Shipment, ShipmentActual, DashboardSummary, Vendor, VendorProductMatchResponse, ShipmentCustomerRequirement, CustomerRequirementHistory, ShipmentVendorAllocation, ShipmentVendorProformaItem, AuthUser, LoginResponse } from '../types';
+import type { Chapter, TariffLine, ImportLog, BatchImportSummary, PaginatedTariffResponse, TariffSearchResult, UnifiedProductSearchResult, ItemEntry, PaginatedItemEntryResponse, Customer, Shipment, ShipmentActual, DashboardSummary, Vendor, VendorProductMatchResponse, ShipmentCustomerRequirement, CustomerRequirementHistory, ShipmentVendorAllocation, ShipmentVendorProformaItem, AuthUser, LoginResponse, QuotationSimulationItem, QuotationSimulationResponse } from '../types';
 
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : 'https://a3expresscargoshippingsoftware.onrender.com');
 axios.defaults.baseURL = RAW_BASE;
@@ -758,6 +758,24 @@ export const apiClient = {
 
   updateShipmentMilestone: async (shipmentId: number, milestoneId: number, payload: any): Promise<ShipmentMilestone> => {
     const res = await axios.put(`${API_BASE}/shipments/${shipmentId}/milestones/${milestoneId}`, payload);
+    return res.data;
+  },
+
+  // ── Price Simulator & Customer Rough Quotation (AEC_17) ─────────────────────
+  simulateRoughQuotation: async (shipmentId: number, params?: { margin_pct?: number; lkr_inr_rate?: number; usd_rate?: number }): Promise<QuotationSimulationResponse> => {
+    const res = await axios.get(`${API_BASE}/quotation-simulator/shipments/${shipmentId}/simulate`, { params });
+    return res.data;
+  },
+
+  getLastVendorPrices: async (): Promise<any[]> => {
+    const res = await axios.get(`${API_BASE}/quotation-simulator/last-prices`);
+    return res.data;
+  },
+
+  exportRoughQuotationExcel: async (payload: { title: string; items: QuotationSimulationItem[] }): Promise<Blob> => {
+    const res = await axios.post(`${API_BASE}/quotation-simulator/export-excel`, payload, {
+      responseType: 'blob'
+    });
     return res.data;
   },
 };
