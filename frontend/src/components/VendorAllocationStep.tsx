@@ -1509,31 +1509,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             )}
           </div>
 
-          {/* Action Card to Proceed to Preliminary Quotation */}
-          {proformaItems.length > 0 && (
-            <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent p-4 rounded-2xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-amber-500/20 text-amber-800 rounded-xl">
-                  <Sparkles className="w-5 h-5 text-amber-700" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900">Preliminary Quotation Automatically Calculated!</h4>
-                  <p className="text-xs text-slate-600">Based on your {proformaItems.length} recorded PI items, selling prices have been dynamically generated.</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('quotation');
-                  loadPreliminaryQuotation();
-                }}
-                className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer whitespace-nowrap"
-              >
-                <span>Proceed to Preliminary Quotation & Customer Approval</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+
         </div>
       )}
 
