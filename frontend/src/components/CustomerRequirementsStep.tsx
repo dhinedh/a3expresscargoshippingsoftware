@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, History, Edit3, Trash2, CheckCircle2, FileSpreadsheet, Package, AlertCircle, Clock, ArrowLeft, X, Download } from 'lucide-react';
+import { Plus, History, Edit3, Trash2, CheckCircle2, FileSpreadsheet, Package, AlertCircle, Clock, ArrowLeft, X, Download, FileText, UploadCloud, Loader2 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import type { ShipmentCustomerRequirement, CustomerRequirementHistory, Customer, UnifiedProductSearchResult } from '../types';
 import { ProductSearchSelect } from './ProductSearchSelect';
@@ -516,67 +516,46 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
   return (
     <div className="space-y-6">
       {/* Header & Primary Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Package className="w-5 h-5 text-blue-600" />
-            Stage 1: Customer Requirements
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Capture initial expected demands (SKU, Required Qty, Unit, HSN Code) before vendor packing details are known.
-          </p>
+      <div className="bg-white p-4 px-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 shrink-0">
+            <Package className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">Customer Requirements</h2>
+              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-200">
+                {requirements.length} {requirements.length === 1 ? 'Item' : 'Items'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Target SKU demands, units, and pack sizes before vendor allocation.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowHistoryModal(true)}
-            className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5"
-          >
-            <History className="w-4 h-4 text-slate-600" />
-            Audit History ({history.length})
-          </button>
-
-          <a
-            href={apiClient.getRequirementsExportExcelUrl(shipmentId)}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-            title="Export Stage 1 Customer Requirements as Excel with HSN Column"
-          >
-            <Download className="w-4 h-4 text-emerald-600" />
-            <span>Export Excel</span>
-          </a>
-
-          <a
-            href={apiClient.getRequirementsExportPdfUrl(shipmentId)}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-            title="Export Stage 1 Customer Requirements as PDF"
-          >
-            <Download className="w-4 h-4 text-purple-600" />
-            <span>Export PDF</span>
-          </a>
-
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        {/* Unified Action Controls */}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          {/* Template & Upload Segmented Pill */}
+          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-0.5 shadow-2xs">
             <button
               type="button"
               onClick={handleDownloadTemplate}
               disabled={downloadingTemplate}
-              className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-lg transition-all flex items-center gap-1 shadow-2xs border border-slate-200 cursor-pointer disabled:opacity-60"
-              title="Download Excel Template for Customer Requirements Upload"
+              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-blue-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Download pre-filled Excel template"
             >
               {downloadingTemplate ? (
                 <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
               ) : (
                 <Download className="w-3.5 h-3.5 text-blue-600" />
               )}
-              <span>{downloadingTemplate ? 'Downloading...' : 'Download Template'}</span>
+              <span>Template</span>
             </button>
-
-            <label className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer shadow-2xs">
-              <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
-              <span>{uploading ? 'Uploading...' : 'Upload Excel'}</span>
+            <span className="w-px h-4 bg-slate-200"></span>
+            <label className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+              <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{uploading ? 'Importing...' : 'Upload Excel'}</span>
               <input
                 type="file"
                 accept=".xlsx,.xls,.csv"
@@ -587,43 +566,82 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
             </label>
           </div>
 
+          {/* Export Segmented Pill (Excel & PDF) */}
+          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-0.5 shadow-2xs">
+            <a
+              href={apiClient.getRequirementsExportExcelUrl(shipmentId)}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Export as Excel file"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Excel</span>
+            </a>
+            <span className="w-px h-4 bg-slate-200"></span>
+            <a
+              href={apiClient.getRequirementsExportPdfUrl(shipmentId)}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-rose-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Export as PDF document"
+            >
+              <FileText className="w-3.5 h-3.5 text-rose-600" />
+              <span>PDF</span>
+            </a>
+          </div>
+
+          {/* Audit History */}
+          <button
+            type="button"
+            onClick={() => setShowHistoryModal(true)}
+            className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            title="View requirement change audit trail"
+          >
+            <History className="w-3.5 h-3.5 text-slate-500" />
+            <span>Audit ({history.length})</span>
+          </button>
+
+          {/* Clear All (if requirements exist) */}
           {requirements.length > 0 && (
             <button
+              type="button"
               onClick={handleClearAll}
-              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-              title="Delete all customer requirements for this shipment"
+              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-xl transition-all cursor-pointer"
+              title="Clear all requirements"
             >
-              <Trash2 className="w-4 h-4 text-rose-600" />
-              <span>Clear All</span>
+              <Trash2 className="w-4 h-4" />
             </button>
           )}
 
+          {/* Primary Action: Add Requirement */}
           <button
+            type="button"
             onClick={handleOpenAddModal}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center gap-2"
+            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ml-1"
           >
             <Plus className="w-4 h-4" />
-            Add Requirement
+            <span>Add Requirement</span>
           </button>
         </div>
       </div>
 
-      {/* Bulk Selection Actions Bar */}
+      {/* Sleek Floating Bulk Selection Actions Bar */}
       {selectedReqIds.length > 0 && (
-        <div className="bg-blue-900 text-white p-3 px-5 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <span className="px-2.5 py-1 bg-blue-700 text-blue-100 rounded-lg text-xs font-extrabold font-mono">
-              {selectedReqIds.length} of {requirements.length} Selected
+        <div className="bg-slate-900 text-white p-2.5 px-4 rounded-xl flex items-center justify-between gap-3 shadow-lg border border-slate-700 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 bg-blue-600 text-white rounded-md text-xs font-bold font-mono">
+              {selectedReqIds.length} Selected
             </span>
-            <span className="text-xs text-blue-200 font-medium hidden sm:inline">
-              Perform batch operations on selected customer requirement rows
+            <span className="text-xs text-slate-400 hidden sm:inline">
+              of {requirements.length} requirements
             </span>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Batch Reassign Customer */}
-            <div className="flex items-center gap-1.5 bg-blue-800/80 px-2.5 py-1 rounded-xl border border-blue-700">
-              <span className="text-xs text-blue-200 font-semibold whitespace-nowrap">Reassign to:</span>
+            <div className="flex items-center gap-1.5 bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-700">
+              <span className="text-[11px] text-slate-400 font-medium">Reassign:</span>
               <select
                 onChange={(e) => {
                   if (e.target.value) {
@@ -632,9 +650,9 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                   }
                 }}
                 defaultValue=""
-                className="bg-blue-950 text-white border border-blue-600 rounded-lg text-xs font-bold py-1 px-2 cursor-pointer focus:ring-1 focus:ring-blue-400"
+                className="bg-slate-900 text-white border border-slate-600 rounded-md text-xs font-semibold py-0.5 px-2 cursor-pointer focus:ring-1 focus:ring-blue-400"
               >
-                <option value="" disabled>-- Select Customer --</option>
+                <option value="" disabled>-- Customer --</option>
                 {customerList.map(c => (
                   <option key={c.id} value={c.id}>{c.name} ({c.code || 'CUST'})</option>
                 ))}
@@ -642,17 +660,21 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
             </div>
 
             <button
+              type="button"
               onClick={handleBulkDelete}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              <Trash2 className="w-4 h-4" />
-              <span>Delete Selected ({selectedReqIds.length})</span>
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete ({selectedReqIds.length})</span>
             </button>
+
             <button
+              type="button"
               onClick={() => setSelectedReqIds([])}
-              className="px-3 py-2 bg-blue-800 hover:bg-blue-700 text-blue-200 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              className="p-1 text-slate-400 hover:text-white rounded-md transition-colors cursor-pointer"
+              title="Deselect all"
             >
-              Deselect All
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
