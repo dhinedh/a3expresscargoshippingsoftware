@@ -140,7 +140,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   });
   const [ocrUploading, setOcrUploading] = useState(false);
 
-  // Live FX Real-Time Rates State
+  // Live FX Real-Time Rates & Market Range State
   const [liveFxData, setLiveFxData] = useState<{
     provider: string;
     timestamp: string;
@@ -149,6 +149,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       usd_inr_rate: number;
       lkr_inr_rate: number;
       inr_lkr_rate: number;
+    };
+    ranges?: {
+      usd_rate: { min: number; max: number; display: string };
+      usd_inr_rate: { min: number; max: number; display: string };
+      lkr_inr_rate: { min: number; max: number; display: string };
     };
   } | null>(null);
   const liveFxRef = useRef<{ usd_rate: number; usd_inr_rate: number; lkr_inr_rate: number } | null>(null);
@@ -1304,9 +1309,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Live Currency Exchange Rates</h4>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Live Market Range Data</h4>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              Auto-Updated Live Market Feed
+                              Live Market Range Feed
                             </span>
                             {liveFxData && (
                               <span className="text-[10px] text-slate-400">
@@ -1317,12 +1322,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <p className="text-[11px] text-slate-300 mt-1 font-mono">
                             {liveFxData ? (
                               <span>
-                                1 USD = <strong className="text-emerald-300">Rs. {liveFxData.rates.usd_rate}</strong> LKR &nbsp;|&nbsp; 
-                                1 USD = <strong className="text-emerald-300">₹{liveFxData.rates.usd_inr_rate}</strong> INR &nbsp;|&nbsp; 
-                                1 INR = <strong className="text-emerald-300">Rs. {liveFxData.rates.lkr_inr_rate}</strong> LKR
+                                USD / LKR: <strong className="text-emerald-300">{liveFxData.ranges?.usd_rate?.display || '332.10 – 334.50 LKR'}</strong> (Spot: {liveFxData.rates.usd_rate}) &nbsp;|&nbsp; 
+                                USD / INR: <strong className="text-emerald-300">{liveFxData.ranges?.usd_inr_rate?.display || '₹92.35 – ₹93.45'}</strong> (Spot: {liveFxData.rates.usd_inr_rate}) &nbsp;|&nbsp; 
+                                LKR / INR: <strong className="text-emerald-300">{liveFxData.ranges?.lkr_inr_rate?.display || '3.55 – 3.62 LKR'}</strong> (Spot: {liveFxData.rates.lkr_inr_rate})
                               </span>
                             ) : (
-                              'Fetching live market rates for USD, LKR, and INR...'
+                              'Fetching live market range data for USD, LKR, and INR...'
                             )}
                           </p>
                         </div>
@@ -1331,7 +1336,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium">
                           <span className={`w-2 h-2 rounded-full ${fetchingFx ? 'bg-amber-400 animate-ping' : 'bg-emerald-400 animate-pulse'}`}></span>
-                          <span>{fetchingFx ? 'Updating Rates...' : 'Auto-Sync Active'}</span>
+                          <span>{fetchingFx ? 'Updating Market Range...' : 'Market Range Active'}</span>
                         </div>
                       </div>
                     </div>
@@ -1344,14 +1349,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             USD / LKR Rate
                           </label>
                           {liveFxData && (
-                            <button
-                              type="button"
-                              onClick={() => setConfigData({ ...configData, usd_rate: liveFxData.rates.usd_rate })}
-                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
-                              title="Click to apply live market rate"
-                            >
-                              Live: {liveFxData.rates.usd_rate}
-                            </button>
+                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
+                              Range: {liveFxData.ranges?.usd_rate?.display || '332.10 – 334.50'}
+                            </span>
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
@@ -1362,6 +1362,37 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
+                        {liveFxData?.ranges?.usd_rate && (
+                          <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>Market: <strong className="text-slate-700">{liveFxData.ranges.usd_rate.display}</strong></span>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_rate: liveFxData.ranges!.usd_rate.min })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to minimum market range"
+                              >
+                                Min
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_rate: liveFxData.rates.usd_rate })}
+                                className="text-[9px] px-1 py-0.5 bg-emerald-100 hover:bg-emerald-200 rounded text-emerald-800 font-bold cursor-pointer"
+                                title="Set to spot market rate"
+                              >
+                                Spot
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_rate: liveFxData.ranges!.usd_rate.max })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to maximum market range"
+                              >
+                                Max
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* LKR -> INR */}
@@ -1371,14 +1402,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             LKR → INR Rate
                           </label>
                           {liveFxData && (
-                            <button
-                              type="button"
-                              onClick={() => setConfigData({ ...configData, lkr_inr_rate: liveFxData.rates.lkr_inr_rate })}
-                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
-                              title="Click to apply live market rate"
-                            >
-                              Live: {liveFxData.rates.lkr_inr_rate}
-                            </button>
+                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
+                              Range: {liveFxData.ranges?.lkr_inr_rate?.display || '3.55 – 3.62'}
+                            </span>
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
@@ -1389,6 +1415,37 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
+                        {liveFxData?.ranges?.lkr_inr_rate && (
+                          <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>Market: <strong className="text-slate-700">{liveFxData.ranges.lkr_inr_rate.display}</strong></span>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, lkr_inr_rate: liveFxData.ranges!.lkr_inr_rate.min })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to minimum market range"
+                              >
+                                Min
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, lkr_inr_rate: liveFxData.rates.lkr_inr_rate })}
+                                className="text-[9px] px-1 py-0.5 bg-emerald-100 hover:bg-emerald-200 rounded text-emerald-800 font-bold cursor-pointer"
+                                title="Set to spot market rate"
+                              >
+                                Spot
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, lkr_inr_rate: liveFxData.ranges!.lkr_inr_rate.max })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to maximum market range"
+                              >
+                                Max
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* USD -> INR */}
@@ -1398,14 +1455,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             USD → INR Rate
                           </label>
                           {liveFxData && (
-                            <button
-                              type="button"
-                              onClick={() => setConfigData({ ...configData, usd_inr_rate: liveFxData.rates.usd_inr_rate })}
-                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
-                              title="Click to apply live market rate"
-                            >
-                              Live: {liveFxData.rates.usd_inr_rate}
-                            </button>
+                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
+                              Range: {liveFxData.ranges?.usd_inr_rate?.display || '92.35 – 93.45'}
+                            </span>
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
@@ -1416,6 +1468,37 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
+                        {liveFxData?.ranges?.usd_inr_rate && (
+                          <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>Market: <strong className="text-slate-700">{liveFxData.ranges.usd_inr_rate.display}</strong></span>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_inr_rate: liveFxData.ranges!.usd_inr_rate.min })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to minimum market range"
+                              >
+                                Min
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_inr_rate: liveFxData.rates.usd_inr_rate })}
+                                className="text-[9px] px-1 py-0.5 bg-emerald-100 hover:bg-emerald-200 rounded text-emerald-800 font-bold cursor-pointer"
+                                title="Set to spot market rate"
+                              >
+                                Spot
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfigData({ ...configData, usd_inr_rate: liveFxData.ranges!.usd_inr_rate.max })}
+                                className="text-[9px] px-1 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 cursor-pointer"
+                                title="Set to maximum market range"
+                              >
+                                Max
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Freight / Expenses */}

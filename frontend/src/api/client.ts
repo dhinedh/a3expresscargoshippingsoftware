@@ -249,6 +249,11 @@ export const apiClient = {
       lkr_inr_rate: number;
       inr_lkr_rate: number;
     };
+    ranges?: {
+      usd_rate: { min: number; max: number; display: string };
+      usd_inr_rate: { min: number; max: number; display: string };
+      lkr_inr_rate: { min: number; max: number; display: string };
+    };
   }> => {
     const res = await axios.get(`${API_BASE}/shipments/live-fx-rates${forceRefresh ? '?refresh=true' : ''}`);
     return res.data;
