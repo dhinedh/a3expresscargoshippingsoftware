@@ -2164,17 +2164,25 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             return (
                               <div key={a.id} className="flex justify-between items-center text-[11px] py-0.5">
                                 <span className="font-semibold text-slate-800">{r?.product_name || `Req #${a.requirement_id}`}</span>
-                                <span className="font-mono text-blue-700 font-bold">{a.allocated_quantity} {a.unit}</span>
+                                <span className="font-mono text-blue-700 font-bold">
+                                  {r?.required_quantity ?? a.allocated_quantity} {r?.unit || a.unit}
+                                </span>
                               </div>
                             );
                           }) : vPis.map(pi => {
-                            const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
-                            const displayQty = isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty;
-                            const displayUnit = isCarton ? 'Cartons' : (pi.unit_type || 'Bags');
+                            const req = requirements.find(r => r.product_name === pi.product_name);
                             return (
                               <div key={pi.id} className="flex justify-between items-center text-[11px] py-0.5">
                                 <span className="font-semibold text-slate-800">{pi.product_name}</span>
-                                <span className="font-mono text-blue-700 font-bold">{Number(displayQty).toLocaleString()} {displayUnit}</span>
+                                <span className="font-mono text-blue-700 font-bold">
+                                  {req
+                                    ? `${req.required_quantity} ${req.unit}`
+                                    : (() => {
+                                        const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
+                                        return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Cartons' : (pi.unit_type || 'Bags')}`;
+                                      })()
+                                  }
+                                </span>
                               </div>
                             );
                           })}
