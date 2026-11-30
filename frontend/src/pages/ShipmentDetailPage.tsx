@@ -25,11 +25,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
-  type MainTabType = 'config' | 'customers' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'audit' | 'tracking';
+  type MainTabType = 'config' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'audit' | 'tracking';
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => {
     const saved = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`);
     // 'products' and 'quotations' tabs removed from pipeline — redirect to customer_alloc
     if (saved === 'products' || saved === 'quotations') return 'customer_alloc';
+    if (saved === 'customers') return 'config';
     return (saved as MainTabType) || 'config';
   });
 
@@ -274,7 +275,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
       // Resume at the shipment's latest progressed stage if no later tab is saved in localStorage
       const savedMainTab = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`) as MainTabType | null;
-      if (!savedMainTab || savedMainTab === 'config') {
+      if (!savedMainTab || savedMainTab === 'config' || (savedMainTab as any) === 'customers') {
         let inferredTab: MainTabType = 'config';
         if (sData.status === 'COMPLETED' || sData.current_stage === 'ACTUALS') {
           inferredTab = 'actuals';
@@ -562,15 +563,29 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   }, [shipmentId, activeTab, isRightSidebarOpen]);
 
   // Save Configuration
-  const handleSaveConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveOverviewAndConsignees = async (e?: React.FormEvent, andContinue = false) => {
+    if (e) e.preventDefault();
     try {
-      const updated = await apiClient.updateShipmentConfig(shipmentId, configData);
+      const validProfiles = manageCustomerProfiles.filter(p => p.name && p.name.trim() !== '');
+      const payload: any = {
+        ...configData,
+      };
+      if (validProfiles.length > 0) {
+        payload.customer_details = validProfiles;
+      }
+      const updated = await apiClient.updateShipmentConfig(shipmentId, payload);
       setShipment(updated);
-      alert('Shipment configuration updated and formulas recalculated!');
+      alert('Shipment overview, rates, and customer consignees updated successfully!');
+      if (andContinue) {
+        setActiveTab('requirements');
+      }
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to update configuration');
+      alert(err.response?.data?.detail || 'Failed to update shipment overview and consignees');
     }
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    return handleSaveOverviewAndConsignees(e, false);
   };
 
   // Customer Manage Modal State
@@ -870,39 +885,37 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const totalPredictedProfit = totalPredictedRevenue - totalPredictedCost;
 
   const PIPELINE_STEPS = [
-    { id: 'config' as const, stepNo: 1, title: '1. Overview & Rates', subtitle: 'Base assumptions & FX', icon: Settings },
-    { id: 'customers' as const, stepNo: 2, title: '2. Customer Consignees', subtitle: 'Consignee directory', icon: Users, badge: shipment?.customers?.length || 0 },
-    { id: 'requirements' as const, stepNo: 3, title: '3. Customer Requirements', subtitle: 'Item purchase requests', icon: Package },
-    { id: 'customer_alloc' as const, stepNo: 4, title: '4. Vendor Process', subtitle: '6-step supplier workflow', icon: Users },
-    { id: 'documents' as const, stepNo: 5, title: '5. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
-    { id: 'actuals' as const, stepNo: 6, title: '6. Actuals & Settlement', subtitle: 'OCR & realized profit', icon: TrendingUp },
-    { id: 'audit' as const, stepNo: 7, title: '7. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
-    { id: 'tracking' as const, stepNo: 8, title: '8. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
+    { id: 'config' as const, stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0 },
+    { id: 'requirements' as const, stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package },
+    { id: 'customer_alloc' as const, stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users },
+    { id: 'documents' as const, stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
+    { id: 'actuals' as const, stepNo: 5, title: '5. Actuals & Settlement', subtitle: 'OCR & realized profit', icon: TrendingUp },
+    { id: 'audit' as const, stepNo: 6, title: '6. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
+    { id: 'tracking' as const, stepNo: 7, title: '7. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
   ];
 
   const VENDOR_SUB_STEPS = [
-    { id: 'allocation' as const, subNo: '4.1', label: '4.1 Requirement Allocation' },
-    { id: 'proforma' as const, subNo: '4.2', label: '4.2 Vendor Proforma Invoice (PI)' },
-    { id: 'quotation' as const, subNo: '4.3', label: '4.3 Preliminary Quotation' },
-    { id: 'payments' as const, subNo: '4.4', label: '4.4 Advance & TT Payments' },
-    { id: 'audit' as const, subNo: '4.5', label: '4.5 Actual Invoice Comparison' },
-    { id: 'packing_lists' as const, subNo: '4.6', label: '4.6 Continuous Packing Lists' },
+    { id: 'allocation' as const, subNo: '3.1', label: '3.1 Requirement Allocation' },
+    { id: 'proforma' as const, subNo: '3.2', label: '3.2 Vendor Proforma Invoice (PI)' },
+    { id: 'quotation' as const, subNo: '3.3', label: '3.3 Preliminary Quotation' },
+    { id: 'payments' as const, subNo: '3.4', label: '3.4 Advance & TT Payments' },
+    { id: 'audit' as const, subNo: '3.5', label: '3.5 Actual Invoice Comparison' },
+    { id: 'packing_lists' as const, subNo: '3.6', label: '3.6 Continuous Packing Lists' },
   ];
 
   const flatSteps = [
-    { tab: 'config', subTab: null, label: '1. Overview & Rates' },
-    { tab: 'customers', subTab: null, label: '2. Customer Consignees' },
-    { tab: 'requirements', subTab: null, label: '3. Customer Requirements' },
-    { tab: 'customer_alloc', subTab: 'allocation', label: '4.1 Requirement Allocation' },
-    { tab: 'customer_alloc', subTab: 'proforma', label: '4.2 Vendor Proforma Invoice (PI)' },
-    { tab: 'customer_alloc', subTab: 'quotation', label: '4.3 Preliminary Quotation' },
-    { tab: 'customer_alloc', subTab: 'payments', label: '4.4 Advance & TT Payments' },
-    { tab: 'customer_alloc', subTab: 'audit', label: '4.5 Actual Invoice Comparison' },
-    { tab: 'customer_alloc', subTab: 'packing_lists', label: '4.6 Continuous Packing Lists' },
-    { tab: 'documents', subTab: null, label: '5. Invoices & Export Studio' },
-    { tab: 'actuals', subTab: null, label: '6. Actuals & Settlement' },
-    { tab: 'audit', subTab: null, label: '7. Audit Trail (Req 15)' },
-    { tab: 'tracking', subTab: null, label: '8. Operational Tracking' },
+    { tab: 'config', subTab: null, label: '1. Overview & Consignees' },
+    { tab: 'requirements', subTab: null, label: '2. Customer Requirements' },
+    { tab: 'customer_alloc', subTab: 'allocation', label: '3.1 Requirement Allocation' },
+    { tab: 'customer_alloc', subTab: 'proforma', label: '3.2 Vendor Proforma Invoice (PI)' },
+    { tab: 'customer_alloc', subTab: 'quotation', label: '3.3 Preliminary Quotation' },
+    { tab: 'customer_alloc', subTab: 'payments', label: '3.4 Advance & TT Payments' },
+    { tab: 'customer_alloc', subTab: 'audit', label: '3.5 Actual Invoice Comparison' },
+    { tab: 'customer_alloc', subTab: 'packing_lists', label: '3.6 Continuous Packing Lists' },
+    { tab: 'documents', subTab: null, label: '4. Invoices & Export Studio' },
+    { tab: 'actuals', subTab: null, label: '5. Actuals & Settlement' },
+    { tab: 'audit', subTab: null, label: '6. Audit Trail (Req 15)' },
+    { tab: 'tracking', subTab: null, label: '7. Operational Tracking' },
   ];
 
   const currentFlatIndex = flatSteps.findIndex(s => {
@@ -1074,7 +1087,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     )}
                   </button>
 
-                  {/* Render Sub-Steps for Step 4 (Vendor Process) - Always open */}
+                  {/* Render Sub-Steps for Step 3 (Vendor Process) - Always open */}
                   {step.id === 'customer_alloc' && (
                     <div className="pl-6 space-y-0.5 border-l-2 border-blue-100 ml-5 my-1">
                       {VENDOR_SUB_STEPS.map((sub) => {
@@ -1128,7 +1141,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             <span>/</span>
             <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-md font-bold text-xs">
               {activeTab === 'customer_alloc'
-                ? `Step 4: ${VENDOR_SUB_STEPS.find(s => s.id === vendorSubTab)?.label || 'Vendor Process'}`
+                ? `Step 3: ${VENDOR_SUB_STEPS.find(s => s.id === vendorSubTab)?.label || 'Vendor Process'}`
                 : PIPELINE_STEPS.find(s => s.id === activeTab)?.title || 'Step Details'
               }
             </span>
@@ -1204,285 +1217,294 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         <main className="p-6 space-y-6 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
           {/* Step 1: Configuration & Assumptions */}
           {activeTab === 'config' && (
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <Settings className="w-5 h-5 text-blue-600" />
-                    <span>Step 1: Configure Shipment Assumptions & Rates</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Define operational dates, currency assumptions, FX rates, and official margin percentages.
-                  </p>
+            <div className="space-y-6">
+              {/* Card 1: Overview, Assumptions & FX Rates */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
+                      <Settings className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span>Step 1: Overview, Rates &amp; Customer Consignees</span>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                          {manageCustomerProfiles.filter(p => p.name && p.name.trim()).length} Consignees
+                        </span>
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Define operational dates, currency assumptions, FX rates, official margin rules, and assigned buyer consignees.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveOverviewAndConsignees(undefined, false)}
+                      className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save All</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveOverviewAndConsignees(undefined, true)}
+                      className="px-5 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                    >
+                      <span>Save &amp; Continue to Step 2</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
+
+                <form onSubmit={(e) => handleSaveOverviewAndConsignees(e, false)} className="space-y-5">
+                  {/* Logistics & Currency Settings */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Date</label>
+                      <input
+                        type="date"
+                        value={configData.shipment_date}
+                        onChange={e => setConfigData({ ...configData, shipment_date: e.target.value })}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Status</label>
+                      <select
+                        value={configData.status}
+                        onChange={e => setConfigData({ ...configData, status: e.target.value })}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-blue-900 focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="DRAFT">DRAFT</option>
+                        <option value="CONFIGURED">CONFIGURED</option>
+                        <option value="SHIPPED">SHIPPED</option>
+                        <option value="COMPLETED">COMPLETED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                      </select>
+                    </div>
+
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Destination Port / Country</label>
+                      <input
+                        type="text"
+                        value={configData.destination}
+                        onChange={e => setConfigData({ ...configData, destination: e.target.value })}
+                        placeholder="e.g. Colombo Port, Sri Lanka"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Base Currency</label>
+                      <select
+                        value={configData.currency}
+                        onChange={e => setConfigData({ ...configData, currency: e.target.value })}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="INR">INR (₹ Indian Rupee)</option>
+                        <option value="USD">USD ($ US Dollar)</option>
+                        <option value="LKR">LKR (Rs Sri Lankan Rupee)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* FX & Conversion Rates */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                        USD / LKR Rate
+                      </label>
+                      <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={configData.usd_rate}
+                        onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
+                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                      />
+                    </div>
+
+                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                        LKR → INR Rate
+                      </label>
+                      <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={configData.lkr_inr_rate}
+                        onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
+                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                      />
+                    </div>
+
+                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                        USD → INR Rate
+                      </label>
+                      <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={configData.usd_inr_rate}
+                        onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
+                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                      />
+                    </div>
+
+                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                        Freight / Expenses
+                      </label>
+                      <span className="text-[10px] text-blue-600 mb-1.5 block">Total in LKR</span>
+                      <input
+                        type="number"
+                        step="1"
+                        value={configData.common_expenses_lkr}
+                        onChange={e => setConfigData({ ...configData, common_expenses_lkr: parseFloat(e.target.value) || 0 })}
+                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Margins & Calculation Rules */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Profit Margin Target %
+                      </label>
+                      <span className="text-[10px] text-slate-500 mb-1.5 block">Target commercial return on shipment</span>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={configData.profit_margin_pct}
+                          onChange={e => setConfigData({ ...configData, profit_margin_pct: parseFloat(e.target.value) || 0 })}
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 pr-8"
+                        />
+                        <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">%</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Margin Formula Rule (Req 13)
+                      </label>
+                      <span className="text-[10px] text-slate-500 mb-1.5 block">Mathematical formula applied to costs</span>
+                      <select
+                        value={configData.margin_mode}
+                        onChange={e => setConfigData({ ...configData, margin_mode: e.target.value as any })}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-blue-900"
+                      >
+                        <option value="MARGIN_ON_REVENUE">Margin on Revenue: Cost / (1 - Margin%)</option>
+                        <option value="MARKUP_ON_COST">Markup on Cost: Cost * (1 + Margin%)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Official Invoice Margin Configuration (Cell B11 Golden Box) */}
+                  <div className="p-4 bg-amber-50/70 border border-amber-300 rounded-xl space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#FFC000] ring-2 ring-amber-400"></span>
+                        <span className="text-xs font-bold text-amber-950 uppercase tracking-wide">Official Invoice Margin Configuration</span>
+                        <span className="px-2 py-0.5 text-[10px] font-black uppercase rounded bg-[#FFC000] text-amber-950 shadow-xs">
+                          Cell B11 (#FFC000)
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-amber-800/80 font-medium">Controls rates &amp; headers in generated Excel/PDF invoices</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-xs font-bold text-slate-800">Indian Invoice Margin %</label>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            USD Invoice
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={configData.indian_invoice_margin_pct}
+                            onChange={e => setConfigData({ ...configData, indian_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
+                            className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
+                          />
+                          <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 mt-1">Reflects in AEC-10 Indian Export Invoice header (yellow #FFC000) and FOB USD unit rates.</p>
+                      </div>
+
+                      <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-xs font-bold text-slate-800">Colombo Invoice Margin %</label>
+                          <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                            LKR/USD Bank
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={configData.colombo_invoice_margin_pct}
+                            onChange={e => setConfigData({ ...configData, colombo_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
+                            className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
+                          />
+                          <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 mt-1">Reflects in Colombo Bank Invoice header (yellow #FFC000) and bank invoice unit rates.</p>
+                      </div>
+                    </div>
+                  </div>
+                </form>
               </div>
 
-              <form onSubmit={handleSaveConfig} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Shipment Date</label>
-                    <input
-                      type="date"
-                      value={configData.shipment_date}
-                      onChange={e => setConfigData({ ...configData, shipment_date: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    />
-                  </div>
+              {/* Card 2: Customer Consignees Management */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <CustomerSelectionTable
+                  customers={manageCustomerProfiles}
+                  onChange={setManageCustomerProfiles}
+                  allCustomers={allCustomers}
+                  title="Assigned Customer Consignees"
+                  subtitle="Manage recipient buyers receiving cargo in this shipment. Search existing directory or add inline."
+                />
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Shipment Status</label>
-                    <select
-                      value={configData.status}
-                      onChange={e => setConfigData({ ...configData, status: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    >
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="CONFIGURED">CONFIGURED</option>
-                      <option value="SHIPPED">SHIPPED</option>
-                      <option value="COMPLETED">COMPLETED</option>
-                      <option value="CANCELLED">CANCELLED</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Destination Country / Port</label>
-                    <input
-                      type="text"
-                      value={configData.destination}
-                      onChange={e => setConfigData({ ...configData, destination: e.target.value })}
-                      placeholder="e.g. Colombo Port, Sri Lanka"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Shipment Base Currency</label>
-                    <select
-                      value={configData.currency}
-                      onChange={e => setConfigData({ ...configData, currency: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold"
-                    >
-                      <option value="INR">INR (₹ Indian Rupee)</option>
-                      <option value="USD">USD ($ US Dollar)</option>
-                      <option value="LKR">LKR (Rs Sri Lankan Rupee)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">USD Exchange Rate (LKR per USD)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={configData.usd_rate}
-                      onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">LKR → INR Exchange Rate</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={configData.lkr_inr_rate}
-                      onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">USD → INR Exchange Rate (INR per USD)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={configData.usd_inr_rate}
-                      onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Profit Margin Target %</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={configData.profit_margin_pct}
-                      onChange={e => setConfigData({ ...configData, profit_margin_pct: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Margin Formula Rule (Req 13)</label>
-                    <select
-                      value={configData.margin_mode}
-                      onChange={e => setConfigData({ ...configData, margin_mode: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold text-blue-900 bg-blue-50/40"
-                    >
-                      <option value="MARGIN_ON_REVENUE">Margin on Revenue: Cost / (1 - Margin%)</option>
-                      <option value="MARKUP_ON_COST">Markup on Cost: Cost * (1 + Margin%)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Common Freight/Expenses (LKR)</label>
-                    <input
-                      type="number"
-                      step="1"
-                      value={configData.common_expenses_lkr}
-                      onChange={e => setConfigData({ ...configData, common_expenses_lkr: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
-                    />
-                  </div>
-                </div>
-
-                {/* Official Invoice Margin Configuration (Cell B11) */}
-                <div className="p-4 bg-amber-50/70 border border-amber-300 rounded-xl space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#FFC000] ring-2 ring-amber-400"></span>
-                      <span className="text-xs font-bold text-amber-950 uppercase tracking-wide">Official Invoice Margin Configuration</span>
-                      <span className="px-2 py-0.5 text-[10px] font-black uppercase rounded bg-[#FFC000] text-amber-950 shadow-xs">
-                        Cell B11 (#FFC000)
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-amber-800/80 font-medium">Controls rates & headers in generated Excel/PDF invoices</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-slate-800">Indian Invoice Margin %</label>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                          USD Invoice
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={configData.indian_invoice_margin_pct}
-                          onChange={e => setConfigData({ ...configData, indian_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
-                          className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
-                        />
-                        <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-1">Reflects in AEC-10 Indian Export Invoice header (yellow #FFC000) and FOB USD unit rates.</p>
-                    </div>
-
-                    <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-slate-800">Colombo Invoice Margin %</label>
-                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                          LKR/USD Bank
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={configData.colombo_invoice_margin_pct}
-                          onChange={e => setConfigData({ ...configData, colombo_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
-                          className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
-                        />
-                        <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-1">Reflects in Colombo Bank Invoice header (yellow #FFC000) and bank invoice unit rates.</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                {/* Footer Navigation */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-slate-100 mt-4">
                   <button
-                    type="submit"
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    type="button"
+                    onClick={() => handleSaveOverviewAndConsignees(undefined, false)}
+                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    Save & Recalculate Assumptions
+                    <Save className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Save Overview &amp; Consignees</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab('customers')}
-                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    onClick={() => handleSaveOverviewAndConsignees(undefined, true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
                   >
-                    <span>Continue to Step 2: Customer Consignees</span>
+                    <span>Save &amp; Continue to Step 2: Customer Requirements</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </form>
-            </div>
-          )}
-
-          {/* Step 2: Customer Consignees */}
-          {activeTab === 'customers' && (
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <Users className="w-5 h-5 text-blue-600" />
-                    <span>Step 2: Customer Consignees</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Configure one or more buyer consignees receiving products in Shipment {shipment.shipment_no}.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleSaveManagedCustomers}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Save Customer Consignees</span>
-                </button>
-              </div>
-
-              <CustomerSelectionTable
-                customers={manageCustomerProfiles}
-                onChange={setManageCustomerProfiles}
-                allCustomers={allCustomers}
-                title="Assigned Consignees"
-                subtitle="Enter or search existing customer profiles from master directory"
-              />
-
-              <div className="flex justify-between items-center pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('config')}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                >
-                  ← Step 1: Overview & Rates
-                </button>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await handleSaveManagedCustomers();
-                    setActiveTab('requirements');
-                  }}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <span>Save & Continue to Step 3: Customer Requirements</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
             </div>
           )}
 
-          {/* Step 3: Customer Requirements */}
+          {/* Step 2: Customer Requirements */}
           {activeTab === 'requirements' && (
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
               <CustomerRequirementsStep
                 shipmentId={shipment.id}
                 customers={shipment.customers || []}
                 onNext={() => setActiveTab('customer_alloc')}
-                onBack={() => setActiveTab('customers')}
+                onBack={() => setActiveTab('config')}
               />
             </div>
           )}
@@ -2237,7 +2259,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('documents')}
               className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Continue to Step 6: Invoices &amp; Export Studio</span>
+              <span>Continue to Step 4: Invoices &amp; Export Studio</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -2501,7 +2523,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('quotations')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 5: Duty & Quotations
+              ← Step 3.6: Continuous Packing Lists
             </button>
 
             <button
@@ -2509,7 +2531,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('actuals')}
               className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Continue to Step 7: Actuals & Settlement</span>
+              <span>Continue to Step 5: Actuals & Settlement</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -2761,7 +2783,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('documents')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 7: Invoices & Export Studio
+              ← Step 4: Invoices & Export Studio
             </button>
 
             <button
@@ -2850,7 +2872,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('actuals')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 8: Actuals & Settlement
+              ← Step 5: Actuals & Settlement
             </button>
 
             <button
@@ -2858,7 +2880,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('tracking')}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Next: Step 10 Operational Tracking</span>
+              <span>Next: Step 7 Operational Tracking</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

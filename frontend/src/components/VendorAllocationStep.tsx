@@ -1270,7 +1270,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 value={piExcelVendorId || ''}
                 onChange={e => setPiExcelVendorId(Number(e.target.value) || 0)}
                 className="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 cursor-pointer"
-                title="Select Vendor for Excel Template & Upload (no Step 4.1 allocation needed)"
+                title="Select Vendor for Excel Template & Upload (no Step 3.1 allocation needed)"
               >
                 <option value="">-- Vendor for Excel (Auto / Per-Row) --</option>
                 {vendors.map(v => (
@@ -3562,7 +3562,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           className="px-4 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-slate-500" />
-          <span>{currentSubIndex === 0 ? 'Step 3: Demands & Excel Upload' : `Prev: ${subTabLabels[subTabs[currentSubIndex - 1]]}`}</span>
+          <span>{currentSubIndex === 0 ? '← Step 2: Customer Requirements' : `Prev: ${subTabLabels[subTabs[currentSubIndex - 1]]}`}</span>
         </button>
 
         <button
@@ -3572,7 +3572,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
         >
           <span>
             {currentSubIndex === subTabs.length - 1
-              ? 'Continue to Step 5: Invoices & Export Studio'
+              ? 'Continue to Step 4: Invoices & Export Studio'
               : `Next: ${subTabLabels[subTabs[currentSubIndex + 1]]}`}
           </span>
           <ArrowRight className="w-4 h-4" />
