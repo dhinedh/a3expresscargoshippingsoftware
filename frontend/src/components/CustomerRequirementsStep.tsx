@@ -17,6 +17,7 @@ export interface ProductRow {
   id: string;
   product_name: string;
   hsn_code: string;
+  unit_per_quantity: string;
   required_quantity: number;
   unit: string;
   notes: string;
@@ -26,8 +27,9 @@ const createEmptyRow = (): ProductRow => ({
   id: Math.random().toString(36).substring(2, 9),
   product_name: '',
   hsn_code: '',
+  unit_per_quantity: '',
   required_quantity: 1,
-  unit: 'Carton',
+  unit: 'Bags',
   notes: ''
 });
 
@@ -44,6 +46,41 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showHistoryModal, setShowHistoryModal] = useState<boolean>(false);
   const [selectedReqIds, setSelectedReqIds] = useState<number[]>([]);
+  const [downloadingTemplate, setDownloadingTemplate] = useState<boolean>(false);
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      await apiClient.downloadRequirementsTemplate(shipmentId);
+    } catch (err: any) {
+      alert('Failed to download template: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
+  const handleInlineChangeCustomer = async (reqId: number, newCustomerId: number) => {
+    try {
+      await apiClient.updateCustomerRequirement(shipmentId, reqId, {
+        customer_id: newCustomerId
+      });
+      setRequirements(prev => prev.map(r => r.id === reqId ? { ...r, customer_id: newCustomerId } : r));
+    } catch (err: any) {
+      alert('Failed to reassign customer: ' + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleBulkAssignCustomer = async (newCustomerId: number) => {
+    if (selectedReqIds.length === 0) return;
+    try {
+      await apiClient.bulkAssignCustomer(shipmentId, selectedReqIds, newCustomerId);
+      setRequirements(prev => prev.map(r => selectedReqIds.includes(r.id) ? { ...r, customer_id: newCustomerId } : r));
+      setSelectedReqIds([]);
+      alert(`Successfully reassigned ${selectedReqIds.length} items to selected customer!`);
+    } catch (err: any) {
+      alert('Failed to batch reassign customer: ' + (err.response?.data?.error || err.message));
+    }
+  };
 
   // Form states
   const [customerList, setCustomerList] = useState<Customer[]>(customers);
@@ -397,6 +434,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
       id: 'edit-row',
       product_name: req.product_name,
       hsn_code: req.hsn_code || '',
+      unit_per_quantity: req.unit_per_quantity || '',
       required_quantity: req.required_quantity,
       unit: req.unit,
       notes: req.notes || ''
@@ -521,16 +559,20 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
           </a>
 
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <a
-              href={apiClient.getRequirementsTemplateExcelUrl(shipmentId)}
-              target="_blank"
-              rel="noreferrer"
-              className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-lg transition-all flex items-center gap-1 shadow-2xs border border-slate-200 cursor-pointer"
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              disabled={downloadingTemplate}
+              className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-lg transition-all flex items-center gap-1 shadow-2xs border border-slate-200 cursor-pointer disabled:opacity-60"
               title="Download Excel Template for Customer Requirements Upload"
             >
-              <Download className="w-3.5 h-3.5 text-blue-600" />
-              <span>Download Template</span>
-            </a>
+              {downloadingTemplate ? (
+                <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-blue-600" />
+              )}
+              <span>{downloadingTemplate ? 'Downloading...' : 'Download Template'}</span>
+            </button>
 
             <label className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer shadow-2xs">
               <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
@@ -578,7 +620,27 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Batch Reassign Customer */}
+            <div className="flex items-center gap-1.5 bg-blue-800/80 px-2.5 py-1 rounded-xl border border-blue-700">
+              <span className="text-xs text-blue-200 font-semibold whitespace-nowrap">Reassign to:</span>
+              <select
+                onChange={(e) => {
+                  if (e.target.value) {
+                    handleBulkAssignCustomer(parseInt(e.target.value, 10));
+                    e.target.value = '';
+                  }
+                }}
+                defaultValue=""
+                className="bg-blue-950 text-white border border-blue-600 rounded-lg text-xs font-bold py-1 px-2 cursor-pointer focus:ring-1 focus:ring-blue-400"
+              >
+                <option value="" disabled>-- Select Customer --</option>
+                {customerList.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.code || 'CUST'})</option>
+                ))}
+              </select>
+            </div>
+
             <button
               onClick={handleBulkDelete}
               className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
@@ -657,6 +719,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Product / SKU Name</th>
                   <th className="py-3 px-4">HSN Code</th>
+                  <th className="py-3 px-4">Unit per Qty (Pack Size)</th>
                   <th className="py-3 px-4">Required Qty</th>
                   <th className="py-3 px-4">Unit</th>
                   <th className="py-3 px-4">Notes</th>
@@ -678,7 +741,16 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                       />
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-semibold text-slate-800">{cust?.name || `Customer #${req.customer_id}`}</span>
+                      <select
+                        value={req.customer_id}
+                        onChange={(e) => handleInlineChangeCustomer(req.id, parseInt(e.target.value, 10))}
+                        className="bg-blue-50/70 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-lg text-xs font-bold py-1 px-2 cursor-pointer focus:ring-1 focus:ring-blue-500 max-w-[150px]"
+                        title="Click to reassign to another customer"
+                      >
+                        {customerList.map(c => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">
@@ -697,6 +769,15 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                       <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                         {req.hsn_code || '-'}
                       </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      {req.unit_per_quantity ? (
+                        <span className="px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-xs font-bold">
+                          {req.unit_per_quantity}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic">-</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">
                       {req.required_quantity}
@@ -801,7 +882,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
 
                 <select
                   value={selectedCustomerId}
-                  disabled={Boolean(editingReqId)}
+                  
                   onChange={e => setSelectedCustomerId(Number(e.target.value))}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
                 >
@@ -939,20 +1020,9 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                     </div>
 
 
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code (Auto-mapped)</label>
-                        <input
-                          type="text"
-                          value={row.hsn_code}
-                          onChange={e => handleRowChange(row.id, 'hsn_code', e.target.value)}
-                          placeholder="e.g. 0405.90.20 (Auto)"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-blue-700 bg-white"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Required Quantity *</label>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Required Qty *</label>
                         <input
                           type="number"
                           step="any"
@@ -970,17 +1040,41 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                           onChange={e => handleRowChange(row.id, 'unit', e.target.value)}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
                         >
+                          <option value="Bags">Bags</option>
                           <option value="Carton">Carton</option>
                           <option value="Pack">Pack</option>
                           <option value="Piece">Piece</option>
                           <option value="Box">Box</option>
                           <option value="KG">KG</option>
-                          <option value="Bag">Bag</option>
                           <option value="MT">MT</option>
                           <option value="Bottle">Bottle</option>
                           <option value="Tin">Tin</option>
                           <option value="Drum">Drum</option>
                         </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Unit per Qty (Pack Size)
+                        </label>
+                        <input
+                          type="text"
+                          value={row.unit_per_quantity || ''}
+                          onChange={e => handleRowChange(row.id, 'unit_per_quantity', e.target.value)}
+                          placeholder="e.g. 500g, 1kg"
+                          className="w-full px-3 py-2 border border-amber-300 bg-amber-50/30 rounded-lg text-xs font-bold text-amber-950"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code (Auto-mapped)</label>
+                        <input
+                          type="text"
+                          value={row.hsn_code}
+                          onChange={e => handleRowChange(row.id, 'hsn_code', e.target.value)}
+                          placeholder="e.g. 1102.90.10"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-blue-700 bg-white"
+                        />
                       </div>
                     </div>
 

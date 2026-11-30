@@ -267,6 +267,7 @@ export interface ShipmentCustomerRequirement {
   customer_id: number;
   product_name: string;
   hsn_code?: string;
+  unit_per_quantity?: string;
   required_quantity: number;
   unit: string;
   notes?: string;

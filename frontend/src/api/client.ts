@@ -498,18 +498,26 @@ export const apiClient = {
     return res.data;
   },
 
-  addCustomerRequirement: async (shipmentId: number, data: { customer_id: number; product_name: string; hsn_code?: string; required_quantity: number; unit: string; notes?: string }): Promise<ShipmentCustomerRequirement> => {
+  addCustomerRequirement: async (shipmentId: number, data: { customer_id: number; product_name: string; hsn_code?: string; required_quantity: number; unit: string; notes?: string; unit_per_quantity?: string }): Promise<ShipmentCustomerRequirement> => {
     const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/requirements`, data);
     return res.data;
   },
 
-  updateCustomerRequirement: async (shipmentId: number, reqId: number, data: { product_name?: string; hsn_code?: string; required_quantity?: number; unit?: string; notes?: string }): Promise<ShipmentCustomerRequirement> => {
+  updateCustomerRequirement: async (shipmentId: number, reqId: number, data: { customer_id?: number; product_name?: string; hsn_code?: string; required_quantity?: number; unit?: string; notes?: string; unit_per_quantity?: string }): Promise<ShipmentCustomerRequirement> => {
     const res = await axios.put(`${API_BASE}/shipments/${shipmentId}/requirements/${reqId}`, data);
     return res.data;
   },
 
   updateRequirement: async (shipmentId: number, reqId: number, data: Partial<ShipmentCustomerRequirement>): Promise<ShipmentCustomerRequirement> => {
     const res = await axios.put(`${API_BASE}/shipments/${shipmentId}/requirements/${reqId}`, data);
+    return res.data;
+  },
+
+  bulkAssignCustomer: async (shipmentId: number, requirementIds: number[], customerId: number): Promise<{ message: string }> => {
+    const res = await axios.post(`${API_BASE}/shipments/${shipmentId}/requirements/bulk-assign-customer`, {
+      requirement_ids: requirementIds,
+      customer_id: customerId,
+    });
     return res.data;
   },
 
@@ -543,6 +551,26 @@ export const apiClient = {
 
   getRequirementsExportExcelUrl: (shipmentId: number) => {
     return `${API_BASE}/shipments/${shipmentId}/requirements/export/excel`;
+  },
+
+    downloadRequirementsTemplate: async (shipmentId?: number): Promise<void> => {
+    const url = shipmentId
+      ? `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/requirements/excel-template`
+      : `${RAW_BASE}${API_BASE}/shipments/requirements/excel-template`;
+    const res = await axios.get(url, { responseType: 'blob' });
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = shipmentId
+      ? `Customer_Requirements_Template_Shipment_${shipmentId}.xlsx`
+      : 'Customer_Requirements_Template.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
   },
 
   getRequirementsTemplateExcelUrl: (shipmentId?: number) => {

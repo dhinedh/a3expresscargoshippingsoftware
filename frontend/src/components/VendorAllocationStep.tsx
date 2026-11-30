@@ -1095,6 +1095,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <span className="px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono font-bold">
                               {req.required_quantity} {req.unit}
+                              {req.unit_per_quantity ? (
+                                <span className="ml-1 text-[10px] text-amber-700 bg-amber-100/80 px-1 py-0.5 rounded font-sans">
+                                  ({req.unit_per_quantity})
+                                </span>
+                              ) : null}
                             </span>
                           </td>
                           <td className="py-2.5 px-3">
@@ -1213,7 +1218,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                     {reqItem?.product_name || `Requirement #${a.requirement_id}`}
                                   </span>
                                   <span className="font-mono text-blue-700 font-bold">
-                                    {reqItem ? `${reqItem.required_quantity} ${reqItem.unit}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
+                                    {reqItem ? `${reqItem.required_quantity} ${reqItem.unit}${reqItem.unit_per_quantity ? ` (${reqItem.unit_per_quantity})` : ''}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
                                   </span>
                                 </div>
                               );
@@ -2212,7 +2217,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <div key={a.id} className="flex justify-between items-center text-[11px] py-0.5">
                                 <span className="font-semibold text-slate-800">{r?.product_name || `Req #${a.requirement_id}`}</span>
                                 <span className="font-mono text-blue-700 font-bold">
-                                  {r ? `${r.required_quantity} ${r.unit}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
+                                  {r ? `${r.required_quantity} ${r.unit}${r.unit_per_quantity ? ` (${r.unit_per_quantity})` : ''}` : `${a.allocated_quantity} ${a.allocated_unit || a.unit || 'Bags'}`}
                                 </span>
                               </div>
                             );
@@ -2223,7 +2228,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 <span className="font-semibold text-slate-800">{pi.product_name}</span>
                                 <span className="font-mono text-blue-700 font-bold">
                                   {req
-                                    ? `${req.required_quantity} ${req.unit}`
+                                    ? `${req.required_quantity} ${req.unit}${req.unit_per_quantity ? ` (${req.unit_per_quantity})` : ''}`
                                     : (() => {
                                         const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
                                         return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Carton' : (pi.unit_type || 'Bags')}`;
@@ -2488,7 +2493,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   <option value={0}>-- Select Requirement --</option>
                   {requirements.map(r => (
                     <option key={r.id} value={r.id}>
-                      {r.product_name} ({r.required_quantity} {r.unit})
+                      {r.product_name} ({r.required_quantity} {r.unit}{r.unit_per_quantity ? ` • ${r.unit_per_quantity}` : ''})
                     </option>
                   ))}
                 </select>
@@ -3475,7 +3480,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-200 space-y-1">
                 <div className="font-bold text-slate-800 text-sm">{selectedModifyReq.product_name}</div>
                 <div className="text-[11px] font-mono text-slate-500">
-                  HSN: {selectedModifyReq.hsn_code || '-'} | Current Qty: <strong className="text-amber-800">{selectedModifyReq.required_quantity} {selectedModifyReq.unit}</strong>
+                  HSN: {selectedModifyReq.hsn_code || '-'} | Current Qty: <strong className="text-amber-800">{selectedModifyReq.required_quantity} {selectedModifyReq.unit}{selectedModifyReq.unit_per_quantity ? ` (${selectedModifyReq.unit_per_quantity})` : ''}</strong>
                 </div>
               </div>
 
