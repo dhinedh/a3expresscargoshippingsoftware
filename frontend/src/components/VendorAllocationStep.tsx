@@ -1540,37 +1540,24 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       {/* TAB 3: Preliminary Quotation & Customer Approval */}
       {activeTab === 'quotation' && (
         <div className="space-y-6 font-sans">
-          {/* Header Banner */}
-          <div className="bg-gradient-to-r from-amber-950 via-slate-900 to-amber-900 p-6 rounded-2xl text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-800/40">
-            <div>
-              <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider mb-1">
-                <Sparkles className="w-4 h-4" />
-                <span>Dynamic Preliminary Quotation</span>
-              </div>
-              <h3 className="text-xl font-black text-white tracking-tight">Customer Quotation & Product Approval Studio</h3>
-              <p className="text-xs text-amber-200/80 mt-1 max-w-2xl">
-                Automatically calculated from completed Vendor Proforma Invoices (PI). Review products, approve/reject individual items, or log customer price negotiations. <b>Only approved products move to Stage 3.</b>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={loadPreliminaryQuotation}
-                className="px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span>Recalculate Quotation</span>
-              </button>
-            </div>
-          </div>
-
           {/* Quotations Table */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 className="text-sm font-bold text-slate-800">Quotation Line Items ({quotationItems.length})</h4>
-                <p className="text-xs text-slate-500">Customer product decisions: Approve, Remove, or Request Price Negotiation.</p>
+                <p className="text-xs text-slate-500">Automatically calculated from completed Vendor PIs. Approve, remove, or adjust prices inline.</p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={loadPreliminaryQuotation}
+                  className="px-3.5 py-1.5 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  title="Recalculate quotations from latest vendor proformas"
+                >
+                  <Zap className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Recalculate Quotation</span>
+                </button>
               </div>
 
               {vendors.length > 0 && (
