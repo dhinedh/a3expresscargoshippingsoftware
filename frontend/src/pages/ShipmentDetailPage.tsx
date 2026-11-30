@@ -1297,50 +1297,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                   {/* FX & Real-Time Conversion Rates */}
                   <div className="space-y-3">
-                    {/* Real-Time Live FX Rates Banner */}
-                    <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-4 rounded-2xl border border-blue-800/40 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 text-white">
-                      <div className="flex items-start sm:items-center gap-3">
-                        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
-                          <TrendingUp className="w-5 h-5" />
-                          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                          </span>
-                        </div>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Live Market Range Data</h4>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              Live Market Range Feed
-                            </span>
-                            {liveFxData && (
-                              <span className="text-[10px] text-slate-400">
-                                Last updated: {new Date(liveFxData.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-300 mt-1 font-mono">
-                            {liveFxData ? (
-                              <span>
-                                USD / LKR: <strong className="text-emerald-300">{liveFxData.ranges?.usd_rate?.display || '332.10 – 334.50 LKR'}</strong> (Spot: {liveFxData.rates.usd_rate}) &nbsp;|&nbsp; 
-                                USD / INR: <strong className="text-emerald-300">{liveFxData.ranges?.usd_inr_rate?.display || '₹92.35 – ₹93.45'}</strong> (Spot: {liveFxData.rates.usd_inr_rate}) &nbsp;|&nbsp; 
-                                LKR / INR: <strong className="text-emerald-300">{liveFxData.ranges?.lkr_inr_rate?.display || '3.55 – 3.62 LKR'}</strong> (Spot: {liveFxData.rates.lkr_inr_rate})
-                              </span>
-                            ) : (
-                              'Fetching live market range data for USD, LKR, and INR...'
-                            )}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium">
-                          <span className={`w-2 h-2 rounded-full ${fetchingFx ? 'bg-amber-400 animate-ping' : 'bg-emerald-400 animate-pulse'}`}></span>
-                          <span>{fetchingFx ? 'Updating Market Range...' : 'Market Range Active'}</span>
-                        </div>
-                      </div>
-                    </div>
-
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {/* USD / LKR */}
                       <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">

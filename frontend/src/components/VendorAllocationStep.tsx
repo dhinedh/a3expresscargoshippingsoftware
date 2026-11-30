@@ -993,20 +993,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       {/* TAB 1: Supplier Allocation & RFQ */}
       {activeTab === 'allocation' && (
         <div className="space-y-6">
-          {/* Top Banner: Business Rule Context Notice */}
-          <div className="bg-amber-50/90 border border-amber-200 p-4 rounded-2xl flex items-start gap-3 shadow-xs">
-            <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1">
-              <div className="font-bold text-amber-950 flex items-center gap-1.5">
-                <span>Dynamic Vendor Packing Rules (Proforma Invoice Stage):</span>
-              </div>
-              <p className="text-amber-900 leading-relaxed">
-                At the Customer Requirement stage, only <strong>Product + Required Quantity</strong> is known.
-                Carton packaging sizes (e.g. Vendor A: 12 units/ctn, Vendor B: 24 units/ctn, Vendor C: 5 units/ctn, Vendor D: 30 kg bag) are provided when vendors submit their <strong>Proforma Invoice (PI)</strong>. The system supports full dynamic packing configuration for each vendor.
-              </p>
-            </div>
-          </div>
-
           {/* Section 1: Customer Requirements & Auto-Matched Vendor Recommendations */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
