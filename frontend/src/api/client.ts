@@ -333,6 +333,23 @@ export const apiClient = {
     return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/documents/indian-excel`;
   },
 
+  getCmbBankPdfUrl: (shipmentId: number) => {
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/documents/cmb-bank-pdf`;
+  },
+
+  getIndianExportPdfUrl: (shipmentId: number) => {
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/documents/indian-export-pdf`;
+  },
+
+  getPackingListPdfUrl: (shipmentId: number) => {
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/documents/packing-list-pdf`;
+  },
+
+  getFullSummaryPdfUrl: (shipmentId: number) => {
+    return `${RAW_BASE}${API_BASE}/shipments/${shipmentId}/documents/full-summary-pdf`;
+  },
+
+
 
 
   // Soft Remove Product with Audit Trail

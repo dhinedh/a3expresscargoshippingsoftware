@@ -1164,6 +1164,16 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               <span>Full Workbook (.xlsx)</span>
             </a>
 
+            <a
+              href={apiClient.getFullSummaryPdfUrl(shipment.id)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Summary (PDF)</span>
+            </a>
+
             {onOpenTraceability && (
               <button
                 onClick={() => onOpenTraceability('SHIPMENT', shipment.id)}
@@ -2339,38 +2349,49 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               </div>
               <p className="text-xs text-slate-500">Generate commercial export/import entry invoices and duty reports.</p>
 
-              {/* Featured Excel Document Downloads */}
+              {/* Featured Document Downloads */}
               <div className="space-y-3">
                 {/* Colombo Bank Document */}
-                <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 space-y-2">
+                <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                      <span>Official AEC-10 Colombo Bank Excel Format</span>
+                      <span>Official AEC-10 Colombo Bank Document</span>
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
                         Margin: {shipment.colombo_invoice_margin_pct ?? 15}%
                       </span>
-                      <span className="bg-emerald-200 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Bank Ready (.xlsx)</span>
+                      <span className="bg-emerald-200 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Bank Ready</span>
                     </div>
                   </div>
                   <p className="text-[11px] text-emerald-800">
                     Exact format matching <b>AEC-10 CMB BANK DOCUMENT</b> with C&F USD Commercial Invoice.
                   </p>
-                  <a
-                    href={apiClient.getCmbBankExcelUrl(shipment.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-2 w-full bg-emerald-700 hover:bg-emerald-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Download Colombo Bank Invoice (.xlsx)</span>
-                  </a>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <a
+                      href={apiClient.getCmbBankExcelUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download Excel (.xlsx)</span>
+                    </a>
+                    <a
+                      href={apiClient.getCmbBankPdfUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-2 bg-emerald-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <FileText className="w-4 h-4 text-emerald-300" />
+                      <span>Download Bank PDF</span>
+                    </a>
+                  </div>
                 </div>
 
                 {/* Indian Export Invoice */}
-                <div className="bg-blue-50/80 border border-blue-300 rounded-xl p-3.5 space-y-2">
+                <div className="bg-blue-50/80 border border-blue-300 rounded-xl p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-blue-950 flex items-center gap-1.5">
                       <FileSpreadsheet className="w-4 h-4 text-blue-700" />
@@ -2380,21 +2401,32 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
                         Margin: {shipment.indian_invoice_margin_pct ?? 15}%
                       </span>
-                      <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Invoice Only (.xlsx)</span>
+                      <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Commercial Invoice</span>
                     </div>
                   </div>
                   <p className="text-[11px] text-blue-800">
                     Exact format matching <b>AEC-10 CMB.xls</b> with FOB USD Invoice.
                   </p>
-                  <a
-                    href={apiClient.getIndianExcelUrl(shipment.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-2 w-full bg-blue-700 hover:bg-blue-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Download Indian Export Invoice (.xlsx)</span>
-                  </a>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <a
+                      href={apiClient.getIndianExcelUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download Excel (.xlsx)</span>
+                    </a>
+                    <a
+                      href={apiClient.getIndianExportPdfUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-2 bg-blue-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <FileText className="w-4 h-4 text-blue-300" />
+                      <span>Download Export PDF</span>
+                    </a>
+                  </div>
                 </div>
               </div>
 
@@ -2406,7 +2438,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
                 >
                   <span>Indian Invoice (INR)</span>
-                  <Download className="w-4 h-4" />
+                  <FileText className="w-4 h-4 text-blue-600" />
                 </a>
 
                 <a
@@ -2416,7 +2448,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   className="flex items-center justify-between p-2.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-800"
                 >
                   <span>Colombo Invoice (LKR)</span>
-                  <Download className="w-4 h-4" />
+                  <FileText className="w-4 h-4 text-indigo-600" />
+                </a>
+
+                <a
+                  href={apiClient.getPackingListPdfUrl(shipment.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
+                >
+                  <span>Packing List PDF</span>
+                  <FileText className="w-4 h-4 text-emerald-600" />
                 </a>
 
                 <a
@@ -2425,8 +2467,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   rel="noreferrer"
                   className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
                 >
-                  <span>Packing List PDF</span>
-                  <Download className="w-4 h-4" />
+                  <span>Packing List (.xlsx)</span>
+                  <Download className="w-4 h-4 text-slate-600" />
                 </a>
 
                 <a
@@ -2436,7 +2478,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   className="flex items-center justify-between p-2.5 bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200 text-xs font-semibold text-purple-800"
                 >
                   <span>Duty Report PDF</span>
-                  <Download className="w-4 h-4" />
+                  <FileText className="w-4 h-4 text-purple-600" />
+                </a>
+
+                <a
+                  href={apiClient.getFullSummaryPdfUrl(shipment.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between p-2.5 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 text-xs font-semibold text-amber-800"
+                >
+                  <span>Master Dossier (PDF)</span>
+                  <FileText className="w-4 h-4 text-amber-600" />
                 </a>
               </div>
             </div>

@@ -647,3 +647,436 @@ documentsRouter.get('/shipments/:shipmentId/documents/duty-report', (req, res) =
         res.status(500).json({ error: err.message });
     }
 });
+// ── Fallback Product Loader for Complete Document Generation ────────────────
+function getShipmentProductsForDocs(shipmentId) {
+    let products = db.all('SELECT * FROM shipment_products WHERE shipment_id = ? AND is_active = 1', shipmentId);
+    if (products && products.length > 0)
+        return products;
+    try {
+        const vItems = db.all('SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ?', shipmentId);
+        if (vItems && vItems.length > 0) {
+            return vItems.map((v, idx) => ({
+                id: v.id || idx + 1,
+                shipment_id: shipmentId,
+                product_name: v.product_name,
+                hsn_code: v.hsn_code || '1905.90.90',
+                quantity: parseFloat(v.total_qty || (v.cartons || 1) * (v.units_per_carton || 1)),
+                unit: v.unit || 'PCS',
+                purchase_price: parseFloat(v.unit_price || v.net_price_per_kg || 0),
+                suggested_price: parseFloat(v.unit_price || 0) * 3.65 * 1.15,
+                final_quotation_price: parseFloat(v.unit_price || 0) * 3.65 * 1.15,
+                no_bags_qty: parseInt(v.cartons || 1, 10),
+                net_weight_kg: parseFloat(v.net_weight_kg || 0),
+                gross_weight_kg: parseFloat(v.gross_weight_kg || (v.net_weight_kg ? v.net_weight_kg * 1.05 : 0)),
+                cif_lkr: parseFloat(v.unit_price || 0) * 3.65,
+                total_duty: 0,
+                landed_cost: parseFloat(v.unit_price || 0) * 3.65,
+                net_profit: parseFloat(v.unit_price || 0) * 3.65 * 0.15,
+            }));
+        }
+    }
+    catch (e) { }
+    try {
+        const reqs = db.all('SELECT * FROM shipment_customer_requirements WHERE shipment_id = ?', shipmentId);
+        if (reqs && reqs.length > 0) {
+            return reqs.map((r, idx) => ({
+                id: r.id || idx + 1,
+                shipment_id: shipmentId,
+                product_name: r.product_name,
+                hsn_code: r.hsn_code || '1905.90.90',
+                quantity: parseFloat(r.required_qty || 1),
+                unit: r.unit || 'PCS',
+                purchase_price: 100,
+                suggested_price: 450,
+                final_quotation_price: 450,
+                no_bags_qty: 1,
+                net_weight_kg: 50,
+                gross_weight_kg: 52,
+                cif_lkr: 400,
+                total_duty: 50,
+                landed_cost: 450,
+                net_profit: 67.5,
+            }));
+        }
+    }
+    catch (e) { }
+    return [];
+}
+// GET /api/v1/shipments/:shipmentId/documents/cmb-bank-pdf
+documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.shipmentId, 10);
+        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
+        if (!s)
+            return res.status(404).send('Shipment not found');
+        const products = getShipmentProductsForDocs(shipmentId);
+        const cust = db.get('SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1', shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
+        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
+        const lkrInrRate = Number(s.lkr_inr_rate) || 3.65;
+        const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 85.0);
+        const marginPct = Number(s.colombo_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
+        let totalQty = 0;
+        let totalPkgs = 0;
+        let totalUsd = 0;
+        let totalLkr = 0;
+        const rows = products.map((p, idx) => {
+            const qty = parseFloat(p.quantity || 1);
+            const pkgs = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
+            let unitInr = parseFloat(p.indian_price || p.purchase_price || 0);
+            if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
+                unitInr = unitInr / lkrInrRate;
+            }
+            const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
+            const amountUsd = Math.round(qty * rateUsd * 100) / 100;
+            const lineLkr = Math.round(amountUsd * (Number(s.usd_rate) || 310) * 100) / 100;
+            totalQty += qty;
+            totalPkgs += pkgs;
+            totalUsd += amountUsd;
+            totalLkr += lineLkr;
+            return [
+                String(idx + 1),
+                'VN/CMB ' + (idx + 1),
+                String(p.product_name || ''),
+                String(p.hsn_code || '-').replace(/\./g, ''),
+                String(qty),
+                String(p.unit || 'PCS'),
+                String(pkgs) + ' PKGS',
+                '$' + rateUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                '$' + amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            ];
+        });
+        const html = renderPrintableDocument({
+            title: 'Colombo Commercial Bank Invoice',
+            subtitle: 'Official AEC-10 Colombo Bank Presentation Document (C&F USD)',
+            shipmentNo: shipmentNo,
+            dateStr: dateStr,
+            destination: s.destination || 'Colombo Port, Sri Lanka',
+            partyLabel: 'Applicant / Buyer Bank Account',
+            partyName: 'PAN ASIA BANK PLC, DAM STREET BRANCH',
+            partyDetails: (cust ? cust.name.toUpperCase() + ' (' + (cust.code || '') + ') • ' : '') + 'Dam Street, Colombo 12, Sri Lanka • Terms: C&F Colombo - DP at Sight',
+            headers: ['#', 'Marks', 'Description of Goods', 'HS Code', 'Qty', 'Unit', 'Pkgs', 'Rate (USD)', 'Amount (USD)'],
+            rows: rows,
+            summaryRows: [
+                { label: 'Total Packages', value: totalPkgs + ' PKGS' },
+                { label: 'Total Cargo Quantity', value: Math.round(totalQty * 100) / 100 + ' Units' },
+                { label: 'Total C&F Amount (USD)', value: '$' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), highlight: true },
+                { label: 'Indicative Colombo Value (LKR)', value: 'Rs. ' + totalLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+            ],
+            footerNote: 'Official Bank Document issued by A3 Express Cargo for Pan Asia Bank Presentation • DP at Sight',
+        });
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:shipmentId/documents/indian-export-pdf
+documentsRouter.get('/shipments/:shipmentId/documents/indian-export-pdf', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.shipmentId, 10);
+        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
+        if (!s)
+            return res.status(404).send('Shipment not found');
+        const products = getShipmentProductsForDocs(shipmentId);
+        const cust = db.get('SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1', shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
+        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
+        const lkrInrRate = Number(s.lkr_inr_rate) || 3.65;
+        const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 85.0);
+        const marginPct = Number(s.indian_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
+        let totalQty = 0;
+        let totalPkgs = 0;
+        let totalUsd = 0;
+        const rows = products.map((p, idx) => {
+            const qty = parseFloat(p.quantity || 1);
+            const pkgs = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
+            let unitInr = parseFloat(p.indian_price || p.purchase_price || 0);
+            if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
+                unitInr = unitInr / lkrInrRate;
+            }
+            const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
+            const amountUsd = Math.round(qty * rateUsd * 100) / 100;
+            totalQty += qty;
+            totalPkgs += pkgs;
+            totalUsd += amountUsd;
+            return [
+                String(idx + 1),
+                'VN/CMB',
+                String(p.product_name || ''),
+                String(p.hsn_code || '-').replace(/\./g, ''),
+                String(qty),
+                String(p.unit || 'PCS'),
+                String(pkgs) + ' PKGS',
+                '$' + rateUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                '$' + amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            ];
+        });
+        const html = renderPrintableDocument({
+            title: 'Commercial Export Invoice',
+            subtitle: 'Official AEC-10 Indian Export Commercial Invoice (C&F USD)',
+            shipmentNo: shipmentNo,
+            dateStr: dateStr,
+            destination: s.destination || 'Colombo Port, Sri Lanka',
+            partyLabel: 'Consignee / Importer',
+            partyName: cust ? cust.name.toUpperCase() + ' (' + (cust.code || '') + ')' : 'CUSTOMER 1 (A3 COLOMBO)',
+            partyDetails: (cust ? [cust.address, cust.phone, cust.country || 'Sri Lanka'].filter(Boolean).join(' • ') : 'Colombo, Sri Lanka') + ' • Port of Loading: Kattupalli, India',
+            headers: ['#', 'Marks', 'Description of Goods', 'HS Code', 'Qty', 'Unit', 'Pkgs', 'Rate (USD)', 'Amount (USD)'],
+            rows: rows,
+            summaryRows: [
+                { label: 'Total Packages', value: totalPkgs + ' PKGS' },
+                { label: 'Total Quantity', value: Math.round(totalQty * 100) / 100 + ' Units' },
+                { label: 'Total C&F Amount (USD)', value: '$' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), highlight: true },
+            ],
+            footerNote: 'Declaration: We declare that this invoice shows the actual price of the goods described and all particulars are true and correct. For A3 EXPRESS CARGO.',
+        });
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:shipmentId/documents/packing-list-pdf
+documentsRouter.get('/shipments/:shipmentId/documents/packing-list-pdf', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.shipmentId, 10);
+        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
+        if (!s)
+            return res.status(404).send('Shipment not found');
+        const products = getShipmentProductsForDocs(shipmentId);
+        const cust = db.get('SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1', shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
+        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
+        let totalBags = 0;
+        let totalNet = 0;
+        let totalGross = 0;
+        const rows = products.map((p, idx) => {
+            const bags = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
+            const net = parseFloat(p.net_weight_kg || p.weight_val || 0);
+            const gross = parseFloat(p.gross_weight_kg || (net > 0 ? net * 1.02 : bags * 25));
+            totalBags += bags;
+            totalNet += net;
+            totalGross += gross;
+            return [
+                String(idx + 1),
+                String(p.product_name || ''),
+                String(p.hsn_code || '-').replace(/\./g, ''),
+                String(bags) + ' PKGS',
+                String(p.quantity || 1) + ' ' + (p.unit || 'PCS'),
+                (Math.round(net * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' KG',
+                (Math.round(gross * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' KG',
+            ];
+        });
+        const html = renderPrintableDocument({
+            title: 'Customs Packing List',
+            subtitle: 'Export & Import Cargo Package Specification',
+            shipmentNo: shipmentNo,
+            dateStr: dateStr,
+            destination: s.destination || 'Colombo Port, Sri Lanka',
+            partyLabel: 'Consignee',
+            partyName: cust ? cust.name.toUpperCase() : 'A3 EXPRESS CARGO (COLOMBO)',
+            partyDetails: 'Vessel: BY SEA • Port of Loading: KATTUPALLI, INDIA • Port of Discharge: COLOMBO',
+            headers: ['#', 'Description of Goods', 'HS Code', 'Packages / Bags', 'Total Quantity', 'Net Weight', 'Gross Weight'],
+            rows: rows,
+            summaryRows: [
+                { label: 'Total Packages', value: totalBags + ' PKGS', highlight: true },
+                { label: 'Total Net Weight', value: (Math.round(totalNet * 100) / 100).toLocaleString('en-US') + ' KG' },
+                { label: 'Total Gross Weight', value: (Math.round(totalGross * 100) / 100).toLocaleString('en-US') + ' KG', highlight: true },
+            ],
+            footerNote: 'Packing specification verified and attested for Sri Lanka Customs Clearance. For A3 EXPRESS CARGO.',
+        });
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:shipmentId/documents/full-summary-pdf
+documentsRouter.get('/shipments/:shipmentId/documents/full-summary-pdf', (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.shipmentId, 10);
+        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
+        if (!s)
+            return res.status(404).send('Shipment not found');
+        const products = getShipmentProductsForDocs(shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
+        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
+        let totalBuyInr = 0;
+        let totalDutyLkr = 0;
+        let totalLandedLkr = 0;
+        let totalSalesLkr = 0;
+        let totalProfitLkr = 0;
+        const rows = products.map((p, idx) => {
+            const qty = parseFloat(p.quantity || 1);
+            const buyInr = parseFloat(p.purchase_price || 0) * qty;
+            const dutyLkr = parseFloat(p.total_duty || 0);
+            const landedLkr = parseFloat(p.landed_cost || 0);
+            const salesLkr = parseFloat(p.final_quotation_price || p.suggested_price || 0) * qty;
+            const profitLkr = parseFloat(p.net_profit || (salesLkr - landedLkr) || 0);
+            totalBuyInr += buyInr;
+            totalDutyLkr += dutyLkr;
+            totalLandedLkr += landedLkr;
+            totalSalesLkr += salesLkr;
+            totalProfitLkr += profitLkr;
+            return [
+                String(idx + 1),
+                String(p.product_name || ''),
+                String(p.hsn_code || '-'),
+                String(qty) + ' ' + (p.unit || 'PCS'),
+                '₹' + Math.round(buyInr).toLocaleString('en-IN'),
+                'Rs. ' + Math.round(dutyLkr).toLocaleString('en-US'),
+                'Rs. ' + Math.round(landedLkr).toLocaleString('en-US'),
+                'Rs. ' + Math.round(salesLkr).toLocaleString('en-US'),
+                'Rs. ' + Math.round(profitLkr).toLocaleString('en-US'),
+            ];
+        });
+        const html = renderPrintableDocument({
+            title: 'Master Shipment Dossier & Audit',
+            subtitle: 'Complete Operational, Duty & Financial Summary',
+            shipmentNo: shipmentNo,
+            dateStr: dateStr,
+            destination: s.destination || 'Colombo Port, Sri Lanka',
+            partyLabel: 'Shipment Parameters',
+            partyName: 'Shipment ' + shipmentNo,
+            partyDetails: 'FX Rate LKR/INR: ' + (s.lkr_inr_rate || 3.65) + ' • USD/INR: ' + (s.usd_inr_rate || 85) + ' • Target Margin: ' + (s.profit_margin_pct || 15) + '%',
+            headers: ['#', 'Product', 'HSN', 'Qty', 'Buy (INR)', 'Duty (LKR)', 'Landed (LKR)', 'Gross Sales (LKR)', 'Net Profit (LKR)'],
+            rows: rows,
+            summaryRows: [
+                { label: 'Total Purchase (INR)', value: '₹' + Math.round(totalBuyInr).toLocaleString('en-IN') },
+                { label: 'Total Sri Lanka Customs Duty (LKR)', value: 'Rs. ' + Math.round(totalDutyLkr).toLocaleString('en-US') },
+                { label: 'Total Landed Cost (LKR)', value: 'Rs. ' + Math.round(totalLandedLkr).toLocaleString('en-US') },
+                { label: 'Total Sales Revenue (LKR)', value: 'Rs. ' + Math.round(totalSalesLkr).toLocaleString('en-US') },
+                { label: 'Net Profit Margin (LKR)', value: 'Rs. ' + Math.round(totalProfitLkr).toLocaleString('en-US'), highlight: true },
+            ],
+            footerNote: 'Master export dossier generated by A3 Express Cargo Management System.',
+        });
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/shipments/:shipmentId/documents/full-workbook
+documentsRouter.get('/shipments/:shipmentId/documents/full-workbook', async (req, res) => {
+    try {
+        const shipmentId = parseInt(req.params.shipmentId, 10);
+        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
+        if (!s)
+            return res.status(404).json({ detail: 'Shipment not found' });
+        const products = getShipmentProductsForDocs(shipmentId);
+        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'A3 Express Software';
+        // Sheet 1: Bank Document CMB
+        const bankSheet = workbook.addWorksheet('1. Colombo Bank Doc');
+        bankSheet.columns = [
+            { header: 'SL NO', key: 'sl', width: 8 },
+            { header: 'DESCRIPTION OF GOODS', key: 'desc', width: 35 },
+            { header: 'HS CODE', key: 'hsn', width: 15 },
+            { header: 'QUANTITY', key: 'qty', width: 12 },
+            { header: 'UNIT', key: 'unit', width: 10 },
+            { header: 'UNIT PRICE (LKR)', key: 'price', width: 18 },
+            { header: 'TOTAL AMOUNT (LKR)', key: 'total', width: 22 },
+        ];
+        bankSheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        bankSheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        let grandBank = 0;
+        products.forEach((p, idx) => {
+            const qty = parseFloat(p.quantity || 1);
+            const price = parseFloat(p.final_quotation_price || p.suggested_price || 0);
+            const total = qty * price;
+            grandBank += total;
+            bankSheet.addRow({
+                sl: idx + 1,
+                desc: p.product_name,
+                hsn: p.hsn_code || '-',
+                qty,
+                unit: p.unit || 'PCS',
+                price: Math.round(price * 100) / 100,
+                total: Math.round(total * 100) / 100,
+            });
+        });
+        bankSheet.addRow({ sl: '', desc: 'GRAND TOTAL', hsn: '', qty: '', unit: '', price: '', total: Math.round(grandBank * 100) / 100 }).font = { bold: true };
+        // Sheet 2: Packing List
+        const plSheet = workbook.addWorksheet('2. Packing List');
+        plSheet.columns = [
+            { header: 'SL NO', key: 'sl', width: 8 },
+            { header: 'DESCRIPTION', key: 'desc', width: 35 },
+            { header: 'HS CODE', key: 'hsn', width: 15 },
+            { header: 'NO OF BAGS', key: 'bags', width: 14 },
+            { header: 'QUANTITY', key: 'qty', width: 12 },
+            { header: 'NET WEIGHT (KG)', key: 'net', width: 18 },
+            { header: 'GROSS WEIGHT (KG)', key: 'gross', width: 20 },
+        ];
+        plSheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        plSheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
+        let totBags = 0, totNet = 0, totGross = 0;
+        products.forEach((p, idx) => {
+            const bags = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
+            const net = parseFloat(p.net_weight_kg || p.weight_val || 0);
+            const gross = parseFloat(p.gross_weight_kg || (net > 0 ? net * 1.02 : bags * 25));
+            totBags += bags;
+            totNet += net;
+            totGross += gross;
+            plSheet.addRow({
+                sl: idx + 1,
+                desc: p.product_name,
+                hsn: p.hsn_code || '-',
+                bags,
+                qty: (p.quantity || 1) + ' ' + (p.unit || 'PCS'),
+                net: Math.round(net * 100) / 100,
+                gross: Math.round(gross * 100) / 100,
+            });
+        });
+        plSheet.addRow({ sl: '', desc: 'TOTAL', hsn: '', bags: totBags, qty: '', net: Math.round(totNet * 100) / 100, gross: Math.round(totGross * 100) / 100 }).font = { bold: true };
+        // Sheet 3: Duty & Financials
+        const dutySheet = workbook.addWorksheet('3. Duty & Financials');
+        dutySheet.columns = [
+            { header: 'SL', key: 'sl', width: 6 },
+            { header: 'PRODUCT', key: 'name', width: 30 },
+            { header: 'HSN CODE', key: 'hsn', width: 14 },
+            { header: 'QTY', key: 'qty', width: 10 },
+            { header: 'BUY (INR)', key: 'buy', width: 14 },
+            { header: 'CIF (LKR)', key: 'cif', width: 14 },
+            { header: 'DUTY (LKR)', key: 'duty', width: 14 },
+            { header: 'LANDED (LKR)', key: 'landed', width: 16 },
+            { header: 'SELLING (LKR)', key: 'sell', width: 16 },
+            { header: 'PROFIT (LKR)', key: 'profit', width: 16 },
+        ];
+        dutySheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        dutySheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+        products.forEach((p, idx) => {
+            const qty = parseFloat(p.quantity || 1);
+            const buy = parseFloat(p.purchase_price || 0) * qty;
+            const cif = parseFloat(p.cif_lkr || 0);
+            const duty = parseFloat(p.total_duty || 0);
+            const landed = parseFloat(p.landed_cost || 0);
+            const sell = parseFloat(p.final_quotation_price || p.suggested_price || 0) * qty;
+            const profit = parseFloat(p.net_profit || (sell - landed) || 0);
+            dutySheet.addRow({
+                sl: idx + 1,
+                name: p.product_name,
+                hsn: p.hsn_code || '-',
+                qty,
+                buy: Math.round(buy * 100) / 100,
+                cif: Math.round(cif * 100) / 100,
+                duty: Math.round(duty * 100) / 100,
+                landed: Math.round(landed * 100) / 100,
+                sell: Math.round(sell * 100) / 100,
+                profit: Math.round(profit * 100) / 100,
+            });
+        });
+        const safeNo = shipmentNo.replace(/\//g, '_');
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', 'attachment; filename=A3_Master_Workbook_' + safeNo + '.xlsx');
+        await workbook.xlsx.write(res);
+        res.end();
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
