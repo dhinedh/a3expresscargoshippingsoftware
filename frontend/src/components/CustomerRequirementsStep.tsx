@@ -516,33 +516,28 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
   return (
     <div className="space-y-6">
       {/* Header & Primary Actions */}
-      <div className="bg-white p-4 px-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 shrink-0">
-            <Package className="w-5 h-5" />
+      <div className="bg-white py-3 px-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="p-2 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 shrink-0">
+            <Package className="w-4 h-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900">Customer Requirements</h2>
-              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-200">
-                {requirements.length} {requirements.length === 1 ? 'Item' : 'Items'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Target SKU demands, units, and pack sizes before vendor allocation.
-            </p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900">Customer Requirements</h2>
+            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-full border border-blue-200">
+              {requirements.length} {requirements.length === 1 ? 'Item' : 'Items'}
+            </span>
           </div>
         </div>
 
-        {/* Unified Action Controls */}
-        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+        {/* Unified Action Controls - Single Horizontal Row */}
+        <div className="flex items-center gap-2 shrink-0">
           {/* Template & Upload Segmented Pill */}
           <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-0.5 shadow-2xs">
             <button
               type="button"
               onClick={handleDownloadTemplate}
               disabled={downloadingTemplate}
-              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-blue-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:text-blue-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="Download pre-filled Excel template"
             >
               {downloadingTemplate ? (
@@ -552,8 +547,8 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
               )}
               <span>Template</span>
             </button>
-            <span className="w-px h-4 bg-slate-200"></span>
-            <label className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+            <span className="w-px h-3.5 bg-slate-200"></span>
+            <label className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
               <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
               <span>{uploading ? 'Importing...' : 'Upload Excel'}</span>
               <input
@@ -572,18 +567,18 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
               href={apiClient.getRequirementsExportExcelUrl(shipmentId)}
               target="_blank"
               rel="noreferrer"
-              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
               title="Export as Excel file"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
               <span>Excel</span>
             </a>
-            <span className="w-px h-4 bg-slate-200"></span>
+            <span className="w-px h-3.5 bg-slate-200"></span>
             <a
               href={apiClient.getRequirementsExportPdfUrl(shipmentId)}
               target="_blank"
               rel="noreferrer"
-              className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-rose-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:text-rose-700 hover:bg-white rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
               title="Export as PDF document"
             >
               <FileText className="w-3.5 h-3.5 text-rose-600" />
@@ -595,7 +590,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
           <button
             type="button"
             onClick={() => setShowHistoryModal(true)}
-            className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
             title="View requirement change audit trail"
           >
             <History className="w-3.5 h-3.5 text-slate-500" />
@@ -610,7 +605,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-xl transition-all cursor-pointer"
               title="Clear all requirements"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
 
@@ -618,9 +613,9 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
           <button
             type="button"
             onClick={handleOpenAddModal}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ml-1"
+            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Add Requirement</span>
           </button>
         </div>
