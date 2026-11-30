@@ -147,6 +147,71 @@ try {
     db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`);
 }
 catch { /* already exists */ }
+// In-memory cache for live FX rates (10 minutes)
+let liveFxCache = null;
+// GET /api/v1/shipments/live-fx-rates
+shipmentsRouter.get('/live-fx-rates', async (req, res) => {
+    try {
+        const now = Date.now();
+        const forceRefresh = req.query.refresh === 'true';
+        if (!forceRefresh && liveFxCache && (now - liveFxCache.timestamp < 10 * 60 * 1000)) {
+            return res.json(liveFxCache.data);
+        }
+        const sources = [
+            'https://open.er-api.com/v6/latest/USD',
+            'https://api.exchangerate-api.com/v4/latest/USD',
+        ];
+        let result = null;
+        for (const url of sources) {
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 6000);
+                const response = await fetch(url, { signal: controller.signal });
+                clearTimeout(timeout);
+                if (response.ok) {
+                    const data = await response.json();
+                    const inr = Number(data.rates?.INR);
+                    const lkr = Number(data.rates?.LKR);
+                    if (inr > 0 && lkr > 0) {
+                        result = {
+                            success: true,
+                            provider: url.includes('er-api') ? 'Open Exchange Rates (Real-Time)' : 'ExchangeRate-API (Real-Time)',
+                            timestamp: new Date().toISOString(),
+                            rates: {
+                                usd_rate: Math.round(lkr * 100) / 100, // LKR per USD
+                                usd_inr_rate: Math.round(inr * 100) / 100, // INR per USD
+                                lkr_inr_rate: Math.round((lkr / inr) * 100) / 100, // LKR per INR
+                                inr_lkr_rate: Math.round((inr / lkr) * 10000) / 10000, // INR per LKR
+                            }
+                        };
+                        break;
+                    }
+                }
+            }
+            catch (e) {
+                // try next fallback source
+            }
+        }
+        if (!result) {
+            result = {
+                success: false,
+                provider: 'Fallback Market Cache',
+                timestamp: new Date().toISOString(),
+                rates: {
+                    usd_rate: 308.50,
+                    usd_inr_rate: 86.80,
+                    lkr_inr_rate: 3.55,
+                    inr_lkr_rate: 0.2817,
+                }
+            };
+        }
+        liveFxCache = { timestamp: now, data: result };
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // GET /api/v1/shipments
 shipmentsRouter.get('', (req, res) => {
     try {

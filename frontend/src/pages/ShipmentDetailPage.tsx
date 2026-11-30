@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronLeft, ChevronRight, PanelLeftClose, PanelLeft, Settings, Package, UploadCloud, Users, FileText, Download,
   TrendingUp, Plus, Trash2, FileSpreadsheet, FileSearch, Sparkles,
-  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save
+  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save, Zap, RefreshCw, ArrowRightLeft
 } from 'lucide-react';
 import type { Shipment, Customer, ShipmentProduct, TariffSearchResult, ItemEntry, UnifiedProductSearchResult } from '../types';
 import { apiClient } from '../api/client';
@@ -139,6 +139,48 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     notes: ''
   });
   const [ocrUploading, setOcrUploading] = useState(false);
+
+  // Live FX Real-Time Rates State
+  const [liveFxData, setLiveFxData] = useState<{
+    provider: string;
+    timestamp: string;
+    rates: {
+      usd_rate: number;
+      usd_inr_rate: number;
+      lkr_inr_rate: number;
+      inr_lkr_rate: number;
+    };
+  } | null>(null);
+  const [fetchingFx, setFetchingFx] = useState<boolean>(false);
+  const [fxMessage, setFxMessage] = useState<string | null>(null);
+
+  const handleFetchLiveFxRates = async (forceRefresh: boolean = false, applyToInputs: boolean = false) => {
+    try {
+      setFetchingFx(true);
+      const res = await apiClient.getLiveFxRates(forceRefresh);
+      if (res && res.rates) {
+        setLiveFxData(res);
+        if (applyToInputs) {
+          setConfigData(prev => ({
+            ...prev,
+            usd_rate: res.rates.usd_rate,
+            usd_inr_rate: res.rates.usd_inr_rate,
+            lkr_inr_rate: res.rates.lkr_inr_rate,
+          }));
+          setFxMessage(`Live FX rates updated: USD/LKR ${res.rates.usd_rate} | LKR/INR ${res.rates.lkr_inr_rate} | USD/INR ${res.rates.usd_inr_rate}`);
+          setTimeout(() => setFxMessage(null), 7000);
+        }
+      }
+    } catch (err: any) {
+      console.error('Failed to fetch real-time FX rates:', err);
+    } finally {
+      setFetchingFx(false);
+    }
+  };
+
+  useEffect(() => {
+    handleFetchLiveFxRates(false, false);
+  }, []);
 
   // Requirement 14: Dynamic Selection & In-Line Edit States
   const [selectedProdIds, setSelectedProdIds] = useState<number[]>([]);
@@ -1311,62 +1353,166 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
                   </div>
 
-                  {/* FX & Conversion Rates */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
-                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                        USD / LKR Rate
-                      </label>
-                      <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={configData.usd_rate}
-                        onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
-                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
-                      />
+                  {/* FX & Real-Time Conversion Rates */}
+                  <div className="space-y-3">
+                    {/* Real-Time Live FX Rates Banner */}
+                    <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-4 rounded-2xl border border-blue-800/40 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 text-white">
+                      <div className="flex items-start sm:items-center gap-3">
+                        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
+                          <TrendingUp className="w-5 h-5" />
+                          <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                          </span>
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Live Currency Exchange Rates</h4>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                              Real-Time Feed
+                            </span>
+                            {liveFxData && (
+                              <span className="text-[10px] text-slate-400">
+                                Last updated: {new Date(liveFxData.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-300 mt-1 font-mono">
+                            {liveFxData ? (
+                              <span>
+                                1 USD = <strong className="text-emerald-300">Rs. {liveFxData.rates.usd_rate}</strong> LKR &nbsp;|&nbsp; 
+                                1 USD = <strong className="text-emerald-300">₹{liveFxData.rates.usd_inr_rate}</strong> INR &nbsp;|&nbsp; 
+                                1 INR = <strong className="text-emerald-300">Rs. {liveFxData.rates.lkr_inr_rate}</strong> LKR
+                              </span>
+                            ) : (
+                              'Fetching live market rates for USD, LKR, and INR...'
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleFetchLiveFxRates(true, true)}
+                          disabled={fetchingFx}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
+                          title="Fetch fresh real-time rates from market and update inputs"
+                        >
+                          {fetchingFx ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Zap className="w-3.5 h-3.5 text-amber-200 fill-amber-300" />
+                          )}
+                          <span>{fetchingFx ? 'Syncing...' : 'Sync Real-Time Rates'}</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
-                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                        LKR → INR Rate
-                      </label>
-                      <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={configData.lkr_inr_rate}
-                        onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
-                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
-                      />
-                    </div>
+                    {/* Feedback message when rates applied */}
+                    {fxMessage && (
+                      <div className="flex items-center gap-2 px-3.5 py-2 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-800 font-medium animate-fadeIn">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{fxMessage}</span>
+                      </div>
+                    )}
 
-                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
-                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                        USD → INR Rate
-                      </label>
-                      <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={configData.usd_inr_rate}
-                        onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
-                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
-                      />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {/* USD / LKR */}
+                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
+                            USD / LKR Rate
+                          </label>
+                          {liveFxData && (
+                            <button
+                              type="button"
+                              onClick={() => setConfigData({ ...configData, usd_rate: liveFxData.rates.usd_rate })}
+                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
+                              title="Click to apply live market rate"
+                            >
+                              Live: {liveFxData.rates.usd_rate}
+                            </button>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={configData.usd_rate}
+                          onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
 
-                    <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
-                      <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                        Freight / Expenses
-                      </label>
-                      <span className="text-[10px] text-blue-600 mb-1.5 block">Total in LKR</span>
-                      <input
-                        type="number"
-                        step="1"
-                        value={configData.common_expenses_lkr}
-                        onChange={e => setConfigData({ ...configData, common_expenses_lkr: parseFloat(e.target.value) || 0 })}
-                        className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
-                      />
+                      {/* LKR -> INR */}
+                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
+                            LKR → INR Rate
+                          </label>
+                          {liveFxData && (
+                            <button
+                              type="button"
+                              onClick={() => setConfigData({ ...configData, lkr_inr_rate: liveFxData.rates.lkr_inr_rate })}
+                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
+                              title="Click to apply live market rate"
+                            >
+                              Live: {liveFxData.rates.lkr_inr_rate}
+                            </button>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={configData.lkr_inr_rate}
+                          onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
+
+                      {/* USD -> INR */}
+                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
+                            USD → INR Rate
+                          </label>
+                          {liveFxData && (
+                            <button
+                              type="button"
+                              onClick={() => setConfigData({ ...configData, usd_inr_rate: liveFxData.rates.usd_inr_rate })}
+                              className="text-[10px] text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
+                              title="Click to apply live market rate"
+                            >
+                              Live: {liveFxData.rates.usd_inr_rate}
+                            </button>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={configData.usd_inr_rate}
+                          onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
+
+                      {/* Freight / Expenses */}
+                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                          Freight / Expenses
+                        </label>
+                        <span className="text-[10px] text-blue-600 mb-1.5 block">Total in LKR</span>
+                        <input
+                          type="number"
+                          step="1"
+                          value={configData.common_expenses_lkr}
+                          onChange={e => setConfigData({ ...configData, common_expenses_lkr: parseFloat(e.target.value) || 0 })}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
                     </div>
                   </div>
 

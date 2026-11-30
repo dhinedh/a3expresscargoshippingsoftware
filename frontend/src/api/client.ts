@@ -239,6 +239,21 @@ export const apiClient = {
     return res.data;
   },
 
+  getLiveFxRates: async (forceRefresh = false): Promise<{
+    success: boolean;
+    provider: string;
+    timestamp: string;
+    rates: {
+      usd_rate: number;
+      usd_inr_rate: number;
+      lkr_inr_rate: number;
+      inr_lkr_rate: number;
+    };
+  }> => {
+    const res = await axios.get(`${API_BASE}/shipments/live-fx-rates${forceRefresh ? '?refresh=true' : ''}`);
+    return res.data;
+  },
+
   getShipmentDetails: async (id: number): Promise<Shipment> => {
     const res = await axios.get(`${API_BASE}/shipments/${id}`);
     return res.data;
