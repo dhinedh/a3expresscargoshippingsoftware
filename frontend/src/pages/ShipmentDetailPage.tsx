@@ -1163,97 +1163,20 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
       {/* Right Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#F4F5F7]">
-        {/* Top Header / Breadcrumb Bar */}
-        <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between sticky top-14 z-10 shadow-2xs flex-wrap gap-3">
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            {isSidebarCollapsed && (
-              <button
-                onClick={() => toggleSidebar(false)}
-                className="p-1.5 text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer mr-1 flex items-center gap-1.5 font-bold border border-blue-200"
-                title="Expand Sidebar"
-              >
-                <PanelLeft className="w-4 h-4" />
-                <span className="text-[11px]">Sidebar</span>
-              </button>
-            )}
-            <span>Shipments</span>
-            <span>/</span>
-            <span className="font-bold text-slate-800">{shipment.shipment_no}</span>
-            <span>/</span>
-            <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-md font-bold text-xs">
-              {activeTab === 'customer_alloc'
-                ? `Step 3: ${VENDOR_SUB_STEPS.find(s => s.id === vendorSubTab)?.label || 'Vendor Process'}`
-                : PIPELINE_STEPS.find(s => s.id === activeTab)?.title || 'Step Details'
-              }
-            </span>
-          </div>
-
-          {/* Top Actions: Prev/Next & Full Workbook */}
-          <div className="flex items-center gap-2">
+        {/* Floating Expand Sidebar toggle when sidebar is collapsed */}
+        {isSidebarCollapsed && (
+          <div className="px-6 pt-3">
             <button
-              onClick={handlePrevStep}
-              disabled={currentFlatIndex <= 0}
-              className="inline-flex items-center gap-1 px-3 py-1.5 border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer disabled:cursor-not-allowed transition-colors"
+              type="button"
+              onClick={() => toggleSidebar(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-blue-700 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              title="Expand Pipeline Sidebar"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev Step</span>
-            </button>
-
-            <button
-              onClick={handleNextStep}
-              disabled={currentFlatIndex >= flatSteps.length - 1}
-              className="inline-flex items-center gap-1 px-4 py-1.5 bg-[#0C66E4] hover:bg-blue-700 disabled:opacity-40 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer disabled:cursor-not-allowed transition-colors"
-            >
-              <span>Next Step</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-
-            <a
-              href={apiClient.getFullWorkbookExcelUrl(shipment.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Full Workbook (.xlsx)</span>
-            </a>
-
-            <a
-              href={apiClient.getFullSummaryPdfUrl(shipment.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Summary (PDF)</span>
-            </a>
-
-            {onOpenTraceability && (
-              <button
-                onClick={() => onOpenTraceability('SHIPMENT', shipment.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
-                title="View Complete Dynamic Traceability Graph & Audit Trail"
-              >
-                <GitFork className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Traceability</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => toggleRightSidebar(!isRightSidebarOpen)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                isRightSidebarOpen
-                  ? 'bg-slate-900 text-indigo-300 border-slate-700 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-              }`}
-              title="Toggle Duty & Calculation Report Panel"
-            >
-              <Calculator className="w-3.5 h-3.5 text-indigo-400" />
-              <span>{isRightSidebarOpen ? 'Hide Duty Panel' : 'Duty & Profit Report'}</span>
+              <PanelLeft className="w-4 h-4 text-blue-600" />
+              <span>Show Pipeline Sidebar</span>
             </button>
           </div>
-        </header>
+        )}
 
         {/* Main Workspace Body */}
         <main className="p-6 space-y-6 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
