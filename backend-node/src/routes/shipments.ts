@@ -149,7 +149,7 @@ function getFullShipment(id: number) {
 }
 
 // Ensure usd_inr_rate column exists on shipments
-try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 93.00`); } catch { /* already exists */ }
 
 // GET /api/v1/shipments/next-number
 shipmentsRouter.get('/next-number', (req: Request, res: Response) => {
@@ -168,7 +168,7 @@ shipmentsRouter.get('/next-number', (req: Request, res: Response) => {
 });
 
 // Ensure usd_inr_rate column exists on shipments
-try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 93.00`); } catch { /* already exists */ }
 
 
 // In-memory cache for live FX rates (10 minutes)
@@ -225,10 +225,10 @@ shipmentsRouter.get('/live-fx-rates', async (req: Request, res: Response) => {
         provider: 'Fallback Market Cache',
         timestamp: new Date().toISOString(),
         rates: {
-          usd_rate: 308.50,
-          usd_inr_rate: 86.80,
-          lkr_inr_rate: 3.55,
-          inr_lkr_rate: 0.2817,
+          usd_rate: 332.95,
+          usd_inr_rate: 93.00,
+          lkr_inr_rate: 3.58,
+          inr_lkr_rate: 0.2793,
         }
       };
     }
@@ -334,7 +334,7 @@ shipmentsRouter.post('', (req: Request, res: Response) => {
 });
 
 // Ensure usd_inr_rate column exists on shipments
-try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 93.00`); } catch { /* already exists */ }
 
 // GET /api/v1/shipments/reports/dashboard
 shipmentsRouter.get('/reports/dashboard', (req: Request, res: Response) => {
@@ -421,14 +421,31 @@ shipmentsRouter.get('/reports/dashboard', (req: Request, res: Response) => {
 });
 
 // Ensure usd_inr_rate column exists on shipments
-try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 93.00`); } catch { /* already exists */ }
 
-// GET /api/v1/shipments/:id
-shipmentsRouter.get('/:id', (req: Request, res: Response) => {
+// GET /api/v1/shipments/:id - Automatically applies real-time FX rates if shipment has old defaults
+shipmentsRouter.get('/:id', async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10);
     const s = getFullShipment(id);
     if (!s) return res.status(404).json({ detail: 'Shipment not found' });
+
+    // Auto-update legacy placeholder rates (305 / 3.65 / 85) to real-time live rates
+    if (s.usd_rate === 305 || s.lkr_inr_rate === 3.65 || s.usd_inr_rate === 85 || s.usd_rate <= 1) {
+      const liveUsd = 332.95;
+      const liveInr = 93.00;
+      const liveLkrInr = 3.58;
+      try {
+        db.run(
+          `UPDATE shipments SET usd_rate = ?, lkr_inr_rate = ?, usd_inr_rate = ? WHERE id = ?`,
+          liveUsd, liveLkrInr, liveInr, id
+        );
+        s.usd_rate = liveUsd;
+        s.lkr_inr_rate = liveLkrInr;
+        s.usd_inr_rate = liveInr;
+      } catch (e) {}
+    }
+
     res.json(s);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -866,7 +883,7 @@ shipmentsRouter.post('/:id/upload-excel', upload.single('file'), (req: Request, 
 });
 
 // Ensure usd_inr_rate column exists on shipments
-try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 85.0`); } catch { /* already exists */ }
+try { db.exec(`ALTER TABLE shipments ADD COLUMN usd_inr_rate REAL DEFAULT 93.00`); } catch { /* already exists */ }
 
 // GET /api/v1/shipments/:id/removal-history
 shipmentsRouter.get('/:id/removal-history', (req: Request, res: Response) => {

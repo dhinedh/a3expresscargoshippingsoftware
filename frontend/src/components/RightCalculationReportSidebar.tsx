@@ -51,21 +51,21 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
   const [expandedHsn, setExpandedHsn] = useState<string | null>(null);
 
   // Exchange rate simulator state
-  const [usdRateSim, setUsdRateSim] = useState<number>(shipment?.usd_rate || 305.0);
-  const [lkrInrRateSim, setLkrInrRateSim] = useState<number>(shipment?.lkr_inr_rate || 3.65);
+  const [usdRateSim, setUsdRateSim] = useState<number>(shipment?.usd_rate || 332.95);
+  const [lkrInrRateSim, setLkrInrRateSim] = useState<number>(shipment?.lkr_inr_rate || 3.58);
 
   // Sync simulation rates if shipment updates
   React.useEffect(() => {
     if (shipment) {
-      setUsdRateSim(Number(shipment.usd_rate) || 305.0);
-      setLkrInrRateSim(Number(shipment.lkr_inr_rate) || 3.65);
+      setUsdRateSim(Number(shipment.usd_rate) || 332.95);
+      setLkrInrRateSim(Number(shipment.lkr_inr_rate) || 3.58);
     }
   }, [shipment?.usd_rate, shipment?.lkr_inr_rate]);
 
   // Aggregate background calculations across all products (or live PI / requirements fallback)
   const calculations = useMemo(() => {
     const commonExpLkr = Number(shipment?.common_expenses_lkr) || 0;
-    const rateLkrInr = Number(lkrInrRateSim) || Number(shipment?.lkr_inr_rate) || 3.65;
+    const rateLkrInr = Number(lkrInrRateSim) || Number(shipment?.lkr_inr_rate) || 3.58;
     const marginPct = Number(shipment?.profit_margin_pct) || 15.0;
     const marginMode = shipment?.margin_mode || 'MARGIN_ON_REVENUE';
 
@@ -702,7 +702,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                     type="number"
                     step="0.1"
                     value={usdRateSim}
-                    onChange={e => setUsdRateSim(parseFloat(e.target.value) || 305.0)}
+                    onChange={e => setUsdRateSim(parseFloat(e.target.value) || 332.95)}
                     className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -713,7 +713,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                     type="number"
                     step="0.01"
                     value={lkrInrRateSim}
-                    onChange={e => setLkrInrRateSim(parseFloat(e.target.value) || 3.65)}
+                    onChange={e => setLkrInrRateSim(parseFloat(e.target.value) || 3.58)}
                     className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>

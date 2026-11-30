@@ -43,8 +43,8 @@ export const ShipmentWizardModal: React.FC<ShipmentWizardModalProps> = ({
   ]);
   const [configForm, setConfigForm] = useState({
     shipment_date: new Date().toISOString().split('T')[0],
-    usd_rate: 305.0,
-    lkr_inr_rate: 3.65,
+    usd_rate: 332.95,
+    lkr_inr_rate: 3.58,
     profit_margin_pct: 15.0,
     indian_invoice_margin_pct: 15.0,
     colombo_invoice_margin_pct: 15.0,
