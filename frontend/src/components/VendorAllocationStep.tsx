@@ -2312,7 +2312,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <thead className="bg-slate-100 text-slate-700 font-bold">
                                 <tr>
                                   <th className="py-1.5 px-2 font-sans">Product</th>
-                                  <th className="py-1.5 px-2 text-right">Cartons</th>
                                   <th className="py-1.5 px-2 text-right">Qty</th>
                                   <th className="py-1.5 px-2 text-right">Net Wt</th>
                                   <th className="py-1.5 px-2 text-right">Gross Wt</th>
@@ -2322,7 +2321,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 {pl.items.map((it: any) => (
                                   <tr key={it.id}>
                                     <td className="py-1.5 px-2 font-sans font-semibold text-slate-900">{it.product_name}</td>
-                                    <td className="py-1.5 px-2 text-right">{it.cartons_count} CTNS</td>
                                     <td className="py-1.5 px-2 text-right font-bold text-teal-800">{Number(it.qty_units).toLocaleString()}</td>
                                     <td className="py-1.5 px-2 text-right text-slate-600">{Number(it.net_weight_kg).toFixed(2)} kg</td>
                                     <td className="py-1.5 px-2 text-right text-slate-500">{Number(it.gross_weight_kg).toFixed(2)} kg</td>
@@ -2331,7 +2329,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 {/* Footer totals row */}
                                 <tr className="bg-teal-50 font-bold border-t-2 border-teal-300">
                                   <td className="py-1.5 px-2 font-sans text-teal-900 uppercase text-[10px] tracking-wide">TOTAL</td>
-                                  <td className="py-1.5 px-2 text-right text-teal-900">{totalCartons} CTNS</td>
                                   <td className="py-1.5 px-2 text-right text-teal-900">{totalQty.toLocaleString()}</td>
                                   <td className="py-1.5 px-2 text-right text-teal-900">{totalNetWt.toFixed(2)} kg</td>
                                   <td className="py-1.5 px-2 text-right text-teal-900">{totalGrossWt.toFixed(2)} kg</td>
