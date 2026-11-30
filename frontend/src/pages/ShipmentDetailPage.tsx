@@ -1888,7 +1888,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
             <button
               type="button"
-              onClick={() => { setActiveTab('customer_alloc'); setVendorSubTab('packing_lists' as any); localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, 'packing_lists'); }}
+              onClick={() => setActiveTab('quotations')}
               className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
               <span>Proceed to Step 6: Duty & Quotations</span>
@@ -1908,12 +1908,333 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             setVendorSubTab(tab);
             localStorage.setItem(`a3_shipment_${shipment.id}_sub_tab`, tab);
           }}
-          onFinish={() => setActiveTab('documents')}
+          onFinish={() => setActiveTab('quotations')}
           onBack={() => setActiveTab('requirements')}
         />
       )}
 
-      {/* Step 5: Invoices & Export Studio */}
+      {/* Tab: Customer Quotations (P_1, P_2 Sheets Breakdown) */}
+      {activeTab === 'quotations' && (
+        <div className="space-y-6">
+          {/* Customer Sub-Tabs Header */}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Customer Quotation Sheet:</span>
+              <div className="flex items-center gap-1.5">
+                {shipment.customers.map((c, idx) => {
+                  const custId = c.id;
+                  const isSelected = (selectedQuotCustId || shipment.customers[0]?.id) === custId;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => setSelectedQuotCustId(custId)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isSelected
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        }`}
+                    >
+                      <span>Sheet P_{idx + 1} ({c.name})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <a
+                href={apiClient.getFullWorkbookExcelUrl(shipment.id)}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Full 11-Sheet Workbook (.xlsx)</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Customer Specific Financial Summary Banner */}
+          {(() => {
+            const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));
+            const currentCustId = selectedQuotCustId || shipment.customers[0]?.id;
+            const lkrInrRate = num(configData.lkr_inr_rate) || 3.65;
+
+            // Build quotation rows from customer requirements + proforma prices
+            // (falls back to shipment.products if requirements are empty for backward compat)
+            const custReqs = (shipment.requirements || []).filter((r: any) => r.customer_id === currentCustId);
+            const custProdsFromProducts = shipment.products.filter((p: any) => p.customer_id === currentCustId);
+
+            // Map requirements to quotation-compatible rows
+            const custProds: any[] = custReqs.length > 0
+              ? custReqs.map((r: any) => {
+                  const pi = proformaItems.find((piItem: any) => piItem.product_name && r.product_name && piItem.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+                  const purchasePrice = num(pi?.proforma_price) || num(pi?.price_per_kg) || 0;
+                  const existingProd = custProdsFromProducts.find((p: any) => p.product_name && r.product_name && p.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+                  if (existingProd) {
+                    return {
+                      ...existingProd,
+                      quantity: r.required_quantity ?? existingProd.quantity,
+                      unit: r.unit ?? existingProd.unit,
+                      purchase_price: existingProd.purchase_price || purchasePrice,
+                    };
+                  }
+                  return {
+                    id: `req-${r.id}`,
+                    product_name: r.product_name,
+                    hsn_code: r.hsn_code,
+                    quantity: r.required_quantity,
+                    unit: r.unit,
+                    purchase_price: purchasePrice,
+                    total_cost_lkr: 0,
+                    final_quotation_price: 0,
+                    discount_lkr: 0,
+                    set_price_lkr: 0,
+                    short_qty: 0,
+                    short_amt_lkr: 0,
+                    net_settlement_lkr: 0,
+                    customer_id: r.customer_id,
+                  };
+                })
+              : custProdsFromProducts;
+
+            // Calculate live derived values with overrides
+            const computedRows = custProds.map((p) => {
+              const prodKey = String(p.id);
+              const ov = quotOverrides[prodKey] || quotOverrides[p.product_name] || {};
+              const qty = num(p.quantity);
+              const netBuyInr = num(p.purchase_price) * qty;
+
+              // Landed Cost (LKR)
+              const unitLandedCostLkr = num(p.total_cost_lkr) > 0 
+                ? num(p.total_cost_lkr) 
+                : (num(p.purchase_price) > 0 ? (num(p.purchase_price) / lkrInrRate) : 0);
+              const totalLandedCostLkr = unitLandedCostLkr * qty;
+
+              // Default Suggested / Quoted Price
+              const defaultFinalPrice = num(p.final_quotation_price) > 0
+                ? num(p.final_quotation_price)
+                : (num(p.suggested_price) > 0
+                    ? num(p.suggested_price)
+                    : (unitLandedCostLkr > 0 ? Math.round(unitLandedCostLkr * 1.15 * 100) / 100 : 0));
+              const finalPriceLkr = ov.final_quotation_price !== undefined ? ov.final_quotation_price : defaultFinalPrice;
+
+              // Discount
+              const discountLkr = ov.discount_lkr !== undefined ? ov.discount_lkr : num(p.discount_lkr);
+
+              // Set Price = Price/Pkt - Discount
+              const setPriceLkr = Math.max(0, finalPriceLkr - discountLkr);
+
+              // Short Qty
+              const shortQty = ov.short_qty !== undefined ? ov.short_qty : num(p.short_qty);
+
+              // Net Settlement = (Qty - Short Qty) * Set Price
+              const netSettlementLkr = Math.max(0, qty - shortQty) * setPriceLkr;
+
+              // Profit %
+              const profitPct = totalLandedCostLkr > 0 ? (((netSettlementLkr - totalLandedCostLkr) / totalLandedCostLkr) * 100) : 0;
+
+              const realId = typeof p.id === 'number' ? p.id : (typeof p.id === 'string' && !p.id.startsWith('req-') ? parseInt(p.id, 10) : undefined);
+
+              return {
+                ...p,
+                qty,
+                netBuyInr,
+                unitLandedCostLkr,
+                totalLandedCostLkr,
+                finalPriceLkr,
+                discountLkr,
+                setPriceLkr,
+                shortQty,
+                netSettlementLkr,
+                profitPct,
+                realId,
+                prodKey
+              };
+            });
+
+            const totalGrossSales = computedRows.reduce((sum, r) => sum + (r.qty * r.finalPriceLkr), 0);
+            const totalDiscounts = computedRows.reduce((sum, r) => sum + (r.qty * r.discountLkr), 0);
+            const totalShortages = computedRows.reduce((sum, r) => sum + (r.shortQty * r.setPriceLkr), 0);
+            const totalNetSettlement = computedRows.reduce((sum, r) => sum + r.netSettlementLkr, 0);
+            const totalCost = computedRows.reduce((sum, r) => sum + r.totalLandedCostLkr, 0);
+            const netProfit = totalNetSettlement - totalCost;
+            const profitMarginPct = totalNetSettlement > 0 ? (netProfit / totalNetSettlement) * 100 : 0;
+
+            return (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                    <span className="text-[11px] font-semibold text-slate-400">Gross Sales</span>
+                    <div className="text-sm font-bold font-mono text-slate-800 mt-0.5">LKR {totalGrossSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+
+                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                    <span className="text-[11px] font-semibold text-slate-400">Total Discounts</span>
+                    <div className="text-sm font-bold font-mono text-amber-600 mt-0.5">LKR {totalDiscounts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+
+                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                    <span className="text-[11px] font-semibold text-slate-400">Shortage Deductions</span>
+                    <div className="text-sm font-bold font-mono text-rose-600 mt-0.5">LKR {totalShortages.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+
+                  <div className="bg-white p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 shadow-xs">
+                    <span className="text-[11px] font-semibold text-blue-700">Net Settlement</span>
+                    <div className="text-sm font-bold font-mono text-blue-900 mt-0.5">LKR {totalNetSettlement.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+
+                  <div className="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 shadow-xs">
+                    <span className="text-[11px] font-semibold text-emerald-700">Net Customer Profit</span>
+                    <div className="text-sm font-bold font-mono text-emerald-800 mt-0.5">
+                      LKR {netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({(Number(profitMarginPct) || 0).toFixed(1)}%)
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quotation Itemized Table */}
+                <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                    <div>
+                      <h3 className="font-bold text-slate-800 text-sm">Customer Item Quotation & Settlement Matrix</h3>
+                      <p className="text-xs text-slate-500">Edit price per pkt, discounts, and shortage deductions directly inline. Live calculations auto-save.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveAllQuotationRows}
+                      disabled={savingQuot}
+                      className="px-3.5 py-1.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{savingQuot ? 'Saving...' : 'Save All Changes'}</span>
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse font-mono">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                          <th className="p-3">#</th>
+                          <th className="p-3">Product Name</th>
+                          <th className="p-3">HSN Code</th>
+                          <th className="p-3 text-right">Qty</th>
+                          <th className="p-3 text-right">NetBuy (INR)</th>
+                          <th className="p-3 text-right">Landed Cost (LKR)</th>
+                          <th className="p-3 text-right">Price/Pkt (LKR)</th>
+                          <th className="p-3 text-right">Discount (LKR)</th>
+                          <th className="p-3 text-right">Set Price (LKR)</th>
+                          <th className="p-3 text-right">Short Qty</th>
+                          <th className="p-3 text-right">Net Settlement (LKR)</th>
+                          <th className="p-3 text-right">Profit %</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {computedRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={12} className="p-6 text-center text-slate-400 italic font-sans">
+                              No products assigned to this customer yet.
+                            </td>
+                          </tr>
+                        ) : (
+                          computedRows.map((r, idx) => (
+                            <tr key={r.id} className="hover:bg-slate-50">
+                              <td className="p-3 font-semibold">{idx + 1}</td>
+                              <td className="p-3 font-bold font-sans text-slate-800">
+                                <div>{r.product_name}</div>
+                                {r.unit && <div className="text-[10px] text-slate-400 font-normal">Unit: {r.unit}</div>}
+                              </td>
+                              <td className="p-3 font-mono text-slate-600">{r.hsn_code || '-'}</td>
+                              <td className="p-3 text-right font-bold">{r.qty.toLocaleString('en-US')}</td>
+                              <td className="p-3 text-right font-mono text-slate-600">Rs. {r.netBuyInr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                              <td className="p-3 text-right font-mono text-slate-700">
+                                <div className="font-bold">LKR {r.totalLandedCostLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                {r.unitLandedCostLkr > 0 && (
+                                  <div className="text-[10px] text-slate-400">Rs. {r.unitLandedCostLkr.toFixed(2)}/u</div>
+                                )}
+                              </td>
+                              <td className="p-2 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={r.finalPriceLkr === 0 ? '' : r.finalPriceLkr}
+                                    placeholder="0.00"
+                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'final_quotation_price', parseFloat(e.target.value) || 0, r.realId)}
+                                    className="w-24 text-right px-2 py-1 border border-blue-300 rounded font-bold text-blue-700 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                  />
+                                </div>
+                              </td>
+                              <td className="p-2 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={r.discountLkr === 0 ? '' : r.discountLkr}
+                                    placeholder="0.00"
+                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'discount_lkr', parseFloat(e.target.value) || 0, r.realId)}
+                                    className="w-20 text-right px-2 py-1 border border-amber-300 rounded font-semibold text-amber-700 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                  />
+                                </div>
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
+                                LKR {r.setPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-2 text-right">
+                                <input
+                                  type="number"
+                                  step="1"
+                                  min="0"
+                                  value={r.shortQty === 0 ? '' : r.shortQty}
+                                  placeholder="0"
+                                  onChange={(e) => handleQuotFieldChange(r.prodKey, 'short_qty', parseInt(e.target.value, 10) || 0, r.realId)}
+                                  className="w-16 text-right px-2 py-1 border border-rose-300 rounded font-semibold text-rose-600 bg-rose-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                                />
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
+                                LKR {r.netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold">
+                                <span className={`px-1.5 py-0.5 rounded text-[11px] ${r.profitPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                  {r.profitPct >= 0 ? `+${r.profitPct.toFixed(1)}%` : `${r.profitPct.toFixed(1)}%`}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+
+          {/* Step 5 Footer Navigation */}
+          <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <button
+              type="button"
+              onClick={() => { setActiveTab('customer_alloc'); setVendorSubTab('packing_lists' as any); localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, 'packing_lists'); }}
+              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              ← Step 4.6: Continuous Packing Lists
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('documents')}
+              className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <span>Continue to Step 6: Invoices &amp; Export Studio</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Quotation & PDF Output Studio */}
       {activeTab === 'documents' && (
         <div className="space-y-6">
           {/* Price Override Studio */}
@@ -2128,7 +2449,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('quotations')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 4.6: Continuous Packing Lists
+              ← Step 5: Duty & Quotations
             </button>
 
             <button
@@ -2136,7 +2457,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('actuals')}
               className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Continue to Step 6: Actuals & Settlement</span>
+              <span>Continue to Step 7: Actuals & Settlement</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -2388,7 +2709,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('documents')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 5: Invoices & Export Studio
+              ← Step 7: Invoices & Export Studio
             </button>
 
             <button
@@ -2396,7 +2717,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('audit')}
               className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>View Step 7: Product Removal Audit Trail</span>
+              <span>View Step 9: Product Removal Audit Trail</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -2410,7 +2731,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             <div>
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <History className="w-5 h-5 text-amber-600" />
-                <span>Step 7: Product Removal Audit Trail (Req 15)</span>
+                <span>Step 9: Product Removal Audit Trail (Req 15)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Complete historical trail of items removed from active purchase requirements for Shipment {shipment.shipment_no}.
@@ -2477,7 +2798,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('actuals')}
               className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              ← Step 6: Actuals & Settlement
+              ← Step 8: Actuals & Settlement
             </button>
 
             <button
@@ -2485,7 +2806,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               onClick={() => setActiveTab('tracking')}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>Next: Step 8 Operational Tracking</span>
+              <span>Next: Step 10 Operational Tracking</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
