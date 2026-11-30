@@ -18,6 +18,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import type { Customer } from '../types';
+import { apiClient } from '../api/client';
 import type { CustomerFormData } from './CustomerSearchInput';
 
 interface CustomerSelectionTableProps {
@@ -37,6 +38,20 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
 }) => {
   // Modal editor state
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
+
+  // Local fallback customer directory cache
+  const [localCustomers, setLocalCustomers] = useState<Customer[]>(allCustomers || []);
+  useEffect(() => {
+    if (allCustomers && allCustomers.length > 0) {
+      setLocalCustomers(allCustomers);
+    } else {
+      apiClient.getCustomers().then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setLocalCustomers(data);
+        }
+      }).catch(() => {});
+    }
+  }, [allCustomers]);
 
   // Search filter for table rows
   const [filterQuery, setFilterQuery] = useState('');
@@ -171,10 +186,11 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
   // Autocomplete filtering for active row
   const getSuggestions = (query: string) => {
     const q = (query || '').trim().toLowerCase();
+    const sourceList = (localCustomers && localCustomers.length > 0 ? localCustomers : allCustomers) || [];
     if (!q) {
-      return allCustomers.slice(0, 15);
+      return sourceList.slice(0, 15);
     }
-    const matches = allCustomers.filter(
+    const matches = sourceList.filter(
       c =>
         (c.name && c.name.toLowerCase().includes(q)) ||
         (c.code && c.code.toLowerCase().includes(q)) ||
@@ -182,8 +198,8 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
         (c.phone && c.phone.toLowerCase().includes(q))
     );
     // If exact match on currently selected customer name and only 1 match, show full master directory so user can pick another
-    if (matches.length === 1 && matches[0].name.toLowerCase() === q && allCustomers.length > 1) {
-      const others = allCustomers.filter(c => c.id !== matches[0].id);
+    if (matches.length === 1 && matches[0].name.toLowerCase() === q && sourceList.length > 1) {
+      const others = sourceList.filter(c => c.id !== matches[0].id);
       return [...matches, ...others].slice(0, 15);
     }
     return matches.slice(0, 15);
@@ -273,8 +289,8 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
       </div>
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-xs">
-        <div className={`overflow-x-auto ${customers.length <= 4 ? 'min-h-[300px]' : 'max-h-[52vh]'} overflow-y-auto`}>
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-visible">
+        <div className={`overflow-x-auto ${customers.length <= 3 ? 'min-h-[320px] pb-36' : 'max-h-[52vh]'} overflow-y-auto`}>
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
               <tr>
@@ -309,11 +325,11 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
                     </td>
 
                     {/* Customer Name with Autocomplete */}
-                    <td
-                      ref={isDropdownOpen ? activeCellRef : null}
-                      className="py-2 px-3 relative min-w-[260px]"
-                    >
-                      <div className="relative">
+                    <td className="py-2 px-3 min-w-[260px]">
+                      <div
+                        ref={isDropdownOpen ? activeCellRef : null}
+                        className="relative"
+                      >
                         <input
                           type="text"
                           required
@@ -358,64 +374,64 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
                             <Search className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </div>
 
-                      {/* Autocomplete Dropdown */}
-                      {isDropdownOpen && (
-                        <div
-                          className={`absolute left-3 min-w-[320px] w-full max-w-[400px] ${isDropUp ? 'bottom-11' : 'top-11'} bg-white rounded-xl border border-slate-300 shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs animate-in fade-in zoom-in-95 duration-100`}
-                        >
-                          <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between sticky top-0 z-10">
-                            <span>Master Directory ({allCustomers.length})</span>
-                            <span className="text-[10px] text-blue-600 font-bold">Select Consignee</span>
-                          </div>
-
-                          {getSuggestions(customer.name).length === 0 ? (
-                            <div className="p-3 text-[11px] text-slate-500 bg-slate-50/50">
-                              No directory match found. Typing "<b>{customer.name}</b>" saves as a new customer profile.
+                        {/* Autocomplete Dropdown - Anchored directly to input div */}
+                        {isDropdownOpen && (
+                          <div
+                            className={`absolute left-0 min-w-[320px] w-full max-w-[420px] top-full mt-1 bg-white rounded-xl border border-slate-300 shadow-2xl z-[999] max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs animate-in fade-in zoom-in-95 duration-100`}
+                          >
+                            <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between sticky top-0 z-10">
+                              <span>Master Directory ({(localCustomers.length || allCustomers.length)})</span>
+                              <span className="text-[10px] text-blue-600 font-bold">Select Consignee</span>
                             </div>
-                          ) : (
-                            getSuggestions(customer.name).map(c => {
-                              const isSelected = (c.code && c.code === customer.code) || c.name.toLowerCase() === (customer.name || '').toLowerCase();
-                              return (
-                                <div
-                                  key={c.id}
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    updateRow(originalIndex, {
-                                      name: c.name,
-                                      code: c.code,
-                                      phone: c.phone || '',
-                                      email: c.email || '',
-                                      address: c.address || '',
-                                      country: c.country || 'Sri Lanka',
-                                      tax_id: c.tax_id || ''
-                                    });
-                                    setActiveDropdownRow(null);
-                                  }}
-                                  className={`p-2.5 cursor-pointer transition-colors space-y-0.5 ${isSelected ? 'bg-blue-50/90 font-bold border-l-4 border-l-blue-600' : 'hover:bg-slate-50'}`}
-                                >
-                                  <div className="flex items-center justify-between font-bold text-slate-800">
-                                    <span className="flex items-center gap-1.5">
-                                      <Building2 className={`w-3.5 h-3.5 ${isSelected ? 'text-blue-600' : 'text-slate-400'} shrink-0`} />
-                                      <span>{c.name}</span>
-                                    </span>
-                                    <span className="font-mono text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
-                                      {c.code}
-                                    </span>
+
+                            {getSuggestions(customer.name).length === 0 ? (
+                              <div className="p-3 text-[11px] text-slate-500 bg-slate-50/50">
+                                No directory match found. Typing "<b>{customer.name}</b>" saves as a new customer profile.
+                              </div>
+                            ) : (
+                              getSuggestions(customer.name).map(c => {
+                                const isSelected = (c.code && c.code === customer.code) || c.name.toLowerCase() === (customer.name || '').toLowerCase();
+                                return (
+                                  <div
+                                    key={c.id}
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      updateRow(originalIndex, {
+                                        name: c.name,
+                                        code: c.code,
+                                        phone: c.phone || '',
+                                        email: c.email || '',
+                                        address: c.address || '',
+                                        country: c.country || 'Sri Lanka',
+                                        tax_id: c.tax_id || ''
+                                      });
+                                      setActiveDropdownRow(null);
+                                    }}
+                                    className={`p-2.5 cursor-pointer transition-colors space-y-0.5 ${isSelected ? 'bg-blue-50/90 font-bold border-l-4 border-l-blue-600' : 'hover:bg-slate-50'}`}
+                                  >
+                                    <div className="flex items-center justify-between font-bold text-slate-800">
+                                      <span className="flex items-center gap-1.5">
+                                        <Building2 className={`w-3.5 h-3.5 ${isSelected ? 'text-blue-600' : 'text-slate-400'} shrink-0`} />
+                                        <span>{c.name}</span>
+                                      </span>
+                                      <span className="font-mono text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
+                                        {c.code}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 truncate flex items-center gap-1">
+                                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                                      <span className="truncate">{c.address || c.country || 'Sri Lanka'}</span>
+                                      {c.phone && <span className="text-slate-400">• {c.phone}</span>}
+                                    </div>
                                   </div>
-                                  <div className="text-[11px] text-slate-500 truncate flex items-center gap-1">
-                                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                    <span className="truncate">{c.address || c.country || 'Sri Lanka'}</span>
-                                    {c.phone && <span className="text-slate-400">• {c.phone}</span>}
-                                  </div>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      )}
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </td>
 
                     {/* Code */}

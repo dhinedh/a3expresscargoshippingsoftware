@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "Sri Lanka Customs Import Tariff Digitizer & Shipment Management System",
   "scripts": {
+    "build": "npm --prefix frontend run build && node -e \"const fs=require('fs'); fs.cpSync('frontend/dist', 'dist', {recursive:true});\"",
     "dev:backend": "npm --prefix backend-node run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev": "npm run dev:backend"
