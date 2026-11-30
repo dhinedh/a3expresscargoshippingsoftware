@@ -1904,7 +1904,38 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {(() => {
             const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));
             const currentCustId = selectedQuotCustId || shipment.customers[0]?.id;
-            const custProds = shipment.products.filter(p => p.customer_id === currentCustId);
+
+            // Build quotation rows from customer requirements + proforma prices
+            // (falls back to shipment.products if requirements are empty for backward compat)
+            const custReqs = (shipment.requirements || []).filter((r: any) => r.customer_id === currentCustId);
+            const custProdsFromProducts = shipment.products.filter((p: any) => p.customer_id === currentCustId);
+
+            // Map requirements to quotation-compatible rows
+            const custProds: any[] = custReqs.length > 0
+              ? custReqs.map((r: any) => {
+                  // Find matching proforma item for this product to get purchase price
+                  const pi = proformaItems.find((pi: any) => pi.product_name === r.product_name);
+                  const purchasePrice = num(pi?.proforma_price) || num(pi?.price_per_kg) || 0;
+                  // Try to find existing product record for editable fields
+                  const existingProd = custProdsFromProducts.find((p: any) => p.product_name === r.product_name);
+                  return existingProd || {
+                    id: `req-${r.id}`,
+                    product_name: r.product_name,
+                    hsn_code: r.hsn_code,
+                    quantity: r.required_quantity,
+                    unit: r.unit,
+                    purchase_price: purchasePrice,
+                    total_cost_lkr: 0,
+                    final_quotation_price: 0,
+                    discount_lkr: 0,
+                    set_price_lkr: 0,
+                    short_qty: 0,
+                    short_amt_lkr: 0,
+                    net_settlement_lkr: 0,
+                    customer_id: r.customer_id,
+                  };
+                })
+              : custProdsFromProducts;
 
             const totalGrossSales = custProds.reduce((sum, p) => sum + (num(p.quantity) * num(p.final_quotation_price)), 0);
             const totalDiscounts = custProds.reduce((sum, p) => sum + (num(p.quantity) * num(p.discount_lkr)), 0);
