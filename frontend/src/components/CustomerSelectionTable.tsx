@@ -290,7 +290,7 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
 
       {/* Data Table */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-visible">
-        <div className={`overflow-x-auto ${customers.length <= 3 ? 'min-h-[320px] pb-36' : 'max-h-[52vh]'} overflow-y-auto`}>
+        <div className={`overflow-x-auto ${customers.length > 8 ? 'max-h-[52vh] overflow-y-auto' : 'overflow-visible'}`}>
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
               <tr>
