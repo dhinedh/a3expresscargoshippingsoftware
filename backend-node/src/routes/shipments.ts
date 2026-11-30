@@ -432,9 +432,9 @@ shipmentsRouter.get('/:id', async (req: Request, res: Response) => {
 
     // Auto-update legacy placeholder rates (305 / 3.65 / 85) to real-time live rates
     if (s.usd_rate === 305 || s.lkr_inr_rate === 3.65 || s.usd_inr_rate === 85 || s.usd_rate <= 1) {
-      const liveUsd = 332.95;
-      const liveInr = 93.00;
-      const liveLkrInr = 3.58;
+      const liveUsd = liveFxCache?.data?.rates?.usd_rate || 332.95;
+      const liveInr = liveFxCache?.data?.rates?.usd_inr_rate || 93.00;
+      const liveLkrInr = liveFxCache?.data?.rates?.lkr_inr_rate || 3.58;
       try {
         db.run(
           `UPDATE shipments SET usd_rate = ?, lkr_inr_rate = ?, usd_inr_rate = ? WHERE id = ?`,

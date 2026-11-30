@@ -151,6 +151,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       inr_lkr_rate: number;
     };
   } | null>(null);
+  const liveFxRef = useRef<{ usd_rate: number; usd_inr_rate: number; lkr_inr_rate: number } | null>(null);
   const [fetchingFx, setFetchingFx] = useState<boolean>(false);
   const [fxMessage, setFxMessage] = useState<string | null>(null);
 
@@ -159,6 +160,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       setFetchingFx(true);
       const res = await apiClient.getLiveFxRates(forceRefresh);
       if (res && res.rates) {
+        liveFxRef.current = res.rates;
         setLiveFxData(res);
         if (applyToInputs) {
           setConfigData(prev => ({
@@ -167,8 +169,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             usd_inr_rate: res.rates.usd_inr_rate,
             lkr_inr_rate: res.rates.lkr_inr_rate,
           }));
-          setFxMessage(`Live FX rates updated: USD/LKR ${res.rates.usd_rate} | LKR/INR ${res.rates.lkr_inr_rate} | USD/INR ${res.rates.usd_inr_rate}`);
-          setTimeout(() => setFxMessage(null), 7000);
         }
       }
     } catch (err: any) {
@@ -348,10 +348,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
         setSavedItems(itemsResp.items);
       }
 
-      // Automatically override old placeholder rates (305 / 3.65 / 85) with real-time live rates
-      const resolvedUsdRate = (!sData.usd_rate || sData.usd_rate === 305 || sData.usd_rate <= 1) ? 332.95 : sData.usd_rate;
-      const resolvedLkrInr = (!sData.lkr_inr_rate || sData.lkr_inr_rate === 3.65 || sData.lkr_inr_rate <= 1) ? 3.58 : sData.lkr_inr_rate;
-      const resolvedUsdInr = (!(sData as any).usd_inr_rate || (sData as any).usd_inr_rate === 85 || (sData as any).usd_inr_rate === 83.56) ? 93.00 : (sData as any).usd_inr_rate;
+      // Automatically sync real-time live rates (from live market feed cache or fresh rates)
+      const live = liveFxRef.current;
+      const resolvedUsdRate = live?.usd_rate || ((!sData.usd_rate || sData.usd_rate === 305 || sData.usd_rate <= 1) ? 332.95 : sData.usd_rate);
+      const resolvedLkrInr = live?.lkr_inr_rate || ((!sData.lkr_inr_rate || sData.lkr_inr_rate === 3.65 || sData.lkr_inr_rate <= 1) ? 3.58 : sData.lkr_inr_rate);
+      const resolvedUsdInr = live?.usd_inr_rate || ((!(sData as any).usd_inr_rate || (sData as any).usd_inr_rate === 85 || (sData as any).usd_inr_rate === 83.56) ? 93.00 : (sData as any).usd_inr_rate);
 
       setConfigData({
         shipment_date: sData.shipment_date || '',
@@ -1328,30 +1329,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </div>
 
                       <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleFetchLiveFxRates(true, true)}
-                          disabled={fetchingFx}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
-                          title="Fetch fresh real-time rates from market and update inputs"
-                        >
-                          {fetchingFx ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Zap className="w-3.5 h-3.5 text-amber-200 fill-amber-300" />
-                          )}
-                          <span>{fetchingFx ? 'Syncing...' : 'Sync Real-Time Rates'}</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium">
+                          <span className={`w-2 h-2 rounded-full ${fetchingFx ? 'bg-amber-400 animate-ping' : 'bg-emerald-400 animate-pulse'}`}></span>
+                          <span>{fetchingFx ? 'Updating Rates...' : 'Auto-Sync Active'}</span>
+                        </div>
                       </div>
                     </div>
-
-                    {/* Feedback message when rates applied */}
-                    {fxMessage && (
-                      <div className="flex items-center gap-2 px-3.5 py-2 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-800 font-medium animate-fadeIn">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{fxMessage}</span>
-                      </div>
-                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {/* USD / LKR */}
