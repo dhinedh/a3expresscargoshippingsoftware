@@ -1525,26 +1525,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
                         <div className="flex items-center justify-between mb-1">
-                          <label className="block text-xs font-bold text-slate-800">Indian Invoice Margin %</label>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            USD Invoice
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            step="0.1"
-                            value={configData.indian_invoice_margin_pct}
-                            onChange={e => setConfigData({ ...configData, indian_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
-                            className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
-                          />
-                          <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1">Reflects in AEC-10 Indian Export Invoice header (yellow #FFC000) and FOB USD unit rates.</p>
-                      </div>
-
-                      <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
-                        <div className="flex items-center justify-between mb-1">
                           <label className="block text-xs font-bold text-slate-800">Colombo Invoice Margin %</label>
                           <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                             LKR/USD Bank
