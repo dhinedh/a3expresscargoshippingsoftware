@@ -627,20 +627,51 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     }
 
     setPiForm(prev => {
-      const cartons = reqQty;
       const unitsPerCarton = prev.units_per_carton || 12;
-      const uWeight = prev.unit_weight_val || 0.5;
-      const totalUnits = cartons * unitsPerCarton;
-      const netWt = totalUnits * uWeight;
+      let uWeight = prev.unit_weight_val || 0.5;
+
+      // Extract weight from product name if possible
+      const wtMatch = prodName.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+      if (wtMatch) {
+        const val = parseFloat(wtMatch[1]);
+        const u = wtMatch[2].toLowerCase();
+        uWeight = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
+      } else if (uWeight <= 0) {
+        uWeight = 1.0;
+      }
+
+      // If requirement is in units/bags and larger than unitsPerCarton, calculate cartons
+      let cartons = 1;
+      let totalUnits = reqQty;
+      if (unitsPerCarton > 1 && reqQty >= unitsPerCarton) {
+        cartons = Math.ceil(reqQty / unitsPerCarton);
+        totalUnits = reqQty;
+      } else {
+        cartons = reqQty;
+        totalUnits = cartons * unitsPerCarton;
+      }
+      const netWt = Number((totalUnits * uWeight).toFixed(2));
       const grossWt = Number((netWt * 1.05).toFixed(2));
+
+      // Auto-detect vendor if not yet allocated
+      let effectiveVendorId = autoVendorId || prev.vendor_id;
+      if (!effectiveVendorId) {
+        if (prodName.toUpperCase().includes('NAGA')) {
+          const nagaV = vendors.find(v => v.name.toLowerCase().includes('naga'));
+          if (nagaV) effectiveVendorId = nagaV.id;
+        }
+        if (!effectiveVendorId && vendors.length > 0) effectiveVendorId = vendors[0].id;
+      }
 
       return {
         ...prev,
         product_name: prodName,
-        vendor_id: autoVendorId || prev.vendor_id || (vendors.length > 0 ? vendors[0].id : 0),
+        vendor_id: effectiveVendorId,
         hsn_code: detectedHsn || prev.hsn_code,
         cartons_count: cartons,
+        max_required_qty: cartons,
         units_per_carton: unitsPerCarton,
+        unit_weight_val: uWeight,
         proforma_qty: totalUnits,
         net_weight_kg: netWt,
         gross_weight_kg: grossWt
@@ -691,19 +722,34 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       setEditingPiId(null);
       const req = requirements.length > 0 ? requirements[0] : null;
       const defProdName = req ? req.product_name : '';
-      const defCartons = req ? (req.required_quantity || 1) : 1;
-      const maxReqCartons = defCartons;
+      const reqQty = req ? (req.required_quantity || 1) : 1;
       const defHsn = req ? (req.hsn_code || '') : '';
       
       const matchingAlloc = allocations.find(a => {
         const reqProd = a.requirement?.product_name || requirements.find(r => r.id === a.requirement_id)?.product_name || '';
         return reqProd.toLowerCase().trim() === defProdName.toLowerCase().trim();
       });
-      const defVendorId = matchingAlloc ? matchingAlloc.vendor_id : (vendors.length > 0 ? vendors[0].id : 0);
+      let defVendorId = matchingAlloc ? matchingAlloc.vendor_id : 0;
+      if (!defVendorId) {
+        if (defProdName.toUpperCase().includes('NAGA')) {
+          const nagaV = vendors.find(v => v.name.toLowerCase().includes('naga'));
+          if (nagaV) defVendorId = nagaV.id;
+        }
+        if (!defVendorId && vendors.length > 0) defVendorId = vendors[0].id;
+      }
 
       const defUnitsPerCarton = 12;
-      const defUnitWeight = 0.5;
-      const defTotalUnits = defCartons * defUnitsPerCarton;
+      let defUnitWeight = 0.5;
+      const wtMatch = defProdName.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+      if (wtMatch) {
+        const val = parseFloat(wtMatch[1]);
+        const u = wtMatch[2].toLowerCase();
+        defUnitWeight = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
+      }
+
+      const defCartons = defUnitsPerCarton > 1 && reqQty >= defUnitsPerCarton ? Math.ceil(reqQty / defUnitsPerCarton) : reqQty;
+      const defTotalUnits = defUnitsPerCarton > 1 && reqQty >= defUnitsPerCarton ? reqQty : defCartons * defUnitsPerCarton;
+      const maxReqCartons = defCartons;
       const defNet = defTotalUnits * defUnitWeight;
       const defGross = Number((defNet * 1.05).toFixed(2));
       const defPrice = 45;
@@ -1362,10 +1408,22 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
                     {proformaItems.map(item => {
-                      const netWt = Math.abs(item.net_weight_kg || 0);
-                      const grossWt = Math.abs(item.gross_weight_kg || 0);
-                      const unitWt = Math.abs(Number(item.unit_weight_val) || 0);
                       const totalQty = Math.abs(Number(item.proforma_qty) || 0);
+                      let unitWt = Math.abs(Number(item.unit_weight_val) || 0);
+                      if (unitWt <= 0 && item.product_name) {
+                        const m = item.product_name.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
+                        if (m) {
+                          const v = parseFloat(m[1]);
+                          const u = m[2].toLowerCase();
+                          unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? v / 1000 : v;
+                        } else {
+                          unitWt = 1.0;
+                        }
+                      }
+                      const rawNetWt = Math.abs(item.net_weight_kg || 0);
+                      const netWt = rawNetWt > 0 ? rawNetWt : (totalQty * unitWt);
+                      const rawGrossWt = Math.abs(item.gross_weight_kg || 0);
+                      const grossWt = rawGrossWt > 0 ? rawGrossWt : Number((netWt * 1.05).toFixed(2));
                       const rawTotal = Number(item.total_payable) || 0;
                       const rawUnitPrice = Number(item.proforma_price) || 0;
                       const lineTotal = rawTotal > 0 ? rawTotal : (totalQty * rawUnitPrice);
