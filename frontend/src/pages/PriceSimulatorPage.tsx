@@ -11,6 +11,7 @@ import {
   Search,
   Percent,
   FileSpreadsheet,
+  FileText,
   UploadCloud,
   Users,
   X,
@@ -49,6 +50,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [uploadingExcel, setUploadingExcel] = useState(false);
   const [dragOverExcel, setDragOverExcel] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -602,6 +604,36 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     }
   };
 
+  // Download Quotation as PDF
+  const handleExportPdf = async () => {
+    if (items.length === 0) return;
+    setExportingPdf(true);
+    try {
+      const blob = await apiClient.exportRoughQuotationPdf({
+        title: quotationTitle,
+        customer: selectedCustomer
+          ? { id: selectedCustomer.id, name: selectedCustomer.name, code: selectedCustomer.code }
+          : null,
+        usd_rate: usdRate,
+        items
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${quotationTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert('Failed to export quotation PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   // Copy WhatsApp Quotation
   const handleCopyWhatsApp = () => {
     if (items.length === 0) return;
@@ -1070,6 +1102,16 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5" />
                       <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportPdf}
+                      disabled={exportingPdf}
+                      className="hidden md:inline-flex px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-xs items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>{exportingPdf ? 'Generating...' : 'Download PDF'}</span>
                     </button>
 
                     <button
@@ -1587,10 +1629,19 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
             type="button"
             onClick={handleExportExcel}
             disabled={exporting}
-            className="flex-1 py-2.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="flex-1 py-2.5 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span>{exporting ? '...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            disabled={exportingPdf}
+            className="flex-1 py-2.5 px-2.5 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>{exportingPdf ? '...' : 'PDF'}</span>
           </button>
         </div>
       )}
