@@ -1082,80 +1082,70 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
         {/* Main Quotation Builder Card */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-visible">
-          {/* Card Header: Editable Title + Customer Badge + Single Import Excel Button */}
-          <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-t-xl">
-            <div className="flex items-center gap-2.5 flex-wrap min-w-0 flex-1">
-              <input
-                type="text"
-                value={quotationTitle}
-                onChange={(e) => setQuotationTitle(e.target.value)}
-                className="text-base font-bold text-slate-900 tracking-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:px-2 py-0.5 rounded-t focus:outline-none min-w-[200px] max-w-md w-full sm:w-auto uppercase"
-                title="Click to edit quotation title"
-              />
-              {selectedCustomer && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0">
-                  <Users className="w-3 h-3" />
-                  {selectedCustomer.name}
+          {/* Card Header: Search & Select Product Item + Packing/Cost Inputs + Excel Actions */}
+          <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 rounded-t-xl space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Search className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Search & Select Product Item</span>
                 </span>
-              )}
-              {items.length > 0 && (
-                <span className="text-xs text-slate-500 font-medium">
-                  {items.length} {items.length === 1 ? 'item' : 'items'} • {totals.totalUnits.toLocaleString('en-US')} pkts
-                </span>
-              )}
-            </div>
-
-            {/* Single Clean Excel Action + Clear */}
-            <div className="flex items-center gap-2 shrink-0">
-              <label className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs">
-                {uploadingExcel ? (
-                  <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                ) : (
-                  <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
+                {matchedPreview && (
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    Last Paid: ₹{matchedPreview.price.toFixed(2)} ({matchedPreview.vendor})
+                  </span>
                 )}
-                <span>{uploadingExcel ? 'Importing...' : 'Import Excel'}</span>
-                <input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  onChange={handleExcelUpload}
-                  disabled={uploadingExcel}
-                  className="hidden"
-                />
-              </label>
+                {items.length > 0 && (
+                  <span className="text-[11px] text-slate-500 font-medium">
+                    • {items.length} {items.length === 1 ? 'item' : 'items'} ({totals.totalUnits.toLocaleString('en-US')} pkts)
+                  </span>
+                )}
+              </div>
 
-              {items.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm('Clear all product lines from this quotation?')) {
-                      setItems([]);
-                    }
-                  }}
-                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear</span>
-                </button>
-              )}
-            </div>
-          </div>
+              {/* Clean Excel Upload, Template & Clear Actions */}
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => apiClient.downloadSimulatorTemplate()}
+                    className="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-blue-700 hover:bg-slate-50 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
+                    title="Download sample Excel template"
+                  >
+                    <span>Template</span>
+                  </button>
+                  <span className="w-px h-3.5 bg-slate-200"></span>
+                  <label className="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/60 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer">
+                    {uploadingExcel ? (
+                      <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
+                    )}
+                    <span>{uploadingExcel ? 'Importing...' : 'Upload Excel'}</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      onChange={handleExcelUpload}
+                      disabled={uploadingExcel}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
 
-          {/* Zone B: TOP Quick-Add Product Composer (Input at the top, natural dropdown room below!) */}
-          <div className="p-3.5 sm:p-4 bg-blue-50/40 border-b border-slate-200 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-blue-600" />
-                <span>Add Product</span>
-              </span>
-              {matchedPreview ? (
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Last Paid: ₹{matchedPreview.price.toFixed(2)} ({matchedPreview.vendor})
-                </span>
-              ) : (
-                <span className="text-[11px] text-slate-500">
-                  Search saved items or type any product name — supplier cost fills automatically
-                </span>
-              )}
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('Clear all product lines from this quotation?')) {
+                        setItems([]);
+                      }
+                    }}
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2.5 items-end">
@@ -1167,7 +1157,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   value={newProductName}
                   onChange={handleManualNameChange}
                   onSelectProduct={handleSelectManualProduct}
-                  placeholder="Type or pick a product (e.g. NAGA MAIDA 1KG)..."
+                  placeholder="Search product item or type custom name (e.g. NAGA MAIDA 1KG)..."
                 />
               </div>
 
