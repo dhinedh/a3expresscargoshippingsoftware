@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  Calculator,
   Copy,
   Plus,
   Trash2,
@@ -609,67 +608,6 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 overflow-x-clip">
-      {/* Top Page Title & Export Bar (Sticky cleanly below Navbar on Desktop) */}
-      <div className="bg-white border-b border-slate-200 lg:sticky lg:top-14 z-20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                <Calculator className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                    Customer Rough Quotation
-                  </h1>
-                  <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    AEC Format
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 truncate">
-                  Quote fast using your latest supplier costs, live FX rates, and customs duties
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full md:w-auto">
-              <button
-                type="button"
-                onClick={() => setShowPriceDirectory(!showPriceDirectory)}
-                className={`col-span-2 sm:col-span-1 px-3 py-2 text-xs font-semibold rounded-lg border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  showPriceDirectory
-                    ? 'bg-blue-50 border-blue-300 text-blue-700'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 shrink-0 text-blue-600" />
-                <span>Price Book ({vendorPrices.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyWhatsApp}
-                disabled={items.length === 0}
-                className="px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
-                <span>{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                disabled={exporting || items.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-4 sm:space-y-5">
         {/* Zone A: Customer Context & Pricing Levers */}
         <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
@@ -1035,8 +973,21 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 )}
               </div>
 
-              {/* Clean Excel Upload, Template & Clear Actions */}
+              {/* Toolbar Actions: Price Book, Excel Import/Template, Export & Clear */}
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setShowPriceDirectory(!showPriceDirectory)}
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
+                    showPriceDirectory
+                      ? 'bg-blue-50 border-blue-300 text-blue-700'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Price Book ({vendorPrices.length})</span>
+                </button>
+
                 <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5 shadow-2xs">
                   <button
                     type="button"
@@ -1065,18 +1016,39 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 </div>
 
                 {items.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm('Clear all product lines from this quotation?')) {
-                        setItems([]);
-                      }
-                    }}
-                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Clear</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCopyWhatsApp}
+                      className="hidden md:inline-flex px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs items-center gap-1.5 cursor-pointer"
+                    >
+                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copied ? 'Copied!' : 'WhatsApp'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportExcel}
+                      disabled={exporting}
+                      className="hidden md:inline-flex px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm('Clear all product lines from this quotation?')) {
+                          setItems([]);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Clear</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
