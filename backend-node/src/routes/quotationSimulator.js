@@ -405,6 +405,88 @@ quotationSimulatorRouter.post('/upload-excel', upload.single('file'), (req, res)
         res.status(500).json({ error: err.message });
     }
 });
+// GET /api/v1/quotation-simulator/customers/:customerId/last-items
+// Returns the latest simulated items for a customer based on their most recent shipment order
+quotationSimulatorRouter.get('/customers/:customerId/last-items', (req, res) => {
+    try {
+        const customerId = parseInt(req.params.customerId, 10);
+        if (!customerId) {
+            return res.status(400).json({ error: 'Invalid customerId' });
+        }
+        const marginPct = Number(req.query.margin_pct) || 15.0;
+        const lkrInrRate = Number(req.query.lkr_inr_rate) || 3.58;
+        const usdRate = Number(req.query.usd_rate) || 332.95;
+        const freightPerKgLkr = Number(req.query.freight_per_kg_lkr) || 45.0;
+        // Find most recent shipment where this customer has requirements
+        const latestReqShip = db.get(`SELECT scr.shipment_id, s.shipment_no
+       FROM shipment_customer_requirements scr
+       LEFT JOIN shipments s ON s.id = scr.shipment_id
+       WHERE scr.customer_id = ?
+       ORDER BY scr.shipment_id DESC, scr.id DESC
+       LIMIT 1`, customerId);
+        if (latestReqShip) {
+            const reqRows = db.all(`SELECT * FROM shipment_customer_requirements
+         WHERE customer_id = ? AND shipment_id = ?
+         ORDER BY id ASC`, customerId, latestReqShip.shipment_id);
+            const items = reqRows.map((reqItem, idx) => buildSimulationItem({
+                sNo: idx + 1,
+                requirementId: reqItem.id,
+                productName: reqItem.product_name,
+                noBags: Number(reqItem.required_quantity) || 1,
+                hsnCode: reqItem.hsn_code || '',
+                marginPct,
+                lkrInrRate,
+                usdRate,
+                freightPerKgLkr,
+            }));
+            return res.json({
+                customer_id: customerId,
+                shipment_id: latestReqShip.shipment_id,
+                shipment_no: latestReqShip.shipment_no || `SHP-${latestReqShip.shipment_id}`,
+                items,
+            });
+        }
+        // Fallback: check shipment_products for that customer
+        const latestProdShip = db.get(`SELECT sp.shipment_id, s.shipment_no
+       FROM shipment_products sp
+       LEFT JOIN shipments s ON s.id = sp.shipment_id
+       WHERE sp.customer_id = ?
+       ORDER BY sp.shipment_id DESC, sp.id DESC
+       LIMIT 1`, customerId);
+        if (latestProdShip) {
+            const prodRows = db.all(`SELECT * FROM shipment_products
+         WHERE customer_id = ? AND shipment_id = ?
+         ORDER BY id ASC`, customerId, latestProdShip.shipment_id);
+            const items = prodRows.map((p, idx) => buildSimulationItem({
+                sNo: idx + 1,
+                productName: p.product_name,
+                pktSizeG: p.pkt_size_g ? Number(p.pkt_size_g) : undefined,
+                noBags: Number(p.no_bags_qty || p.quantity) || 1,
+                lastVendorPrice: Number(p.purchase_price) > 0 ? Number(p.purchase_price) : undefined,
+                hsnCode: p.hsn_code || '',
+                marginPct,
+                lkrInrRate,
+                usdRate,
+                freightPerKgLkr,
+            }));
+            return res.json({
+                customer_id: customerId,
+                shipment_id: latestProdShip.shipment_id,
+                shipment_no: latestProdShip.shipment_no || `SHP-${latestProdShip.shipment_id}`,
+                items,
+            });
+        }
+        res.json({
+            customer_id: customerId,
+            shipment_id: null,
+            shipment_no: null,
+            items: [],
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // GET /api/v1/quotation-simulator/last-prices - Directory of all historical last vendor prices
 quotationSimulatorRouter.get('/last-prices', (req, res) => {
     try {

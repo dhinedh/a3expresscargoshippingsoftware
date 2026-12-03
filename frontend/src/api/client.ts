@@ -821,6 +821,14 @@ export const apiClient = {
     });
     return res.data;
   },
+
+  getCustomerLastSimulatorItems: async (
+    customerId: number,
+    params?: { margin_pct?: number; lkr_inr_rate?: number; usd_rate?: number; freight_per_kg_lkr?: number }
+  ): Promise<{ customer_id: number; shipment_id: number | null; shipment_no: string | null; items: QuotationSimulationItem[] }> => {
+    const res = await axios.get(`${API_BASE}/quotation-simulator/customers/${customerId}/last-items`, { params });
+    return res.data;
+  },
 };
 
 

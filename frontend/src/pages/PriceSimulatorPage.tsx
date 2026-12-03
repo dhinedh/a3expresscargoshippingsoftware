@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calculator,
-  Download,
   Copy,
   Plus,
   Trash2,
-  RefreshCw,
   TrendingUp,
   DollarSign,
   Package,
@@ -19,7 +17,10 @@ import {
   Users,
   X,
   ChevronDown,
-  Loader2
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { ProductSearchSelect, type ProductOption } from '../components/ProductSearchSelect';
@@ -42,44 +43,54 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [customerSearchQuery, setCustomerSearchQuery] = useState('');
   const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+  const [customerLastOrder, setCustomerLastOrder] = useState<{
+    shipment_id: number | null;
+    shipment_no: string | null;
+    items: QuotationSimulationItem[];
+  } | null>(null);
+  const [loadingLastOrder, setLoadingLastOrder] = useState(false);
   const customerBoxRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [uploadingExcel, setUploadingExcel] = useState(false);
+  const [dragOverExcel, setDragOverExcel] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; tone: 'emerald' | 'blue' } | null>(null);
 
-  // Simulation parameters
+  // Pricing levers
   const [marginPct, setMarginPct] = useState<number>(15);
   const [lkrInrRate, setLkrInrRate] = useState<number>(3.58);
   const [usdRate, setUsdRate] = useState<number>(332.95);
-  const [freightPerKgLkr] = useState<number>(45);
+  const [freightPerKgLkr, setFreightPerKgLkr] = useState<number>(45);
   const [quotationTitle, setQuotationTitle] = useState<string>('QUOTATION - AEC 17');
 
   // Items table
   const [items, setItems] = useState<QuotationSimulationItem[]>([]);
 
-  // Directory of historical prices
+  // Vendor Price Book drawer
   const [vendorPrices, setVendorPrices] = useState<any[]>([]);
   const [showPriceDirectory, setShowPriceDirectory] = useState(false);
   const [priceSearch, setPriceSearch] = useState('');
 
-  // Manual product entry state
+  // Top Quick-Add Manual Product composer
   const [newProductName, setNewProductName] = useState('');
   const [newProductHsn, setNewProductHsn] = useState('');
   const [newPktSizeG, setNewPktSizeG] = useState<number>(1000);
   const [newBags, setNewBags] = useState<number>(1);
   const [newUnitsPerBag, setNewUnitsPerBag] = useState<number>(20);
   const [newLastVendorPrice, setNewLastVendorPrice] = useState<string>('');
+  const [matchedPreview, setMatchedPreview] = useState<{ price: number; vendor: string } | null>(null);
   const [addingManual, setAddingManual] = useState(false);
-  const manualSectionRef = useRef<HTMLDivElement>(null);
 
-  // Load initial data on mount
+  // Load customers, shipments & vendor price directory on mount (Customer-first mode: do NOT auto-load draft empty shipment unless explicitly passed)
   useEffect(() => {
     loadShipments();
     loadCustomers();
     loadVendorPrices();
+    if (initialShipmentId) {
+      runSimulation(initialShipmentId);
+    }
   }, []);
 
   // Close customer dropdown on click outside
@@ -93,13 +104,15 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const showToastNotice = (text: string, tone: 'emerald' | 'blue' = 'emerald') => {
+    setNotice({ text, tone });
+    setTimeout(() => setNotice(null), 5000);
+  };
+
   const loadShipments = async () => {
     try {
       const data = await apiClient.getShipments();
       setShipments(data);
-      if (!selectedShipmentId && data.length > 0) {
-        setSelectedShipmentId(data[0].id);
-      }
     } catch (err) {
       console.error('Failed to load shipments:', err);
     }
@@ -151,12 +164,49 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     return 1000;
   };
 
-  // Run simulation when selected shipment changes
-  useEffect(() => {
-    if (selectedShipmentId) {
-      runSimulation(selectedShipmentId);
-    }
-  }, [selectedShipmentId]);
+  // Recalculate helper for a single item when pricing levers change
+  const recalculateRow = (
+    item: QuotationSimulationItem,
+    margin: number,
+    fxInr: number,
+    fxUsd: number,
+    freightKg: number
+  ): QuotationSimulationItem => {
+    const pktKg = item.pkt_size_g / 1000;
+    const baseCostLkr =
+      item.last_vendor_currency === 'INR'
+        ? item.last_vendor_price * fxInr
+        : item.last_vendor_price * fxUsd;
+
+    const dutyLkr = baseCostLkr * (item.duty_pct / 100);
+    const freightLkr = pktKg * freightKg;
+    const landedCost = baseCostLkr + dutyLkr + freightLkr;
+    const divisor = 1 - margin / 100;
+    const calculatedPrice =
+      divisor > 0
+        ? Math.ceil(landedCost / divisor / 10) * 10
+        : Math.ceil(landedCost / 10) * 10;
+    const pricePerPkt = calculatedPrice > 0 ? calculatedPrice : 100;
+    const netSell = Math.round(item.total_unit * pricePerPkt * 100) / 100;
+
+    return {
+      ...item,
+      landed_cost_lkr: Math.round(landedCost * 100) / 100,
+      price_per_pkt_lkr: pricePerPkt,
+      net_sell_amt_lkr: netSell
+    };
+  };
+
+  const applyPricingLevers = (
+    nextMargin: number,
+    nextInrRate: number,
+    nextUsdRate: number,
+    nextFreightKg: number
+  ) => {
+    setItems((prev) =>
+      prev.map((it) => recalculateRow(it, nextMargin, nextInrRate, nextUsdRate, nextFreightKg))
+    );
+  };
 
   const runSimulation = async (shipmentId: number) => {
     setLoading(true);
@@ -190,6 +240,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       }
 
       setItems(sim.items);
+      if (sim.items.length > 0) {
+        showToastNotice(`Loaded ${sim.items.length} products from ${sim.shipment_no || 'shipment'}.`, 'blue');
+      } else {
+        showToastNotice(`${sim.shipment_no || 'Selected shipment'} has no requirements yet. Add products below or upload Excel.`, 'blue');
+      }
     } catch (err) {
       console.error('Simulation failed:', err);
     } finally {
@@ -197,61 +252,70 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     }
   };
 
-  // Handle selecting a customer
-  const handleSelectCustomer = (customer: Customer) => {
+  // Handle selecting a customer + check their most recent shipment items
+  const handleSelectCustomer = async (customer: Customer) => {
     setSelectedCustomer(customer);
     setCustomerSearchQuery(customer.name);
     setCustomerDropdownOpen(false);
+    setCustomerLastOrder(null);
 
-    const activeShip = shipments.find((s) => s.id === selectedShipmentId);
+    const activeShip = selectedShipmentId ? shipments.find((s) => s.id === selectedShipmentId) : null;
     const shipRef = activeShip ? (activeShip.shipment_number || activeShip.shipment_no) : '';
     setQuotationTitle(
       shipRef
         ? `QUOTATION - ${customer.name.toUpperCase()} (${shipRef})`
         : `QUOTATION - ${customer.name.toUpperCase()}`
     );
+
+    setLoadingLastOrder(true);
+    try {
+      const last = await apiClient.getCustomerLastSimulatorItems(customer.id, {
+        margin_pct: marginPct,
+        lkr_inr_rate: lkrInrRate,
+        usd_rate: usdRate,
+        freight_per_kg_lkr: freightPerKgLkr
+      });
+      if (last.items && last.items.length > 0) {
+        setCustomerLastOrder({
+          shipment_id: last.shipment_id,
+          shipment_no: last.shipment_no,
+          items: last.items
+        });
+      }
+    } catch (err) {
+      console.error('Failed to check customer history:', err);
+    } finally {
+      setLoadingLastOrder(false);
+    }
+  };
+
+  const handleLoadCustomerLastOrder = () => {
+    if (!customerLastOrder || customerLastOrder.items.length === 0) return;
+    setItems((prev) => {
+      const combined = [...prev, ...customerLastOrder.items].map((it, idx) => ({ ...it, s_no: idx + 1 }));
+      return combined;
+    });
+    showToastNotice(
+      `Loaded ${customerLastOrder.items.length} items from ${selectedCustomer?.name}'s last order (${customerLastOrder.shipment_no}).`,
+      'emerald'
+    );
+    setCustomerLastOrder(null);
   };
 
   const handleClearCustomer = () => {
     setSelectedCustomer(null);
     setCustomerSearchQuery('');
-    const activeShip = shipments.find((s) => s.id === selectedShipmentId);
+    setCustomerLastOrder(null);
+    const activeShip = selectedShipmentId ? shipments.find((s) => s.id === selectedShipmentId) : null;
     const shipRef = activeShip ? (activeShip.shipment_number || activeShip.shipment_no) : '';
     setQuotationTitle(shipRef ? `QUOTATION - ${shipRef}` : 'QUOTATION - AEC 17');
-  };
-
-  // Recalculate prices for all items when margin or rates change
-  const handleRecalculate = () => {
-    setItems((prevItems) =>
-      prevItems.map((item) => {
-        const pktKg = item.pkt_size_g / 1000;
-        const baseCostLkr = item.last_vendor_currency === 'INR'
-          ? item.last_vendor_price * lkrInrRate
-          : item.last_vendor_price * usdRate;
-
-        const dutyLkr = baseCostLkr * (item.duty_pct / 100);
-        const freightLkr = pktKg * freightPerKgLkr;
-        const landedCost = baseCostLkr + dutyLkr + freightLkr;
-
-        const calculatedPrice = Math.ceil((landedCost / (1 - marginPct / 100)) / 10) * 10;
-        const pricePerPkt = calculatedPrice > 0 ? calculatedPrice : 100;
-        const netSell = item.total_unit * pricePerPkt;
-
-        return {
-          ...item,
-          landed_cost_lkr: Math.round(landedCost * 100) / 100,
-          price_per_pkt_lkr: pricePerPkt,
-          net_sell_amt_lkr: netSell
-        };
-      })
-    );
   };
 
   // Update a single item cell
   const handleUpdateItem = (index: number, field: keyof QuotationSimulationItem, value: any) => {
     setItems((prev) => {
       const updated = [...prev];
-      const target = { ...updated[index], [field]: value };
+      let target = { ...updated[index], [field]: value };
 
       if (field === 'no_bags' || field === 'units_per_bag') {
         target.total_unit = Math.round(Number(target.no_bags || 0) * Number(target.units_per_bag || 1));
@@ -260,13 +324,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         target.net_sell_amt_lkr = Math.round(Number(value || 0) * Number(target.price_per_pkt_lkr || 0));
       } else if (field === 'price_per_pkt_lkr') {
         target.net_sell_amt_lkr = Math.round(Number(target.total_unit || 0) * Number(value || 0));
-      } else if (field === 'last_vendor_price') {
-        const pktKg = target.pkt_size_g / 1000;
-        const baseCost = target.last_vendor_currency === 'INR' ? Number(value || 0) * lkrInrRate : Number(value || 0) * usdRate;
-        const landed = baseCost + (baseCost * (target.duty_pct / 100)) + (pktKg * freightPerKgLkr);
-        target.landed_cost_lkr = Math.round(landed * 100) / 100;
-        target.price_per_pkt_lkr = Math.ceil((landed / (1 - marginPct / 100)) / 10) * 10;
-        target.net_sell_amt_lkr = target.total_unit * target.price_per_pkt_lkr;
+      } else if (field === 'pkt_size_g' || field === 'last_vendor_price') {
+        target = recalculateRow(target, marginPct, lkrInrRate, usdRate, freightPerKgLkr);
       }
 
       updated[index] = target;
@@ -279,7 +338,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     setItems((prev) => prev.filter((_, i) => i !== index).map((it, idx) => ({ ...it, s_no: idx + 1 })));
   };
 
-  // Handle selecting a product from catalog/tariff search in manual entry bar
+  // Handle selecting a product from catalog/tariff search in top manual entry bar
   const handleSelectManualProduct = (prod: ProductOption) => {
     setNewProductName(prod.item_name);
     setNewProductHsn(prod.hs_code || '');
@@ -287,18 +346,22 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     const pktG = parsePktSizeGrams(prod.item_name);
     setNewPktSizeG(pktG);
 
-    const hist = vendorPrices.find(
-      (p) => p.product_name.toLowerCase().trim() === prod.item_name.toLowerCase().trim()
-    ) || vendorPrices.find(
-      (p) => p.product_name.toLowerCase().includes(prod.item_name.toLowerCase().trim())
-    );
+    const hist =
+      vendorPrices.find(
+        (p) => p.product_name.toLowerCase().trim() === prod.item_name.toLowerCase().trim()
+      ) ||
+      vendorPrices.find((p) =>
+        p.product_name.toLowerCase().includes(prod.item_name.toLowerCase().trim())
+      );
 
     if (hist) {
       setNewUnitsPerBag(hist.units_per_carton || (pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100));
       setNewLastVendorPrice(String(hist.last_price));
+      setMatchedPreview({ price: Number(hist.last_price), vendor: hist.vendor_name || 'Vendor' });
     } else {
       setNewUnitsPerBag(pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100);
       setNewLastVendorPrice('');
+      setMatchedPreview(null);
     }
   };
 
@@ -308,6 +371,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     if (!val.trim()) {
       setNewProductHsn('');
       setNewLastVendorPrice('');
+      setMatchedPreview(null);
       return;
     }
     const pktG = parsePktSizeGrams(val);
@@ -316,10 +380,13 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     if (hist) {
       setNewUnitsPerBag(hist.units_per_carton || (pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100));
       setNewLastVendorPrice(String(hist.last_price));
+      setMatchedPreview({ price: Number(hist.last_price), vendor: hist.vendor_name || 'Vendor' });
+    } else {
+      setMatchedPreview(null);
     }
   };
 
-  // Add new product item manually (resolves via backend for exact tariff duty & historical vendor cost)
+  // Add new product item manually
   const handleAddItem = async () => {
     const trimmed = newProductName.trim();
     if (!trimmed) return;
@@ -347,20 +414,28 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setNewBags(1);
       setNewUnitsPerBag(20);
       setNewLastVendorPrice('');
-    } catch (err) {
-      // Fallback local calculation if offline
+      setMatchedPreview(null);
+    } catch {
       const pktG = newPktSizeG > 0 ? newPktSizeG : parsePktSizeGrams(trimmed);
       const totalUnits = newBags * newUnitsPerBag;
       const hist = vendorPrices.find((p) => p.product_name.toLowerCase().includes(trimmed.toLowerCase()));
       const parsedCost = parseFloat(newLastVendorPrice);
-      const lastPrice = !isNaN(parsedCost) && parsedCost > 0
-        ? parsedCost
-        : (hist ? hist.last_price : pktG >= 1000 ? 55 : pktG === 500 ? 35 : 15);
+      const lastPrice =
+        !isNaN(parsedCost) && parsedCost > 0
+          ? parsedCost
+          : hist
+          ? hist.last_price
+          : pktG >= 1000
+          ? 55
+          : pktG === 500
+          ? 35
+          : 15;
       const vendorName = hist ? hist.vendor_name : 'Estimated';
 
       const baseCostLkr = lastPrice * lkrInrRate;
-      const landed = baseCostLkr * 1.20 + (pktG / 1000) * freightPerKgLkr;
-      const pricePerPkt = Math.ceil((landed / (1 - marginPct / 100)) / 10) * 10;
+      const landed = baseCostLkr * 1.2 + (pktG / 1000) * freightPerKgLkr;
+      const divisor = 1 - marginPct / 100;
+      const pricePerPkt = divisor > 0 ? Math.ceil(landed / divisor / 10) * 10 : Math.ceil(landed / 10) * 10;
 
       const newItem: QuotationSimulationItem = {
         s_no: items.length + 1,
@@ -385,19 +460,15 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setNewBags(1);
       setNewUnitsPerBag(20);
       setNewLastVendorPrice('');
+      setMatchedPreview(null);
     } finally {
       setAddingManual(false);
     }
   };
 
-  // Upload Excel sheet of products into Price Simulator
-  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-
+  // Shared Excel processing function (for file picker or drag-and-drop)
+  const processExcelFile = async (file: File) => {
     setUploadingExcel(true);
-    setImportNotice(null);
     try {
       const result = await apiClient.uploadSimulatorExcel(file, {
         margin_pct: marginPct,
@@ -407,19 +478,15 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       });
 
       if (!result.items || result.items.length === 0) {
-        alert('No valid product rows found in the uploaded Excel file. Ensure a "Product Name" column is present.');
+        alert('No valid product rows found in the uploaded file. Ensure a "Product Name" column is present.');
         return;
       }
 
-      setItems((prev) => {
-        const merged = [...prev, ...result.items].map((it, idx) => ({ ...it, s_no: idx + 1 }));
-        return merged;
-      });
-
-      setImportNotice(
-        `Added ${result.imported_count} product(s) from "${file.name}" (${result.matched_history_count} matched with historical vendor prices).`
+      setItems((prev) => [...prev, ...result.items].map((it, idx) => ({ ...it, s_no: idx + 1 })));
+      showToastNotice(
+        `Added ${result.imported_count} product(s) from "${file.name}" (${result.matched_history_count} matched with historical vendor prices).`,
+        'emerald'
       );
-      setTimeout(() => setImportNotice(null), 6000);
     } catch (err: any) {
       console.error('Excel upload failed:', err);
       alert('Failed to import Excel file: ' + (err.response?.data?.error || err.message || 'Unknown error'));
@@ -428,15 +495,32 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     }
   };
 
-  // Add from Historical Price Directory
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    await processExcelFile(file);
+  };
+
+  const handleDropExcel = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOverExcel(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processExcelFile(file);
+    }
+  };
+
+  // Add from Historical Price Directory or Quick-Pick Chip
   const handleAddFromDirectory = (priceRow: any) => {
     const pktG = parsePktSizeGrams(priceRow.product_name);
     const unitsPerBag = priceRow.units_per_carton || (pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100);
     const lastPrice = priceRow.last_price || 50;
 
     const baseCostLkr = lastPrice * lkrInrRate;
-    const landed = baseCostLkr * 1.20 + (pktG / 1000) * freightPerKgLkr;
-    const pricePerPkt = Math.ceil((landed / (1 - marginPct / 100)) / 10) * 10;
+    const landed = baseCostLkr * 1.2 + (pktG / 1000) * freightPerKgLkr;
+    const divisor = 1 - marginPct / 100;
+    const pricePerPkt = divisor > 0 ? Math.ceil(landed / divisor / 10) * 10 : Math.ceil(landed / 10) * 10;
 
     const newItem: QuotationSimulationItem = {
       s_no: items.length + 1,
@@ -453,22 +537,28 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       duty_pct: 20,
       landed_cost_lkr: Math.round(landed * 100) / 100,
       price_per_pkt_lkr: pricePerPkt,
-      net_sell_amt_lkr: (10 * unitsPerBag) * pricePerPkt
+      net_sell_amt_lkr: 10 * unitsPerBag * pricePerPkt
     };
 
     setItems((prev) => [...prev, newItem]);
   };
 
-  // Calculated Totals
+  // Calculated Totals + Projected Profit/Margin
   const totals = useMemo(() => {
     const totalBags = items.reduce((acc, it) => acc + (Number(it.no_bags) || 0), 0);
     const totalUnits = items.reduce((acc, it) => acc + (Number(it.total_unit) || 0), 0);
     const totalSellAmtLkr = items.reduce((acc, it) => acc + (Number(it.net_sell_amt_lkr) || 0), 0);
+    const totalLandedLkr = items.reduce((acc, it) => acc + (Number(it.landed_cost_lkr) || 0) * (Number(it.total_unit) || 0), 0);
+    const estProfitLkr = totalSellAmtLkr - totalLandedLkr;
+    const realizedMarginPct = totalSellAmtLkr > 0 ? (estProfitLkr / totalSellAmtLkr) * 100 : 0;
     const totalSellAmtUsd = usdRate > 0 ? totalSellAmtLkr / usdRate : 0;
     return {
       totalBags,
       totalUnits,
       totalSellAmtLkr,
+      totalLandedLkr,
+      estProfitLkr,
+      realizedMarginPct,
       totalSellAmtUsd
     };
   }, [items, usdRate]);
@@ -521,7 +611,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     text += `*TOTAL UNITS:* ${totals.totalUnits.toLocaleString('en-US')}\n`;
     text += `*TOTAL AMOUNT (LKR):* LKR ${totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2 })}\n`;
     text += `*TOTAL AMOUNT (USD):* $${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}\n\n`;
-    text += `_Note: Rough quotation based on estimated freight & import levies. Final invoice subject to confirmed vendor bill._`;
+    text += `_Note: Rough quotation based on estimated freight & customs duty. Final invoice subject to confirmed supplier bill._`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -542,77 +632,78 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const selectedShipment = shipments.find((s) => s.id === selectedShipmentId);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-16 overflow-x-clip">
-      {/* Top Banner & Title Bar (sticky below Navbar on desktop only so mobile never clips or overlaps) */}
-      <div className="bg-white border-b border-slate-200 lg:sticky lg:top-14 z-20 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 overflow-x-clip">
+      {/* Top Page Title & Export Bar (Sticky cleanly below Navbar on Desktop) */}
+      <div className="bg-white border-b border-slate-200 lg:sticky lg:top-14 z-20 shadow-xs">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
                 <Calculator className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Price Simulator</h1>
-                  <span className="px-2 py-0.5 text-[11px] sm:text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    AEC_17 Engine
+                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                    Customer Rough Quotation
+                  </h1>
+                  <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    AEC Format
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 line-clamp-2 sm:line-clamp-none">
-                  Instant customer rough quotations powered by historical vendor purchase prices & customs duty
+                <p className="text-xs text-slate-500 truncate">
+                  Quote fast using your latest supplier costs, live FX rates, and customs duties
                 </p>
               </div>
             </div>
 
-            {/* Quick Action Buttons */}
             <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full md:w-auto">
               <button
                 type="button"
                 onClick={() => setShowPriceDirectory(!showPriceDirectory)}
-                className={`col-span-2 sm:col-span-1 px-3 py-2 text-xs font-medium rounded-lg border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`col-span-2 sm:col-span-1 px-3 py-2 text-xs font-semibold rounded-lg border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   showPriceDirectory
-                    ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
+                    ? 'bg-blue-50 border-blue-300 text-blue-700'
                     : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Search className="w-3.5 h-3.5 shrink-0" />
-                <span>Vendor Price Book ({vendorPrices.length})</span>
+                <BookOpen className="w-3.5 h-3.5 shrink-0 text-blue-600" />
+                <span>Price Book ({vendorPrices.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyWhatsApp}
                 disabled={items.length === 0}
-                className="px-3 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
               >
                 {copied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
-                <span className="truncate">{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
+                <span>{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportExcel}
                 disabled={exporting || items.length === 0}
-                className="px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{exporting ? 'Exporting...' : 'Export Excel'}</span>
+                <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
-        {/* Configuration Bar */}
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end">
-            {/* Search & Select Customer */}
-            <div className="relative" ref={customerBoxRef}>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-4 sm:space-y-5">
+        {/* Zone A: Customer Context & Pricing Levers */}
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+            {/* Primary: Search & Select Customer */}
+            <div className="lg:col-span-4 relative" ref={customerBoxRef}>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Search & Select Customer</span>
+                  <span>1. Who is this quote for?</span>
                 </span>
                 {selectedCustomer && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
@@ -631,10 +722,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     setCustomerDropdownOpen(true);
                     if (selectedCustomer && e.target.value !== selectedCustomer.name) {
                       setSelectedCustomer(null);
+                      setCustomerLastOrder(null);
                     }
                   }}
-                  placeholder="Search customer name or code..."
-                  className="w-full text-sm rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-14 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium"
+                  placeholder="Search customer by name, code, or phone..."
+                  className="w-full text-sm rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-14 text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
                 />
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                   {(customerSearchQuery || selectedCustomer) && (
@@ -693,18 +785,20 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               )}
             </div>
 
-            {/* Shipment Selection */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Load Demands from Shipment (Optional):
+            {/* Optional: Import from Past Shipment */}
+            <div className="lg:col-span-3 min-w-0">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Import from Shipment (Optional)
               </label>
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <select
                   value={selectedShipmentId || ''}
                   onChange={(e) => {
                     const nextId = Number(e.target.value) || null;
                     setSelectedShipmentId(nextId);
-                    if (!nextId) {
+                    if (nextId) {
+                      runSimulation(nextId);
+                    } else {
                       setQuotationTitle(
                         selectedCustomer
                           ? `QUOTATION - ${selectedCustomer.name.toUpperCase()}`
@@ -712,9 +806,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       );
                     }
                   }}
-                  className="w-full min-w-0 text-sm rounded-lg border border-slate-300 bg-white py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium"
+                  className="w-full min-w-0 text-sm rounded-lg border border-slate-300 bg-white py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
                 >
-                  <option value="">-- Manual / Excel Only --</option>
+                  <option value="">-- New Rough Quote --</option>
                   {shipments.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.shipment_number || s.shipment_no} ({s.destination || 'Sri Lanka'})
@@ -726,7 +820,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     type="button"
                     onClick={() => onNavigateToShipment(selectedShipment.id)}
                     title="Open Shipment Details"
-                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 cursor-pointer"
+                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 shrink-0 cursor-pointer"
                   >
                     <ExternalLink className="w-4 h-4" />
                   </button>
@@ -734,22 +828,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
 
-            {/* Quotation Title */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Quotation Header:</label>
-              <input
-                type="text"
-                value={quotationTitle}
-                onChange={(e) => setQuotationTitle(e.target.value)}
-                className="w-full text-sm rounded-lg border border-slate-300 py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500 font-semibold"
-                placeholder="QUOTATION - AEC 17"
-              />
-            </div>
-
-            {/* Target Margin + FX Rates */}
-            <div className="grid grid-cols-3 gap-2 items-end">
+            {/* Pricing Levers (Auto-recalculate live on change) */}
+            <div className="md:col-span-2 lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1.5">Margin %</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">Target Margin</label>
                 <div className="relative">
                   <input
                     type="number"
@@ -757,7 +839,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     max="95"
                     step="0.5"
                     value={marginPct}
-                    onChange={(e) => setMarginPct(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setMarginPct(val);
+                      applyPricingLevers(val, lkrInrRate, usdRate, freightPerKgLkr);
+                    }}
                     className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2.5 pr-6 text-slate-900 font-bold"
                   />
                   <Percent className="w-3 h-3 text-slate-400 absolute right-2 top-2.5" />
@@ -765,129 +851,127 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1.5">LKR/INR</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">LKR / INR</label>
                 <input
                   type="number"
                   step="0.01"
                   value={lkrInrRate}
-                  onChange={(e) => setLkrInrRate(parseFloat(e.target.value) || 3.58)}
-                  className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2 text-slate-900 font-bold"
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value) || 3.58;
+                    setLkrInrRate(val);
+                    applyPricingLevers(marginPct, val, usdRate, freightPerKgLkr);
+                  }}
+                  className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2.5 text-slate-900 font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1.5">USD/LKR</label>
-                <div className="flex gap-1">
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">USD / LKR</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={usdRate}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value) || 332.95;
+                    setUsdRate(val);
+                    applyPricingLevers(marginPct, lkrInrRate, val, freightPerKgLkr);
+                  }}
+                  className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2.5 text-slate-900 font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">Freight / KG</label>
+                <div className="relative">
                   <input
                     type="number"
-                    step="0.05"
-                    value={usdRate}
-                    onChange={(e) => setUsdRate(parseFloat(e.target.value) || 332.95)}
-                    className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2 text-slate-900 font-bold"
+                    min="0"
+                    step="1"
+                    value={freightPerKgLkr}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setFreightPerKgLkr(val);
+                      applyPricingLevers(marginPct, lkrInrRate, usdRate, val);
+                    }}
+                    className="w-full text-xs rounded-lg border border-slate-300 py-2 px-2.5 pr-8 text-slate-900 font-bold"
                   />
-                  <button
-                    type="button"
-                    onClick={handleRecalculate}
-                    title="Recalculate all prices with current margin & FX rates"
-                    className="px-2.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  </button>
+                  <span className="text-[10px] font-semibold text-slate-400 absolute right-2 top-2.5">LKR</span>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Smart 1-Click Repeat Order Offer when a Customer with past history is selected */}
+          {(loadingLastOrder || customerLastOrder) && (
+            <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              {loadingLastOrder ? (
+                <span className="text-xs text-slate-500 flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                  Checking previous orders for {selectedCustomer?.name}...
+                </span>
+              ) : customerLastOrder ? (
+                <>
+                  <span className="text-xs text-slate-600">
+                    Found <strong className="text-slate-900">{customerLastOrder.items.length} items</strong> from{' '}
+                    <strong className="text-slate-900">{selectedCustomer?.name}</strong>'s previous shipment ({customerLastOrder.shipment_no}).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleLoadCustomerLastOrder}
+                    className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Load Previous Order ({customerLastOrder.items.length} items)</span>
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
         </div>
 
-        {/* Excel Upload Notice Banner */}
-        {importNotice && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        {/* Toast / Status Banner */}
+        {notice && (
+          <div
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs border ${
+              notice.tone === 'emerald'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-blue-50 border-blue-200 text-blue-800'
+            }`}
+          >
             <span className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-600" />
-              {importNotice}
+              <Check className="w-4 h-4 shrink-0" />
+              <span>{notice.text}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setImportNotice(null)}
-              className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
-            >
+            <button type="button" onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* KPI Cards Matching AEC_17 Totals */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Bags / Cartons</p>
-              <p className="text-2xl font-bold text-slate-900 mt-1">
-                {totals.totalBags.toLocaleString('en-US')}
-              </p>
-              <p className="text-xs text-slate-400 mt-0.5">{items.length} unique product lines</p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Package className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Packets / Units</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">
-                {totals.totalUnits.toLocaleString('en-US')}
-              </p>
-              <p className="text-xs text-slate-400 mt-0.5">Sum of all carton contents</p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Layers className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Net Sell Amount (LKR)</p>
-              <p className="text-2xl font-bold text-emerald-700 mt-1">
-                Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-              <p className="text-xs text-emerald-600 mt-0.5 font-medium">Formula: =E*F column sum</p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <TrendingUp className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Equivalent USD Amount</p>
-              <p className="text-2xl font-bold text-slate-900 mt-1">
-                ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-              <p className="text-xs text-slate-400 mt-0.5">@ {usdRate} LKR/USD</p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <DollarSign className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        {/* Historical Price Directory Drawer (Collapsible) */}
+        {/* Historical Price Book Drawer (Collapsible) */}
         {showPriceDirectory && (
           <div className="bg-white rounded-xl border border-blue-200 p-3.5 sm:p-5 shadow-md">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <Search className="w-4 h-4 text-blue-600 shrink-0" />
-                <h3 className="text-sm font-bold text-slate-900">Historical Vendor Purchase Prices</h3>
-                <span className="text-xs text-slate-500">Click any item to add to quote</span>
+                <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900">Supplier Last Price Book</h3>
+                <span className="text-xs text-slate-500">Tap any item to add straight into this quotation</span>
               </div>
-              <div className="w-full sm:w-64">
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={priceSearch}
                   onChange={(e) => setPriceSearch(e.target.value)}
-                  placeholder="Filter product or vendor..."
-                  className="w-full text-xs rounded-lg border border-slate-300 py-1.5 px-3 text-slate-800"
+                  placeholder="Filter product or supplier..."
+                  className="w-full sm:w-64 text-xs rounded-lg border border-slate-300 py-1.5 px-3 text-slate-800"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPriceDirectory(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
@@ -896,40 +980,38 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Product Name</th>
-                    <th className="py-2 px-3">Last Purchase Price</th>
-                    <th className="py-2 px-3">Pack Config</th>
-                    <th className="py-2 px-3">Vendor</th>
-                    <th className="py-2 px-3">Shipment Ref</th>
+                    <th className="py-2 px-3">Last Paid Price</th>
+                    <th className="py-2 px-3">Packing</th>
+                    <th className="py-2 px-3">Supplier</th>
                     <th className="py-2 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredPrices.slice(0, 25).map((row, idx) => (
+                  {filteredPrices.slice(0, 30).map((row, idx) => (
                     <tr key={idx} className="hover:bg-blue-50/50 transition-colors">
                       <td className="py-2 px-3 font-semibold text-slate-800">{row.product_name}</td>
                       <td className="py-2 px-3 font-bold text-emerald-700">
                         ₹{Number(row.last_price).toFixed(2)} {row.currency || 'INR'}
                       </td>
                       <td className="py-2 px-3 text-slate-600">
-                        {row.units_per_carton || 1} units/ctn ({Number(row.unit_weight_val || 1) * 1000}g)
+                        {row.units_per_carton || 1} units/bag ({Number(row.unit_weight_val || 1) * 1000}g)
                       </td>
                       <td className="py-2 px-3 text-slate-700">{row.vendor_name || 'Vendor'}</td>
-                      <td className="py-2 px-3 text-slate-500">{row.shipment_no || '-'}</td>
                       <td className="py-2 px-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleAddFromDirectory(row)}
                           className="px-2.5 py-1 text-xs font-semibold rounded bg-blue-100 hover:bg-blue-200 text-blue-800 transition-colors cursor-pointer"
                         >
-                          + Add to Quote
+                          + Add
                         </button>
                       </td>
                     </tr>
                   ))}
                   {filteredPrices.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center py-4 text-slate-400">
-                        No vendor prices matched "{priceSearch}".
+                      <td colSpan={5} className="text-center py-4 text-slate-400">
+                        No products matched "{priceSearch}".
                       </td>
                     </tr>
                   )}
@@ -939,70 +1021,113 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           </div>
         )}
 
-        {/* Quotation Table Matching AEC_17.xlsx Exactly */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-visible">
-          <div className="p-4 border-b border-slate-200 bg-slate-50/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-t-xl">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                  {quotationTitle.toUpperCase()}
-                </h2>
-                {selectedCustomer && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                    <Users className="w-3 h-3" />
-                    {selectedCustomer.name} ({selectedCustomer.code})
-                  </span>
-                )}
+        {/* Live Quote Summary KPIs (Visible cleanly once items exist, compact 2x2 on mobile) */}
+        {items.length > 0 && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                  {totals.totalBags.toLocaleString('en-US')}
+                </p>
+                <p className="text-[11px] text-slate-400">{items.length} products</p>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Add products manually below or upload an Excel sheet. Landed formula: Base + Duty + {freightPerKgLkr} LKR/KG ({marginPct}% margin)
-              </p>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Package className="w-5 h-5" />
+              </div>
             </div>
 
-            {/* Excel Upload, Template, Manual Scroll & Clear Actions */}
-            <div className="flex items-center flex-wrap gap-2">
-              <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
-                <button
-                  type="button"
-                  onClick={() => apiClient.downloadSimulatorTemplate()}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700 hover:bg-slate-50 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
-                  title="Download sample Excel template for adding products"
-                >
-                  <Download className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Template</span>
-                </button>
-                <span className="w-px h-4 bg-slate-200"></span>
-                <label className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/60 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer">
-                  {uploadingExcel ? (
-                    <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                  ) : (
-                    <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
-                  )}
-                  <span>{uploadingExcel ? 'Importing...' : 'Upload Excel'}</span>
-                  <input
-                    type="file"
-                    accept=".xlsx,.xls,.csv"
-                    onChange={handleExcelUpload}
-                    disabled={uploadingExcel}
-                    className="hidden"
-                  />
-                </label>
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Packets</p>
+                <p className="text-xl sm:text-2xl font-bold text-blue-700 mt-0.5">
+                  {totals.totalUnits.toLocaleString('en-US')}
+                </p>
+                <p className="text-[11px] text-slate-400">Total sellable units</p>
               </div>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <Layers className="w-5 h-5" />
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => manualSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Manually</span>
-              </button>
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote (LKR)</p>
+                <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
+                  Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-[11px] text-emerald-600 font-medium">
+                  Est. Margin: {totals.realizedMarginPct.toFixed(1)}%
+                </p>
+              </div>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Equivalent USD</p>
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 truncate">
+                  ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-[11px] text-slate-400">@ {usdRate} LKR/USD</p>
+              </div>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <DollarSign className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Quotation Builder Card */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-visible">
+          {/* Card Header: Editable Title + Customer Badge + Single Import Excel Button */}
+          <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-t-xl">
+            <div className="flex items-center gap-2.5 flex-wrap min-w-0 flex-1">
+              <input
+                type="text"
+                value={quotationTitle}
+                onChange={(e) => setQuotationTitle(e.target.value)}
+                className="text-base font-bold text-slate-900 tracking-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:px-2 py-0.5 rounded-t focus:outline-none min-w-[200px] max-w-md w-full sm:w-auto uppercase"
+                title="Click to edit quotation title"
+              />
+              {selectedCustomer && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0">
+                  <Users className="w-3 h-3" />
+                  {selectedCustomer.name}
+                </span>
+              )}
+              {items.length > 0 && (
+                <span className="text-xs text-slate-500 font-medium">
+                  {items.length} {items.length === 1 ? 'item' : 'items'} • {totals.totalUnits.toLocaleString('en-US')} pkts
+                </span>
+              )}
+            </div>
+
+            {/* Single Clean Excel Action + Clear */}
+            <div className="flex items-center gap-2 shrink-0">
+              <label className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                {uploadingExcel ? (
+                  <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
+                ) : (
+                  <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
+                )}
+                <span>{uploadingExcel ? 'Importing...' : 'Import Excel'}</span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={handleExcelUpload}
+                  disabled={uploadingExcel}
+                  className="hidden"
+                />
+              </label>
 
               {items.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('Clear all product lines from the simulator table?')) {
+                    if (window.confirm('Clear all product lines from this quotation?')) {
                       setItems([]);
                     }
                   }}
@@ -1015,226 +1140,34 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-100 border-b border-slate-300 text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  <th className="py-3 px-3 w-12 text-center">S.No</th>
-                  <th className="py-3 px-4 min-w-[260px]">Product Name</th>
-                  <th className="py-3 px-3 w-28 text-right">Pkt Size (g)</th>
-                  <th className="py-3 px-3 w-28 text-right">No. Bag (Qty)</th>
-                  <th className="py-3 px-3 w-32 text-right">Total Unit</th>
-                  <th className="py-3 px-3 w-36 text-right">Price/Pkt (LKR)</th>
-                  <th className="py-3 px-4 w-44 text-right">Net Sell Amt (LKR)</th>
-                  <th className="py-3 px-3 w-16 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
-                {loading ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
-                      Loading quotation requirements and historical prices...
-                    </td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-10 text-center">
-                      <div className="max-w-md mx-auto space-y-3">
-                        <p className="text-sm font-semibold text-slate-600">
-                          No products added yet
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          Select a customer above, then add products manually using the form below or upload an Excel sheet.
-                        </p>
-                        <div className="flex items-center justify-center gap-2 pt-1">
-                          <label className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
-                            <UploadCloud className="w-3.5 h-3.5" />
-                            <span>Upload Excel Sheet</span>
-                            <input
-                              type="file"
-                              accept=".xlsx,.xls,.csv"
-                              onChange={handleExcelUpload}
-                              disabled={uploadingExcel}
-                              className="hidden"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => apiClient.downloadSimulatorTemplate()}
-                            className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Download Template</span>
-                          </button>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((it, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                      {/* S.No */}
-                      <td className="py-2.5 px-3 text-center text-xs font-medium text-slate-500">
-                        {it.s_no}
-                      </td>
-
-                      {/* Product Name & Source Badge */}
-                      <td className="py-2.5 px-4">
-                        <div className="font-bold text-slate-900 text-sm">{it.product_name}</div>
-                        <div className="flex items-center flex-wrap gap-2 mt-0.5">
-                          <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1">
-                            Last Vendor Cost:
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              value={it.last_vendor_price}
-                              onChange={(e) => handleUpdateItem(idx, 'last_vendor_price', parseFloat(e.target.value) || 0)}
-                              className="w-16 text-right text-[11px] font-bold text-emerald-700 border border-slate-200 rounded px-1 py-0.5 bg-white"
-                              title="Edit last vendor cost (INR) to recalculate price"
-                            />
-                            {it.last_vendor_name && <span>({it.last_vendor_name})</span>}
-                          </span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                            Landed: Rs {it.landed_cost_lkr}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Packet Size (G) */}
-                      <td className="py-2.5 px-3 text-right">
-                        <input
-                          type="number"
-                          step="1"
-                          value={it.pkt_size_g}
-                          onChange={(e) => handleUpdateItem(idx, 'pkt_size_g', parseFloat(e.target.value) || 0)}
-                          className="w-20 text-right text-xs py-1 px-2 rounded border border-slate-200 focus:border-blue-500 font-medium"
-                        />
-                      </td>
-
-                      {/* No. Bag (Qty) */}
-                      <td className="py-2.5 px-3 text-right">
-                        <input
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={it.no_bags}
-                          onChange={(e) => handleUpdateItem(idx, 'no_bags', parseFloat(e.target.value) || 0)}
-                          className="w-20 text-right text-xs py-1 px-2 rounded border border-slate-200 focus:border-blue-500 font-bold text-slate-900"
-                        />
-                      </td>
-
-                      {/* Total Unit (no_bags * units_per_bag) */}
-                      <td className="py-2.5 px-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <input
-                            type="number"
-                            step="1"
-                            min="0"
-                            value={it.total_unit}
-                            onChange={(e) => handleUpdateItem(idx, 'total_unit', parseFloat(e.target.value) || 0)}
-                            className="w-24 text-right text-xs py-1 px-2 rounded border border-slate-200 focus:border-blue-500 font-bold text-blue-700 bg-blue-50/30"
-                          />
-                        </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5 text-right flex items-center justify-end gap-1">
-                          <span>(</span>
-                          <input
-                            type="number"
-                            min="1"
-                            value={it.units_per_bag}
-                            onChange={(e) => handleUpdateItem(idx, 'units_per_bag', parseInt(e.target.value, 10) || 1)}
-                            className="w-10 text-right text-[10px] border-b border-slate-300 bg-transparent text-slate-600 font-semibold focus:outline-none"
-                          />
-                          <span>/ bag)</span>
-                        </div>
-                      </td>
-
-                      {/* Price/Pkt (LKR) */}
-                      <td className="py-2.5 px-3 text-right">
-                        <input
-                          type="number"
-                          step="0.5"
-                          min="0"
-                          value={it.price_per_pkt_lkr}
-                          onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
-                          className="w-28 text-right text-xs py-1 px-2 rounded border border-slate-300 focus:border-blue-500 font-bold text-emerald-800 bg-emerald-50/40"
-                        />
-                      </td>
-
-                      {/* Net Sell Amt (LKR) Formula = E*F */}
-                      <td className="py-2.5 px-4 text-right font-bold text-slate-900">
-                        {Number(it.net_sell_amt_lkr).toLocaleString('en-US', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2
-                        })}
-                      </td>
-
-                      {/* Action */}
-                      <td className="py-2.5 px-3 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveItem(idx)}
-                          className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                          title="Remove item"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-
-              {/* Total Summary Row (Matches AEC_17 =SUM(G4:G23)) */}
-              <tfoot>
-                <tr className="bg-slate-100/90 border-t-2 border-slate-800 font-bold text-slate-900 text-sm">
-                  <td colSpan={3} className="py-3 px-4 text-left uppercase tracking-wider text-xs font-extrabold">
-                    TOTAL SUMMARY
-                  </td>
-                  <td className="py-3 px-3 text-right font-extrabold text-slate-900">
-                    {totals.totalBags.toLocaleString('en-US')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-extrabold text-blue-700">
-                    {totals.totalUnits.toLocaleString('en-US')}
-                  </td>
-                  <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
-                    Formula: =E*F
-                  </td>
-                  <td className="py-3 px-4 text-right font-black text-emerald-800 text-base">
-                    Rs {totals.totalSellAmtLkr.toLocaleString('en-US', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2
-                    })}
-                  </td>
-                  <td></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-
-          {/* Add Product Manually Bar at Bottom */}
-          <div ref={manualSectionRef} className="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-2.5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span>Add Product Manually (Search Catalog or type any product)</span>
+          {/* Zone B: TOP Quick-Add Product Composer (Input at the top, natural dropdown room below!) */}
+          <div className="p-3.5 sm:p-4 bg-blue-50/40 border-b border-slate-200 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5 text-blue-600" />
+                <span>Add Product</span>
               </span>
-              <span className="text-[11px] text-slate-500">
-                Leave Cost (₹) blank to auto-fetch Last Vendor Price
-              </span>
+              {matchedPreview ? (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Last Paid: ₹{matchedPreview.price.toFixed(2)} ({matchedPreview.vendor})
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  Search saved items or type any product name — supplier cost fills automatically
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2.5 items-end">
               <div className="col-span-2 sm:col-span-4 lg:col-span-5">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
-                  Product Name (Search or Type)
+                  Product Name
                 </label>
                 <ProductSearchSelect
                   value={newProductName}
                   onChange={handleManualNameChange}
                   onSelectProduct={handleSelectManualProduct}
-                  placeholder="Search product or type e.g. NAGA GRAM FLOUR 500G..."
+                  placeholder="Type or pick a product (e.g. NAGA MAIDA 1KG)..."
                 />
               </div>
 
@@ -1253,7 +1186,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
               <div className="col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
-                  No. Bags
+                  Bags
                 </label>
                 <input
                   type="number"
@@ -1279,7 +1212,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
               <div className="col-span-1 lg:col-span-2">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
-                  Vendor Cost (₹ Opt.)
+                  Supplier Cost (₹)
                 </label>
                 <input
                   type="number"
@@ -1300,7 +1233,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   type="button"
                   onClick={handleAddItem}
                   disabled={addingManual || !newProductName.trim()}
-                  className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45"
                 >
                   {addingManual ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                   <span>Add</span>
@@ -1308,8 +1241,374 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Zone C vs Zone D: Smart Empty State OR Desktop Table + Mobile Cards */}
+          {loading ? (
+            <div className="py-16 text-center text-slate-400 text-sm">
+              <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2.5 text-blue-500" />
+              Loading products & latest supplier rates...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-5 sm:p-8 space-y-6">
+              {/* Drag & Drop Excel Import Zone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverExcel(true);
+                }}
+                onDragLeave={() => setDragOverExcel(false)}
+                onDrop={handleDropExcel}
+                className={`border-2 border-dashed rounded-xl p-6 text-center transition-all ${
+                  dragOverExcel
+                    ? 'border-emerald-500 bg-emerald-50/70'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
+                }`}
+              >
+                <UploadCloud className={`w-8 h-8 mx-auto mb-2 ${dragOverExcel ? 'text-emerald-600' : 'text-slate-400'}`} />
+                <p className="text-sm font-bold text-slate-800">
+                  Start your quotation by searching above, or drop a customer Excel sheet here
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Supports .xlsx, .xls, or .csv product lists — last vendor prices & duties fill in automatically
+                </p>
+                <div className="flex items-center justify-center gap-4 mt-4 flex-wrap">
+                  <label className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>{uploadingExcel ? 'Uploading...' : 'Browse Excel / CSV'}</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      onChange={handleExcelUpload}
+                      disabled={uploadingExcel}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => apiClient.downloadSimulatorTemplate()}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2 cursor-pointer"
+                  >
+                    Download sample .xlsx format
+                  </button>
+                </div>
+              </div>
+
+              {/* 1-Click Quick-Pick Frequent Items from Vendor Price Book */}
+              {vendorPrices.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      Quick-Add Frequent Items (Last Vendor Price Ready)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPriceDirectory(true)}
+                      className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+                    >
+                      View all {vendorPrices.length} →
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {vendorPrices.slice(0, 8).map((row, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleAddFromDirectory(row)}
+                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 hover:text-blue-800 transition-all flex items-center gap-2 shadow-2xs cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3 text-blue-600" />
+                        <span>{row.product_name}</span>
+                        <span className="text-[11px] font-bold text-emerald-700">₹{Number(row.last_price).toFixed(0)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* Desktop Spreadsheet Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                      <th className="py-2.5 px-3 w-12 text-center">#</th>
+                      <th className="py-2.5 px-4 min-w-[260px]">Product Name</th>
+                      <th className="py-2.5 px-3 w-28 text-right">Pkt Size (g)</th>
+                      <th className="py-2.5 px-3 w-28 text-right">No. Bag (Qty)</th>
+                      <th className="py-2.5 px-3 w-32 text-right">Total Unit</th>
+                      <th className="py-2.5 px-3 w-36 text-right">Price / Pkt (LKR)</th>
+                      <th className="py-2.5 px-4 w-44 text-right">Net Sell Amt (LKR)</th>
+                      <th className="py-2.5 px-3 w-14 text-center"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {items.map((it, idx) => (
+                      <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                        <td className="py-2.5 px-3 text-center text-xs font-medium text-slate-400">
+                          {it.s_no}
+                        </td>
+
+                        <td className="py-2.5 px-4">
+                          <div className="font-bold text-slate-900 text-sm">{it.product_name}</div>
+                          <div className="flex items-center flex-wrap gap-2 mt-0.5 text-[11px] text-slate-500">
+                            <span className="inline-flex items-center gap-1">
+                              Cost: ₹
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={it.last_vendor_price}
+                                onChange={(e) => handleUpdateItem(idx, 'last_vendor_price', parseFloat(e.target.value) || 0)}
+                                className="w-16 text-right font-bold text-emerald-700 border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-1 py-0.2 bg-transparent focus:outline-none"
+                                title="Click to edit supplier cost (INR)"
+                              />
+                            </span>
+                            {it.last_vendor_name && <span>• {it.last_vendor_name}</span>}
+                            <span className="text-slate-400">• Landed Rs {it.landed_cost_lkr}</span>
+                          </div>
+                        </td>
+
+                        <td className="py-2.5 px-3 text-right">
+                          <input
+                            type="number"
+                            step="1"
+                            value={it.pkt_size_g}
+                            onChange={(e) => handleUpdateItem(idx, 'pkt_size_g', parseFloat(e.target.value) || 0)}
+                            className="w-20 text-right text-xs py-1 px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-medium focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="py-2.5 px-3 text-right">
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            value={it.no_bags}
+                            onChange={(e) => handleUpdateItem(idx, 'no_bags', parseFloat(e.target.value) || 0)}
+                            className="w-20 text-right text-xs py-1 px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-slate-900 focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="py-2.5 px-3 text-right">
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            value={it.total_unit}
+                            onChange={(e) => handleUpdateItem(idx, 'total_unit', parseFloat(e.target.value) || 0)}
+                            className="w-24 text-right text-xs py-1 px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-blue-700 focus:outline-none"
+                          />
+                          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-end gap-0.5">
+                            <span>(</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={it.units_per_bag}
+                              onChange={(e) => handleUpdateItem(idx, 'units_per_bag', parseInt(e.target.value, 10) || 1)}
+                              className="w-9 text-right text-[10px] border-b border-transparent hover:border-slate-300 focus:border-blue-500 bg-transparent text-slate-500 font-semibold focus:outline-none"
+                            />
+                            <span>/bag)</span>
+                          </div>
+                        </td>
+
+                        <td className="py-2.5 px-3 text-right">
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            value={it.price_per_pkt_lkr}
+                            onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
+                            className="w-28 text-right text-xs py-1.5 px-2 rounded border border-slate-200 hover:border-slate-300 focus:border-blue-500 font-bold text-emerald-800 bg-emerald-50/40 focus:bg-white focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="py-2.5 px-4 text-right font-bold text-slate-900 tabular-nums">
+                          {Number(it.net_sell_amt_lkr).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}
+                        </td>
+
+                        <td className="py-2.5 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItem(idx)}
+                            className="p-1 text-slate-300 group-hover:text-slate-400 hover:!text-red-600 rounded transition-colors cursor-pointer"
+                            title="Remove line"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+
+                  <tfoot>
+                    <tr className="bg-slate-100/80 border-t-2 border-slate-800 font-bold text-slate-900 text-sm">
+                      <td colSpan={3} className="py-3 px-4 text-left">
+                        <span className="uppercase tracking-wider text-xs font-extrabold">Total Quotation</span>
+                        <span className="ml-3 text-xs font-medium text-slate-500">
+                          Est. Profit: Rs {totals.estProfitLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })} ({totals.realizedMarginPct.toFixed(1)}%)
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums">
+                        {totals.totalBags.toLocaleString('en-US')}
+                      </td>
+                      <td className="py-3 px-3 text-right font-extrabold text-blue-700 tabular-nums">
+                        {totals.totalUnits.toLocaleString('en-US')}
+                      </td>
+                      <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
+                        ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                      </td>
+                      <td className="py-3 px-4 text-right font-black text-emerald-800 text-base tabular-nums">
+                        Rs {totals.totalSellAmtLkr.toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2
+                        })}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              {/* Mobile Line Cards (< md) — Zero Horizontal Scrolling Needed */}
+              <div className="md:hidden divide-y divide-slate-200">
+                {items.map((it, idx) => (
+                  <div key={idx} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900">
+                          <span className="text-slate-400 font-semibold mr-1.5">#{it.s_no}</span>
+                          {it.product_name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 flex items-center flex-wrap gap-1.5">
+                          <span>Cost ₹{Number(it.last_vendor_price).toFixed(2)}</span>
+                          {it.last_vendor_name && <span>• {it.last_vendor_name}</span>}
+                          <span>• Landed Rs {it.landed_cost_lkr}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(idx)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer shrink-0"
+                        title="Remove"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Pkt (g)</label>
+                        <input
+                          type="number"
+                          value={it.pkt_size_g}
+                          onChange={(e) => handleUpdateItem(idx, 'pkt_size_g', parseFloat(e.target.value) || 0)}
+                          className="w-full text-xs py-1.5 px-2 rounded border border-slate-200 text-right font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Bags</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={it.no_bags}
+                          onChange={(e) => handleUpdateItem(idx, 'no_bags', parseFloat(e.target.value) || 0)}
+                          className="w-full text-xs py-1.5 px-2 rounded border border-slate-200 text-right font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Units/Bag</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={it.units_per_bag}
+                          onChange={(e) => handleUpdateItem(idx, 'units_per_bag', parseInt(e.target.value, 10) || 1)}
+                          className="w-full text-xs py-1.5 px-2 rounded border border-slate-200 text-right font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Total Unit</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={it.total_unit}
+                          onChange={(e) => handleUpdateItem(idx, 'total_unit', parseFloat(e.target.value) || 0)}
+                          className="w-full text-xs py-1.5 px-2 rounded border border-slate-200 bg-blue-50/40 text-right font-bold text-blue-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-slate-500">Rate (LKR):</span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={it.price_per_pkt_lkr}
+                          onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
+                          className="w-24 text-right text-xs py-1.5 px-2 rounded border border-slate-300 bg-emerald-50/50 font-bold text-emerald-800"
+                        />
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Line Total</span>
+                        <span className="text-sm font-extrabold text-slate-900">
+                          Rs {Number(it.net_sell_amt_lkr).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Mobile Summary Footer */}
+                <div className="p-3.5 bg-slate-100/90 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-extrabold uppercase text-slate-800">Total Quotation</div>
+                    <div className="text-[11px] text-slate-500">
+                      {totals.totalBags} bags • {totals.totalUnits.toLocaleString('en-US')} pkts
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-base font-black text-emerald-800">
+                      Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
+
+      {/* Zone E: Sticky Bottom Quick-Share Bar on Mobile when items > 0 */}
+      {items.length > 0 && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-3 py-2.5 shadow-lg flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyWhatsApp}
+            className="flex-1 py-2.5 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <span>{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={exporting}
+            className="flex-1 py-2.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>{exporting ? 'Exporting...' : 'Download Excel'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
