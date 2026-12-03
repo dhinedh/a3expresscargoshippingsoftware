@@ -10,7 +10,6 @@ import {
   Layers,
   Check,
   Search,
-  ExternalLink,
   Percent,
   FileSpreadsheet,
   UploadCloud,
@@ -24,7 +23,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { ProductSearchSelect, type ProductOption } from '../components/ProductSearchSelect';
-import type { Shipment, Customer, QuotationSimulationItem } from '../types';
+import type { Customer, QuotationSimulationItem } from '../types';
 
 interface PriceSimulatorPageProps {
   initialShipmentId?: number | null;
@@ -32,11 +31,9 @@ interface PriceSimulatorPageProps {
 }
 
 export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
-  initialShipmentId,
-  onNavigateToShipment
+  initialShipmentId
 }) => {
-  const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(initialShipmentId || null);
+  const [selectedShipmentId] = useState<number | null>(initialShipmentId || null);
 
   // Customer search & selection state
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -83,9 +80,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [matchedPreview, setMatchedPreview] = useState<{ price: number; vendor: string } | null>(null);
   const [addingManual, setAddingManual] = useState(false);
 
-  // Load customers, shipments & vendor price directory on mount (Customer-first mode: do NOT auto-load draft empty shipment unless explicitly passed)
+  // Load customers & vendor price directory on mount
   useEffect(() => {
-    loadShipments();
     loadCustomers();
     loadVendorPrices();
     if (initialShipmentId) {
@@ -107,15 +103,6 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const showToastNotice = (text: string, tone: 'emerald' | 'blue' = 'emerald') => {
     setNotice({ text, tone });
     setTimeout(() => setNotice(null), 5000);
-  };
-
-  const loadShipments = async () => {
-    try {
-      const data = await apiClient.getShipments();
-      setShipments(data);
-    } catch (err) {
-      console.error('Failed to load shipments:', err);
-    }
   };
 
   const loadCustomers = async () => {
@@ -258,14 +245,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     setCustomerSearchQuery(customer.name);
     setCustomerDropdownOpen(false);
     setCustomerLastOrder(null);
-
-    const activeShip = selectedShipmentId ? shipments.find((s) => s.id === selectedShipmentId) : null;
-    const shipRef = activeShip ? (activeShip.shipment_number || activeShip.shipment_no) : '';
-    setQuotationTitle(
-      shipRef
-        ? `QUOTATION - ${customer.name.toUpperCase()} (${shipRef})`
-        : `QUOTATION - ${customer.name.toUpperCase()}`
-    );
+    setQuotationTitle(`QUOTATION - ${customer.name.toUpperCase()}`);
 
     setLoadingLastOrder(true);
     try {
@@ -306,9 +286,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     setSelectedCustomer(null);
     setCustomerSearchQuery('');
     setCustomerLastOrder(null);
-    const activeShip = selectedShipmentId ? shipments.find((s) => s.id === selectedShipmentId) : null;
-    const shipRef = activeShip ? (activeShip.shipment_number || activeShip.shipment_no) : '';
-    setQuotationTitle(shipRef ? `QUOTATION - ${shipRef}` : 'QUOTATION - AEC 17');
+    setQuotationTitle(selectedShipmentId ? `QUOTATION - SHP-${selectedShipmentId}` : 'QUOTATION - AEC 17');
   };
 
   // Update a single item cell
@@ -629,8 +607,6 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     );
   }, [vendorPrices, priceSearch]);
 
-  const selectedShipment = shipments.find((s) => s.id === selectedShipmentId);
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 overflow-x-clip">
       {/* Top Page Title & Export Bar (Sticky cleanly below Navbar on Desktop) */}
@@ -697,9 +673,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-4 sm:space-y-5">
         {/* Zone A: Customer Context & Pricing Levers */}
         <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end">
             {/* Primary: Search & Select Customer */}
-            <div className="lg:col-span-4 relative" ref={customerBoxRef}>
+            <div className="lg:col-span-5 relative" ref={customerBoxRef}>
               <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
@@ -785,51 +761,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               )}
             </div>
 
-            {/* Optional: Import from Past Shipment */}
-            <div className="lg:col-span-3 min-w-0">
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Import from Shipment (Optional)
-              </label>
-              <div className="flex items-center gap-1.5 min-w-0">
-                <select
-                  value={selectedShipmentId || ''}
-                  onChange={(e) => {
-                    const nextId = Number(e.target.value) || null;
-                    setSelectedShipmentId(nextId);
-                    if (nextId) {
-                      runSimulation(nextId);
-                    } else {
-                      setQuotationTitle(
-                        selectedCustomer
-                          ? `QUOTATION - ${selectedCustomer.name.toUpperCase()}`
-                          : 'QUOTATION - AEC 17'
-                      );
-                    }
-                  }}
-                  className="w-full min-w-0 text-sm rounded-lg border border-slate-300 bg-white py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
-                >
-                  <option value="">-- New Rough Quote --</option>
-                  {shipments.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.shipment_number || s.shipment_no} ({s.destination || 'Sri Lanka'})
-                    </option>
-                  ))}
-                </select>
-                {selectedShipment && onNavigateToShipment && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateToShipment(selectedShipment.id)}
-                    title="Open Shipment Details"
-                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 shrink-0 cursor-pointer"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-
             {/* Pricing Levers (Auto-recalculate live on change) */}
-            <div className="md:col-span-2 lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">Target Margin</label>
                 <div className="relative">
