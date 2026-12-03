@@ -73,11 +73,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-[1600px] mx-auto px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2 min-w-0">
         {/* Left Section: Mobile Hamburger, Brand Logo & Context Navigation */}
         <div className="flex items-center gap-1.5 min-w-0" ref={navRef}>
-          {/* Mobile Menu Toggle */}
+          {/* Mobile & Tablet Menu Toggle (< xl so desktop nav never crowds or overlaps) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(prev => !prev)}
-            className="lg:hidden p-1.5 rounded-md text-[#DEEBFF] hover:text-white hover:bg-[#172B4D] transition-colors shrink-0 cursor-pointer"
+            className="xl:hidden p-1.5 rounded-md text-[#DEEBFF] hover:text-white hover:bg-[#172B4D] transition-colors shrink-0 cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -96,19 +96,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-xs sm:text-sm font-black tracking-tight text-white font-mono whitespace-nowrap">
                 A3 EXPRESS
               </span>
-              <span className="hidden sm:inline-block text-[10px] font-bold bg-[#172B4D] text-[#4C9AFF] px-1.5 py-0.5 rounded border border-[#253858] font-mono">
+              <span className="hidden 2xl:inline-block text-[10px] font-bold bg-[#172B4D] text-[#4C9AFF] px-1.5 py-0.5 rounded border border-[#253858] font-mono">
                 CARGO
               </span>
             </div>
           </div>
 
           {/* Navigation Menus (Atlassian Dropdowns) */}
-          <nav className="hidden lg:flex items-center gap-0.5">
+          <nav className="hidden xl:flex items-center gap-0.5 shrink-0">
             {/* 1. SHIPMENTS */}
             <div className="relative">
               <button
                 onClick={() => toggleMenu('shipment')}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'shipments' || activeTab === 'shipment_workspace' || activeTab === 'shipment_detail' || openMenu === 'shipment'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -149,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => toggleMenu('customer')}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'customers' || openMenu === 'customer'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => toggleMenu('vendor')}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'vendors' || openMenu === 'vendor'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -216,7 +216,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 4. MASTER ITEMS */}
             <button
               onClick={() => setActiveTab('items')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'items'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -229,7 +229,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 5. TARIFF DATABASE */}
             <button
               onClick={() => setActiveTab('tariff')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tariff'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -242,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 6. TRACKING & TRACEABILITY */}
             <button
               onClick={() => setActiveTab('tracking')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tracking'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -250,13 +250,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <GitFork className="w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
               <span>Tracking</span>
-              <span className="text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
+              <span className="hidden 2xl:inline-block text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
             </button>
 
             {/* 7. PRICE SIMULATOR (AEC_17) */}
             <button
               onClick={() => setActiveTab('simulator')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'simulator'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -264,13 +264,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Calculator className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>Price Simulator</span>
-              <span className="text-[9px] bg-emerald-600 text-white px-1 rounded-full ml-0.5">AEC</span>
+              <span className="hidden 2xl:inline-block text-[9px] bg-emerald-600 text-white px-1 rounded-full ml-0.5">AEC</span>
             </button>
 
             {/* 8. ANALYTICS */}
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'dashboard'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -400,9 +400,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer (< lg) */}
+      {/* Mobile & Tablet Navigation Drawer (< xl) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#091E42] border-t border-[#253858] px-3 py-3 space-y-1.5 shadow-xl">
+        <div className="xl:hidden bg-[#091E42] border-t border-[#253858] px-3 py-3 space-y-1.5 shadow-xl">
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
