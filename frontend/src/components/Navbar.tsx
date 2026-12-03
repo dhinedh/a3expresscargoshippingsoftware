@@ -72,12 +72,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="bg-[#091E42] text-white border-b border-[#253858] sticky top-0 z-40 font-sans shadow-xs w-full">
       <div className="max-w-[1600px] mx-auto px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2 min-w-0">
         {/* Left Section: Mobile Hamburger, Brand Logo & Context Navigation */}
-        <div className="flex items-center gap-1.5 min-w-0" ref={navRef}>
-          {/* Mobile & Tablet Menu Toggle (< xl so desktop nav never crowds or overlaps) */}
+        <div className="flex items-center gap-1 xl:gap-1.5 min-w-0" ref={navRef}>
+          {/* Mobile Menu Toggle (< lg only) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(prev => !prev)}
-            className="xl:hidden p-1.5 rounded-md text-[#DEEBFF] hover:text-white hover:bg-[#172B4D] transition-colors shrink-0 cursor-pointer"
+            className="lg:hidden p-1.5 rounded-md text-[#DEEBFF] hover:text-white hover:bg-[#172B4D] transition-colors shrink-0 cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Logo & Brand */}
           <div
-            className="flex items-center gap-2 cursor-pointer py-1 select-none shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 cursor-pointer py-1 select-none shrink-0"
             onClick={() => handleMenuClick(() => setActiveTab('shipments'))}
             title="A3 Express Cargo - Home"
           >
@@ -102,13 +102,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Navigation Menus (Atlassian Dropdowns) */}
-          <nav className="hidden xl:flex items-center gap-0.5 shrink-0">
+          {/* Navigation Menus (Optimized inline navbar for lg+) */}
+          <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
             {/* 1. SHIPMENTS */}
             <div className="relative">
               <button
                 onClick={() => toggleMenu('shipment')}
-                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'shipments' || activeTab === 'shipment_workspace' || activeTab === 'shipment_detail' || openMenu === 'shipment'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -149,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => toggleMenu('customer')}
-                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'customers' || openMenu === 'customer'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => toggleMenu('vendor')}
-                className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   activeTab === 'vendors' || openMenu === 'vendor'
                     ? 'bg-[#172B4D] text-[#4C9AFF]'
                     : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -216,39 +216,39 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 4. MASTER ITEMS */}
             <button
               onClick={() => setActiveTab('items')}
-              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'items'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Boxes className="w-3.5 h-3.5 opacity-80 shrink-0" />
+              <Boxes className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Item Catalog</span>
             </button>
 
             {/* 5. TARIFF DATABASE */}
             <button
               onClick={() => setActiveTab('tariff')}
-              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tariff'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Database className="w-3.5 h-3.5 opacity-80 shrink-0" />
+              <Database className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Tariff Explorer</span>
             </button>
 
             {/* 6. TRACKING & TRACEABILITY */}
             <button
               onClick={() => setActiveTab('tracking')}
-              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tracking'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <GitFork className="w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
+              <GitFork className="hidden xl:inline-block w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
               <span>Tracking</span>
               <span className="hidden 2xl:inline-block text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
             </button>
@@ -256,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 7. PRICE SIMULATOR (AEC_17) */}
             <button
               onClick={() => setActiveTab('simulator')}
-              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'simulator'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
@@ -270,13 +270,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 8. ANALYTICS */}
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`px-2 2xl:px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 activeTab === 'dashboard'
                   ? 'bg-[#172B4D] text-[#4C9AFF]'
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5 opacity-80 shrink-0" />
+              <BarChart3 className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Analytics</span>
             </button>
           </nav>
@@ -286,7 +286,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             disabled={creatingShipment}
             onClick={onOpenCreateShipment}
-            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-3 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ml-1 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="bg-[#0C66E4] hover:bg-[#0052CC] text-white font-bold text-xs px-2.5 xl:px-3 py-1.5 rounded-md shadow-xs transition-all flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ml-1 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             title="Create New Shipment Pipeline"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -315,7 +315,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="hidden sm:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden xl:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Settings & Dashboard"
           >
             <Settings className="w-4 h-4" />
@@ -325,7 +325,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => alert('A3 Express Cargo Enterprise v2.0\nRefer to the Sidebar pipeline steps to manage customer requirements, vendor allocations, and export documents.')}
-            className="hidden sm:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden xl:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Help & Guidance"
           >
             <HelpCircle className="w-4 h-4" />
@@ -390,19 +390,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold text-red-300 hover:text-white bg-[#172B4D] hover:bg-red-600/80 border border-[#253858] hover:border-red-500 transition-all whitespace-nowrap cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-md text-xs font-bold text-red-300 hover:text-white bg-[#172B4D] hover:bg-red-600/80 border border-[#253858] hover:border-red-500 transition-all whitespace-nowrap cursor-pointer"
               title="Log out"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Log out</span>
+              <span className="hidden xl:inline">Log out</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Mobile & Tablet Navigation Drawer (< xl) */}
+      {/* Compact Mobile Navigation Drawer (< lg only) */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-[#091E42] border-t border-[#253858] px-3 py-3 space-y-1.5 shadow-xl">
+        <div className="lg:hidden bg-[#091E42] border-t border-[#253858] px-3 py-3 space-y-1.5 shadow-xl">
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
