@@ -514,6 +514,7 @@ export interface QuotationSimulationItem {
   last_vendor_currency: string;
   last_vendor_name: string;
   last_shipment_no: string;
+  matched_history?: boolean;
   hsn_code: string;
   duty_pct: number;
   landed_cost_lkr: number;
@@ -526,6 +527,7 @@ export interface QuotationSimulationResponse {
   shipment_no: string;
   financial_year?: string;
   destination?: string;
+  customers?: Array<{ id: number; name: string; code: string; country?: string; phone?: string }>;
   lkr_inr_rate: number;
   usd_rate: number;
   margin_pct: number;

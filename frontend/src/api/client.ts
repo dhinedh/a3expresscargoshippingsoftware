@@ -778,6 +778,49 @@ export const apiClient = {
     });
     return res.data;
   },
+
+  simulateSingleItem: async (payload: {
+    product_name: string;
+    pkt_size_g?: number;
+    no_bags?: number;
+    units_per_bag?: number;
+    last_vendor_price?: number;
+    hsn_code?: string;
+    margin_pct?: number;
+    lkr_inr_rate?: number;
+    usd_rate?: number;
+    freight_per_kg_lkr?: number;
+  }): Promise<QuotationSimulationItem> => {
+    const res = await axios.post(`${API_BASE}/quotation-simulator/simulate-item`, payload);
+    return res.data;
+  },
+
+  downloadSimulatorTemplate: async (): Promise<void> => {
+    const res = await axios.get(`${API_BASE}/quotation-simulator/excel-template`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Price_Simulator_Products_Template.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  uploadSimulatorExcel: async (
+    file: File,
+    params?: { margin_pct?: number; lkr_inr_rate?: number; usd_rate?: number; freight_per_kg_lkr?: number }
+  ): Promise<{ items: QuotationSimulationItem[]; imported_count: number; matched_history_count: number }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axios.post(`${API_BASE}/quotation-simulator/upload-excel`, formData, {
+      params,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
 };
 
 

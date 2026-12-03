@@ -1,8 +1,11 @@
 import { Router, Request, Response } from 'express';
 import ExcelJS from 'exceljs';
+import multer from 'multer';
+import * as XLSX from 'xlsx';
 import { db } from '../db/sqlite.js';
 
 export const quotationSimulatorRouter = Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 // Helper to parse packet size in grams from product name
 export function parsePktSizeGrams(productName: string): number {
@@ -88,21 +91,50 @@ export function getLastVendorInfo(productName: string) {
   // 3. Look in shipment products
   const sp = db.get<any>(
     `SELECT * FROM shipment_products
-     WHERE LOWER(TRIM(name)) = ? AND purchase_price > 0
+     WHERE LOWER(TRIM(product_name)) = ? AND purchase_price > 0
      ORDER BY id DESC LIMIT 1`,
     cleanName
   );
 
   if (sp) {
+    const unitWtKg = Number(sp.pkt_size_g) > 0
+      ? Number(sp.pkt_size_g) / 1000
+      : (Number(sp.weight_val) > 0
+          ? (String(sp.weight_unit || 'KG').toLowerCase().startsWith('g') ? Number(sp.weight_val) / 1000 : Number(sp.weight_val))
+          : (parsePktSizeGrams(productName) / 1000));
     return {
       last_price: Number(sp.purchase_price),
       currency: sp.currency || 'INR',
       units_per_carton: 1,
-      unit_weight_val: Number(sp.net_weight_kg) || (parsePktSizeGrams(productName) / 1000),
-      hsn_code: sp.hs_code || '',
+      unit_weight_val: unitWtKg,
+      hsn_code: sp.hsn_code || '',
       vendor_name: 'Catalog',
       shipment_no: '',
       source: 'Shipment Catalog History'
+    };
+  }
+
+  // 4. Look in item_entries (master catalog)
+  const ie = db.get<any>(
+    `SELECT * FROM item_entries
+     WHERE LOWER(TRIM(item_name)) = ?
+     ORDER BY id DESC LIMIT 1`,
+    cleanName
+  );
+
+  if (ie) {
+    const wtKg = Number(ie.weight_val) > 0
+      ? (String(ie.weight_unit || 'KG').toLowerCase().startsWith('g') ? Number(ie.weight_val) / 1000 : Number(ie.weight_val))
+      : (parsePktSizeGrams(productName) / 1000);
+    return {
+      last_price: Number(ie.purchase_price) > 0 ? Number(ie.purchase_price) : 0,
+      currency: ie.currency || 'INR',
+      units_per_carton: 0,
+      unit_weight_val: wtKg,
+      hsn_code: ie.hs_code || '',
+      vendor_name: Number(ie.purchase_price) > 0 ? 'Item Catalog' : 'Estimated',
+      shipment_no: '',
+      source: 'Item Catalog'
     };
   }
 
@@ -142,6 +174,91 @@ export function getDutyPctForHsCode(hsnCode?: string): number {
   }
 }
 
+interface BuildSimInput {
+  sNo: number;
+  productName: string;
+  pktSizeG?: number;
+  noBags?: number;
+  unitsPerBag?: number;
+  totalUnit?: number;
+  lastVendorPrice?: number;
+  hsnCode?: string;
+  overridePricePerPktLkr?: number;
+  marginPct: number;
+  lkrInrRate: number;
+  usdRate: number;
+  freightPerKgLkr?: number;
+  requirementId?: number;
+}
+
+export function buildSimulationItem(input: BuildSimInput) {
+  const productName = String(input.productName || '').trim().toUpperCase();
+  const vendorInfo = getLastVendorInfo(productName);
+
+  const pktSizeG = input.pktSizeG && input.pktSizeG > 0
+    ? Math.round(input.pktSizeG)
+    : (vendorInfo?.unit_weight_val && vendorInfo.unit_weight_val > 0
+        ? Math.round(vendorInfo.unit_weight_val * 1000)
+        : parsePktSizeGrams(productName));
+
+  const defaultUnitsPerBag = pktSizeG >= 1000 ? 20 : pktSizeG === 500 ? 60 : 100;
+  const unitsPerBag = input.unitsPerBag && input.unitsPerBag > 0
+    ? Math.round(input.unitsPerBag)
+    : (vendorInfo?.units_per_carton && vendorInfo.units_per_carton > 0 ? vendorInfo.units_per_carton : defaultUnitsPerBag);
+
+  const noBags = input.noBags && input.noBags > 0 ? Number(input.noBags) : 1;
+  const totalUnits = input.totalUnit && input.totalUnit > 0
+    ? Math.round(input.totalUnit)
+    : Math.round(noBags * unitsPerBag);
+
+  const hsnCode = input.hsnCode || vendorInfo?.hsn_code || '';
+
+  const fallbackPrice = pktSizeG >= 1000 ? 55.0 : pktSizeG === 500 ? 35.0 : 15.0;
+  const lastVendorPrice = input.lastVendorPrice && input.lastVendorPrice > 0
+    ? Number(input.lastVendorPrice)
+    : (vendorInfo?.last_price && vendorInfo.last_price > 0 ? vendorInfo.last_price : fallbackPrice);
+
+  const currency = vendorInfo?.currency || 'INR';
+  const baseCostLkr = currency === 'INR' ? lastVendorPrice * input.lkrInrRate : lastVendorPrice * input.usdRate;
+
+  const dutyPct = getDutyPctForHsCode(hsnCode);
+  const dutyLkr = baseCostLkr * dutyPct;
+  const freightRate = input.freightPerKgLkr ?? 45.0;
+  const freightLkr = (pktSizeG / 1000) * freightRate;
+
+  const landedCostPerPkt = baseCostLkr + dutyLkr + freightLkr;
+  const divisor = 1 - (input.marginPct / 100);
+  const calculatedPricePerPkt = divisor > 0
+    ? Math.ceil((landedCostPerPkt / divisor) / 10) * 10
+    : Math.ceil(landedCostPerPkt / 10) * 10;
+
+  const pricePerPktLkr = input.overridePricePerPktLkr && input.overridePricePerPktLkr > 0
+    ? Number(input.overridePricePerPktLkr)
+    : (calculatedPricePerPkt > 0 ? calculatedPricePerPkt : 100);
+
+  const netSellAmtLkr = Math.round(totalUnits * pricePerPktLkr * 100) / 100;
+
+  return {
+    s_no: input.sNo,
+    ...(input.requirementId ? { requirement_id: input.requirementId } : {}),
+    product_name: productName,
+    pkt_size_g: pktSizeG,
+    no_bags: noBags,
+    units_per_bag: unitsPerBag,
+    total_unit: totalUnits,
+    last_vendor_price: lastVendorPrice,
+    last_vendor_currency: currency,
+    last_vendor_name: (vendorInfo?.last_price && vendorInfo.last_price > 0) ? vendorInfo.vendor_name : 'Estimated',
+    last_shipment_no: vendorInfo?.shipment_no || '',
+    matched_history: Boolean(vendorInfo?.last_price && vendorInfo.last_price > 0),
+    hsn_code: hsnCode,
+    duty_pct: Math.round(dutyPct * 100),
+    landed_cost_lkr: Math.round(landedCostPerPkt * 100) / 100,
+    price_per_pkt_lkr: pricePerPktLkr,
+    net_sell_amt_lkr: netSellAmtLkr
+  };
+}
+
 // GET /api/v1/quotation-simulator/shipments/:id/simulate
 // Auto-builds quotation simulation rows matching AEC_17.xlsx format from shipment requirements
 quotationSimulatorRouter.get('/shipments/:id/simulate', (req: Request, res: Response) => {
@@ -156,63 +273,33 @@ quotationSimulatorRouter.get('/shipments/:id/simulate', (req: Request, res: Resp
     const lkrInrRate = Number(req.query.lkr_inr_rate) || Number(shipment.lkr_inr_rate) || 3.58;
     const usdRate = Number(req.query.usd_rate) || Number(shipment.usd_rate) || 332.95;
 
+    const customers = db.all<any>(
+      `SELECT c.id, c.name, c.code, c.country, c.phone
+       FROM shipment_customers sc
+       JOIN customers c ON sc.customer_id = c.id
+       WHERE sc.shipment_id = ?
+       ORDER BY c.id ASC`,
+      shipmentId
+    );
+
     // Fetch customer requirements for this shipment
     const requirements = db.all<any>(
       `SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? ORDER BY id ASC`,
       shipmentId
     );
 
-    const items = requirements.map((reqItem, index) => {
-      const productName = reqItem.product_name;
-      const pktSizeG = parsePktSizeGrams(productName);
-      const noBags = Number(reqItem.required_quantity) || 1;
-
-      // Historical vendor lookup
-      const vendorInfo = getLastVendorInfo(productName);
-      const unitsPerBag = vendorInfo?.units_per_carton || (pktSizeG >= 1000 ? 20 : pktSizeG === 500 ? 60 : 100);
-      const totalUnits = Math.round(noBags * unitsPerBag);
-      const hsnCode = reqItem.hsn_code || vendorInfo?.hsn_code || '';
-
-      // Last purchase price in INR (or base currency)
-      const lastVendorPrice = vendorInfo?.last_price || (pktSizeG >= 1000 ? 55.0 : pktSizeG === 500 ? 35.0 : 15.0);
-      const currency = vendorInfo?.currency || 'INR';
-
-      // Landed cost calculation in LKR:
-      // Base cost in LKR = purchase_price * LKR/INR rate
-      const baseCostLkr = currency === 'INR' ? lastVendorPrice * lkrInrRate : lastVendorPrice * usdRate;
-
-      // Estimate duty + freight allocation per packet
-      const dutyPct = getDutyPctForHsCode(hsnCode);
-      const dutyLkr = baseCostLkr * dutyPct;
-      const freightLkr = (pktSizeG / 1000) * 45.0; // estimated 45 LKR/kg freight
-
-      const landedCostPerPkt = baseCostLkr + dutyLkr + freightLkr;
-
-      // Selling price per packet with target margin %
-      // Using Margin on Revenue: Landed / (1 - Margin%)
-      const calculatedPricePerPkt = Math.ceil((landedCostPerPkt / (1 - (marginPct / 100))) / 10) * 10; // rounded to nearest 10 LKR
-      const pricePerPktLkr = calculatedPricePerPkt > 0 ? calculatedPricePerPkt : 100;
-      const netSellAmtLkr = totalUnits * pricePerPktLkr;
-
-      return {
-        s_no: index + 1,
-        requirement_id: reqItem.id,
-        product_name: productName,
-        pkt_size_g: pktSizeG,
-        no_bags: noBags,
-        units_per_bag: unitsPerBag,
-        total_unit: totalUnits,
-        last_vendor_price: lastVendorPrice,
-        last_vendor_currency: currency,
-        last_vendor_name: vendorInfo?.vendor_name || 'Estimated',
-        last_shipment_no: vendorInfo?.shipment_no || '',
-        hsn_code: hsnCode,
-        duty_pct: Math.round(dutyPct * 100),
-        landed_cost_lkr: Math.round(landedCostPerPkt * 100) / 100,
-        price_per_pkt_lkr: pricePerPktLkr,
-        net_sell_amt_lkr: netSellAmtLkr
-      };
-    });
+    const items = requirements.map((reqItem, index) =>
+      buildSimulationItem({
+        sNo: index + 1,
+        requirementId: reqItem.id,
+        productName: reqItem.product_name,
+        noBags: Number(reqItem.required_quantity) || 1,
+        hsnCode: reqItem.hsn_code || '',
+        marginPct,
+        lkrInrRate,
+        usdRate,
+      })
+    );
 
     const totalBags = items.reduce((acc, it) => acc + it.no_bags, 0);
     const totalUnits = items.reduce((acc, it) => acc + it.total_unit, 0);
@@ -224,6 +311,7 @@ quotationSimulatorRouter.get('/shipments/:id/simulate', (req: Request, res: Resp
       shipment_no: shipment.shipment_number || shipment.shipment_no,
       financial_year: shipment.financial_year,
       destination: shipment.destination,
+      customers,
       lkr_inr_rate: lkrInrRate,
       usd_rate: usdRate,
       margin_pct: marginPct,
@@ -234,6 +322,174 @@ quotationSimulatorRouter.get('/shipments/:id/simulate', (req: Request, res: Resp
         total_sell_amt_lkr: totalSellAmtLkr,
         total_sell_amt_usd: totalSellAmtUsd
       }
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/quotation-simulator/simulate-item
+// Resolves last vendor price, duty %, landed cost & selling rate for a single manual product
+quotationSimulatorRouter.post('/simulate-item', (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    const productName = String(body.product_name || '').trim();
+    if (!productName) {
+      return res.status(400).json({ error: 'product_name is required' });
+    }
+
+    const item = buildSimulationItem({
+      sNo: Number(body.s_no) || 1,
+      productName,
+      pktSizeG: body.pkt_size_g ? Number(body.pkt_size_g) : undefined,
+      noBags: body.no_bags ? Number(body.no_bags) : 1,
+      unitsPerBag: body.units_per_bag ? Number(body.units_per_bag) : undefined,
+      totalUnit: body.total_unit ? Number(body.total_unit) : undefined,
+      lastVendorPrice: body.last_vendor_price ? Number(body.last_vendor_price) : undefined,
+      hsnCode: body.hsn_code ? String(body.hsn_code) : undefined,
+      marginPct: body.margin_pct !== undefined ? Number(body.margin_pct) : 15,
+      lkrInrRate: body.lkr_inr_rate ? Number(body.lkr_inr_rate) : 3.58,
+      usdRate: body.usd_rate ? Number(body.usd_rate) : 332.95,
+      freightPerKgLkr: body.freight_per_kg_lkr !== undefined ? Number(body.freight_per_kg_lkr) : 45,
+    });
+
+    res.json(item);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/v1/quotation-simulator/excel-template
+// Downloads an Excel template for importing products into Price Simulator
+quotationSimulatorRouter.get('/excel-template', async (_req: Request, res: Response) => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet('Simulator Products');
+    ws.columns = [
+      { header: 'Product Name', key: 'product_name', width: 36 },
+      { header: 'Pkt Size (G)', key: 'pkt_size_g', width: 15 },
+      { header: 'No. Bag (Qty)', key: 'no_bags', width: 16 },
+      { header: 'Units Per Bag', key: 'units_per_bag', width: 16 },
+      { header: 'Last Vendor Cost (INR)', key: 'last_vendor_price', width: 22 },
+      { header: 'HSN Code', key: 'hsn_code', width: 16 },
+    ];
+
+    const headerRow = ws.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0C66E4' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+    });
+    headerRow.height = 24;
+
+    ws.addRow({ product_name: 'NAGA MAIDA 1KG', pkt_size_g: 1000, no_bags: 10, units_per_bag: 20, last_vendor_price: '', hsn_code: '' });
+    ws.addRow({ product_name: 'NAGA GRAM FLOUR 500G', pkt_size_g: 500, no_bags: 50, units_per_bag: 60, last_vendor_price: '', hsn_code: '' });
+    ws.addRow({ product_name: 'MADURAI MEENAKSHI APPALAM 100G', pkt_size_g: 100, no_bags: 25, units_per_bag: 200, last_vendor_price: '', hsn_code: '' });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="Price_Simulator_Products_Template.xlsx"');
+    res.send(Buffer.from(buffer));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/quotation-simulator/upload-excel
+// Parses an uploaded Excel/CSV sheet of products & calculates prices from historical vendor rates
+quotationSimulatorRouter.post('/upload-excel', upload.single('file'), (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No Excel or CSV file uploaded' });
+    }
+
+    const marginPct = Number(req.query.margin_pct ?? req.body?.margin_pct) || 15.0;
+    const lkrInrRate = Number(req.query.lkr_inr_rate ?? req.body?.lkr_inr_rate) || 3.58;
+    const usdRate = Number(req.query.usd_rate ?? req.body?.usd_rate) || 332.95;
+    const freightPerKgLkr = Number(req.query.freight_per_kg_lkr ?? req.body?.freight_per_kg_lkr) || 45.0;
+
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+    // Detect header row automatically (supports Row 1 standard templates and Row 2 AEC_17 sheets)
+    const matrix: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    let headerRowIdx = 0;
+    for (let i = 0; i < Math.min(matrix.length, 6); i++) {
+      const joined = (matrix[i] || []).map((c) => String(c || '').toLowerCase()).join(' ');
+      if (
+        joined.includes('product') ||
+        joined.includes('item') ||
+        joined.includes('description') ||
+        joined.includes('sku')
+      ) {
+        headerRowIdx = i;
+        break;
+      }
+    }
+
+    const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
+
+    const cleanNum = (v: any): number => {
+      if (v === null || v === undefined || v === '') return 0;
+      const n = parseFloat(String(v).replace(/,/g, '').trim());
+      return isNaN(n) ? 0 : n;
+    };
+
+    const items: any[] = [];
+    for (const raw of rawRows) {
+      const r: Record<string, any> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        const normKey = String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        r[normKey] = v;
+      }
+
+      const pName =
+        r.product_name ||
+        r.product_sku_name ||
+        r.product ||
+        r.item_name ||
+        r.description ||
+        r.description_of_goods ||
+        r.sku ||
+        r.name;
+
+      if (!pName || !String(pName).trim()) continue;
+      const nameStr = String(pName).trim();
+      const upperName = nameStr.toUpperCase();
+      if (upperName === 'TOTAL' || upperName.startsWith('TOTAL ') || upperName === 'GRAND TOTAL') continue;
+
+      const pktSizeG = cleanNum(r.pkt_size_g ?? r.pkt_size ?? r.pack_size_g ?? r.packet_size);
+      const noBags = cleanNum(r.no_bag_qty ?? r.no_bags ?? r.no_bag ?? r.bags ?? r.required_quantity ?? r.required_qty ?? r.qty ?? r.quantity);
+      const unitsPerBag = cleanNum(r.units_per_bag ?? r.units_bag ?? r.units_per_carton ?? r.units_ctn);
+      const totalUnit = cleanNum(r.total_unit ?? r.total_units ?? r.total_qty);
+      const lastVendorPrice = cleanNum(r.last_vendor_cost_inr ?? r.last_vendor_price ?? r.vendor_cost ?? r.purchase_price ?? r.cost);
+      const overridePriceLkr = cleanNum(r.price_pkt_lkr ?? r.price_per_pkt_lkr ?? r.rate_lkr ?? r.selling_price_lkr);
+      const hsnCode = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : '';
+
+      const simItem = buildSimulationItem({
+        sNo: items.length + 1,
+        productName: nameStr,
+        pktSizeG: pktSizeG > 0 ? pktSizeG : undefined,
+        noBags: noBags > 0 ? noBags : 1,
+        unitsPerBag: unitsPerBag > 0 ? unitsPerBag : undefined,
+        totalUnit: totalUnit > 0 ? totalUnit : undefined,
+        lastVendorPrice: lastVendorPrice > 0 ? lastVendorPrice : undefined,
+        overridePricePerPktLkr: overridePriceLkr > 0 ? overridePriceLkr : undefined,
+        hsnCode,
+        marginPct,
+        lkrInrRate,
+        usdRate,
+        freightPerKgLkr,
+      });
+
+      items.push(simItem);
+    }
+
+    const matchedHistoryCount = items.filter((it) => it.matched_history).length;
+    res.json({
+      items,
+      imported_count: items.length,
+      matched_history_count: matchedHistoryCount,
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
