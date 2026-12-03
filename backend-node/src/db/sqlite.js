@@ -14,6 +14,11 @@ if (!fs.existsSync(dbPath)) {
     console.warn(`[SQLite] Database file not found at ${dbPath}, attempting fallback...`);
 }
 export const sqliteDb = new DatabaseSync(dbPath);
+// Safe auto-migration for unit_per_quantity
+try {
+    sqliteDb.exec('ALTER TABLE shipment_customer_requirements ADD COLUMN unit_per_quantity TEXT;');
+}
+catch (e) { }
 console.log(`[SQLite] Connected successfully to: ${dbPath}`);
 const normalizeParams = (params) => params.map((p) => (p === undefined ? null : p));
 export const db = {

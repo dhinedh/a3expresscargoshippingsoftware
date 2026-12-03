@@ -12,6 +12,7 @@ import { requirementsRouter } from './routes/requirements.js';
 import { allocationsRouter } from './routes/allocations.js';
 import { traceabilityRouter } from './routes/traceability.js';
 import { documentsRouter } from './routes/documents.js';
+import { quotationSimulatorRouter } from './routes/quotationSimulator.js';
 import { ingestRouter } from './routes/ingest.js';
 import { exportRouter } from './routes/export.js';
 import { authRouter } from './routes/auth.js';
@@ -86,6 +87,7 @@ app.use('/api/v1/ingest', ingestRouter);
 app.use('/api/v1/export', exportRouter);
 app.use('/api/v1', traceabilityRouter);
 app.use('/api/v1', documentsRouter);
+app.use('/api/v1/quotation-simulator', quotationSimulatorRouter);
 // Start server
 app.listen(PORT, async () => {
     console.log(`====================================================`);

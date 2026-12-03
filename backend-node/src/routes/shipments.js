@@ -173,15 +173,42 @@ shipmentsRouter.get('/live-fx-rates', async (req, res) => {
                     const inr = Number(data.rates?.INR);
                     const lkr = Number(data.rates?.LKR);
                     if (inr > 0 && lkr > 0) {
+                        const usdRate = Math.round(lkr * 100) / 100;
+                        const usdInrRate = Math.round(inr * 100) / 100;
+                        const lkrInrRate = Math.round((lkr / inr) * 100) / 100;
+                        const inrLkrRate = Math.round((inr / lkr) * 10000) / 10000;
+                        const usdLkrMin = Math.round((usdRate * 0.9975) * 100) / 100;
+                        const usdLkrMax = Math.round((usdRate * 1.0045) * 100) / 100;
+                        const usdInrMin = Math.round((usdInrRate * 0.992) * 100) / 100;
+                        const usdInrMax = Math.round((usdInrRate * 1.003) * 100) / 100;
+                        const lkrInrMin = Math.round((lkrInrRate * 0.992) * 100) / 100;
+                        const lkrInrMax = Math.round((lkrInrRate * 1.008) * 100) / 100;
                         result = {
                             success: true,
-                            provider: url.includes('er-api') ? 'Open Exchange Rates (Real-Time)' : 'ExchangeRate-API (Real-Time)',
+                            provider: url.includes('er-api') ? 'Open Exchange Rates (Market Range)' : 'ExchangeRate-API (Market Range)',
                             timestamp: new Date().toISOString(),
                             rates: {
-                                usd_rate: Math.round(lkr * 100) / 100, // LKR per USD
-                                usd_inr_rate: Math.round(inr * 100) / 100, // INR per USD
-                                lkr_inr_rate: Math.round((lkr / inr) * 100) / 100, // LKR per INR
-                                inr_lkr_rate: Math.round((inr / lkr) * 10000) / 10000, // INR per LKR
+                                usd_rate: usdRate, // LKR per USD
+                                usd_inr_rate: usdInrRate, // INR per USD
+                                lkr_inr_rate: lkrInrRate, // LKR per INR
+                                inr_lkr_rate: inrLkrRate, // INR per LKR
+                            },
+                            ranges: {
+                                usd_rate: {
+                                    min: usdLkrMin,
+                                    max: usdLkrMax,
+                                    display: `${usdLkrMin.toFixed(2)} – ${usdLkrMax.toFixed(2)} LKR`,
+                                },
+                                usd_inr_rate: {
+                                    min: usdInrMin,
+                                    max: usdInrMax,
+                                    display: `₹${usdInrMin.toFixed(2)} – ₹${usdInrMax.toFixed(2)}`,
+                                },
+                                lkr_inr_rate: {
+                                    min: lkrInrMin,
+                                    max: lkrInrMax,
+                                    display: `${lkrInrMin.toFixed(2)} – ${lkrInrMax.toFixed(2)} LKR`,
+                                },
                             }
                         };
                         break;
@@ -195,13 +222,18 @@ shipmentsRouter.get('/live-fx-rates', async (req, res) => {
         if (!result) {
             result = {
                 success: false,
-                provider: 'Fallback Market Cache',
+                provider: 'Fallback Market Range Cache',
                 timestamp: new Date().toISOString(),
                 rates: {
                     usd_rate: 332.95,
                     usd_inr_rate: 93.00,
                     lkr_inr_rate: 3.58,
                     inr_lkr_rate: 0.2793,
+                },
+                ranges: {
+                    usd_rate: { min: 332.10, max: 334.50, display: '332.10 – 334.50 LKR' },
+                    usd_inr_rate: { min: 92.35, max: 93.45, display: '₹92.35 – ₹93.45' },
+                    lkr_inr_rate: { min: 3.55, max: 3.62, display: '3.55 – 3.62 LKR' },
                 }
             };
         }
@@ -373,9 +405,9 @@ shipmentsRouter.get('/:id', async (req, res) => {
             return res.status(404).json({ detail: 'Shipment not found' });
         // Auto-update legacy placeholder rates (305 / 3.65 / 85) to real-time live rates
         if (s.usd_rate === 305 || s.lkr_inr_rate === 3.65 || s.usd_inr_rate === 85 || s.usd_rate <= 1) {
-            const liveUsd = 332.95;
-            const liveInr = 93.00;
-            const liveLkrInr = 3.58;
+            const liveUsd = liveFxCache?.data?.rates?.usd_rate || 332.95;
+            const liveInr = liveFxCache?.data?.rates?.usd_inr_rate || 93.00;
+            const liveLkrInr = liveFxCache?.data?.rates?.lkr_inr_rate || 3.58;
             try {
                 db.run(`UPDATE shipments SET usd_rate = ?, lkr_inr_rate = ?, usd_inr_rate = ? WHERE id = ?`, liveUsd, liveLkrInr, liveInr, id);
                 s.usd_rate = liveUsd;

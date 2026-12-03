@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "postinstall": "tsc",
+    "build": "tsc && node -e \"require('fs').cpSync('dist', 'src', {recursive:true})\"",
+    "postinstall": "tsc && node -e \"require('fs').cpSync('dist', 'src', {recursive:true})\"",
     "start": "node --experimental-sqlite dist/server.js",
     "start:tsx": "tsx src/server.ts"
   },

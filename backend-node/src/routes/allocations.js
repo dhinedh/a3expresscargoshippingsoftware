@@ -309,6 +309,18 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
                     const u = wtMatch[2].toLowerCase();
                     unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
                 }
+                else {
+                    try {
+                        const ie = db.get(`SELECT weight_val, weight_unit FROM item_entries WHERE LOWER(TRIM(item_name)) = ?`, r.product_name.trim().toLowerCase());
+                        if (ie && Number(ie.weight_val) > 0) {
+                            const u = String(ie.weight_unit || 'KG').toLowerCase();
+                            unitWt = u === 'g' || u === 'gm' || u === 'gms' ? Number(ie.weight_val) / 1000 : Number(ie.weight_val);
+                        }
+                    }
+                    catch { /* ignore */ }
+                    if (unitWt <= 0)
+                        unitWt = 1.0;
+                }
             }
             let netWt = Number(r.net_weight_kg) || 0;
             let grossWt = Number(r.gross_weight_kg) || 0;
@@ -316,7 +328,7 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
             let price = Number(r.proforma_price) || 0;
             // Normalize legacy Bags rows where cartons was saved as 1 and qty held bag count
             if (cartons <= 1 && qty > 1 && unitsPerCtn > 1 && qty !== cartons * unitsPerCtn) {
-                cartons = Math.round(qty);
+                cartons = qty >= unitsPerCtn ? Math.ceil(qty / unitsPerCtn) : Math.round(qty);
             }
             const expectedQty = cartons * unitsPerCtn;
             if (unitsPerCtn > 1 && expectedQty > 0) {
@@ -477,6 +489,11 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
                 if (matchedV)
                     vendorId = matchedV.id;
             }
+            else if (cleanName.toUpperCase().includes('NAGA')) {
+                const nagaV = allVendors.find(v => (v.name || '').toLowerCase().includes('naga'));
+                if (nagaV)
+                    vendorId = nagaV.id;
+            }
             const cleanNum = (val, fallback = 0) => {
                 if (val === null || val === undefined || val === '')
                     return fallback;
@@ -487,9 +504,23 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
             const rawQty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, 0);
             const rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
             const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
-            const cartons = rawCartons > 0 ? rawCartons : (rawQty > 0 ? Math.round(rawQty) : 1);
             const unitsPerCtn = rawUnitsPerCtn || 1;
-            const qty = cartons * unitsPerCtn;
+            let cartons = 1;
+            let qty = 1;
+            if (rawCartons > 0) {
+                cartons = rawCartons;
+                qty = rawQty > 0 ? Math.round(rawQty) : cartons * unitsPerCtn;
+            }
+            else if (rawQty > 0) {
+                if (unitsPerCtn > 1 && rawQty >= unitsPerCtn) {
+                    cartons = Math.ceil(rawQty / unitsPerCtn);
+                    qty = Math.round(rawQty);
+                }
+                else {
+                    cartons = Math.round(rawQty);
+                    qty = cartons * unitsPerCtn;
+                }
+            }
             let unitWt = cleanNum(r.unit_weight_val ?? r.unit_weight_kg ?? r.unit_wt ?? r.unit_wt_kg, 0);
             if (unitWt <= 0) {
                 const wtMatch = cleanName.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|ml|l)\b/i);
@@ -497,6 +528,18 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
                     const val = parseFloat(wtMatch[1]);
                     const u = wtMatch[2].toLowerCase();
                     unitWt = u === 'g' || u === 'gm' || u === 'gms' || u === 'ml' ? val / 1000 : val;
+                }
+                else {
+                    try {
+                        const ie = db.get(`SELECT weight_val, weight_unit FROM item_entries WHERE LOWER(TRIM(item_name)) = ?`, cleanName.toLowerCase());
+                        if (ie && Number(ie.weight_val) > 0) {
+                            const u = String(ie.weight_unit || 'KG').toLowerCase();
+                            unitWt = u === 'g' || u === 'gm' || u === 'gms' ? Number(ie.weight_val) / 1000 : Number(ie.weight_val);
+                        }
+                    }
+                    catch { /* ignore */ }
+                    if (unitWt <= 0)
+                        unitWt = 1.0;
                 }
             }
             const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
