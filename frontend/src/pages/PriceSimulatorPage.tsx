@@ -76,6 +76,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [newBags, setNewBags] = useState<number>(1);
   const [newUnitsPerBag, setNewUnitsPerBag] = useState<number>(20);
   const [newLastVendorPrice, setNewLastVendorPrice] = useState<string>('');
+  const [newDutyPerPktLkr, setNewDutyPerPktLkr] = useState<string>('');
   const [matchedPreview, setMatchedPreview] = useState<{ price: number; vendor: string } | null>(null);
   const [addingManual, setAddingManual] = useState(false);
 
@@ -156,7 +157,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     margin: number,
     fxInr: number,
     fxUsd: number,
-    freightKg: number
+    freightKg: number,
+    explicitDutyLkr?: number
   ): QuotationSimulationItem => {
     const pktKg = item.pkt_size_g / 1000;
     const baseCostLkr =
@@ -164,9 +166,17 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         ? item.last_vendor_price * fxInr
         : item.last_vendor_price * fxUsd;
 
-    const dutyLkr = baseCostLkr * (item.duty_pct / 100);
+    const dutyPerPkt =
+      explicitDutyLkr !== undefined
+        ? Math.round(explicitDutyLkr * 100) / 100
+        : Math.round(baseCostLkr * ((item.duty_pct || 0) / 100) * 100) / 100;
+    const nextDutyPct =
+      explicitDutyLkr !== undefined
+        ? (baseCostLkr > 0 ? Math.round((dutyPerPkt / baseCostLkr) * 1000) / 10 : 0)
+        : (item.duty_pct || 0);
+
     const freightLkr = pktKg * freightKg;
-    const landedCost = baseCostLkr + dutyLkr + freightLkr;
+    const landedCost = baseCostLkr + dutyPerPkt + freightLkr;
     const divisor = 1 - margin / 100;
     const calculatedPrice =
       divisor > 0
@@ -174,9 +184,13 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         : Math.ceil(landedCost / 10) * 10;
     const pricePerPkt = calculatedPrice > 0 ? calculatedPrice : 100;
     const netSell = Math.round(item.total_unit * pricePerPkt * 100) / 100;
+    const totalDuty = Math.round(dutyPerPkt * item.total_unit * 100) / 100;
 
     return {
       ...item,
+      duty_pct: nextDutyPct,
+      duty_per_pkt_lkr: dutyPerPkt,
+      total_duty_lkr: totalDuty,
       landed_cost_lkr: Math.round(landedCost * 100) / 100,
       price_per_pkt_lkr: pricePerPkt,
       net_sell_amt_lkr: netSell
@@ -297,10 +311,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       if (field === 'no_bags' || field === 'units_per_bag') {
         target.total_unit = Math.round(Number(target.no_bags || 0) * Number(target.units_per_bag || 1));
         target.net_sell_amt_lkr = Math.round(target.total_unit * Number(target.price_per_pkt_lkr || 0));
+        target.total_duty_lkr = Math.round((Number(target.duty_per_pkt_lkr) || 0) * target.total_unit * 100) / 100;
       } else if (field === 'total_unit') {
         target.net_sell_amt_lkr = Math.round(Number(value || 0) * Number(target.price_per_pkt_lkr || 0));
+        target.total_duty_lkr = Math.round((Number(target.duty_per_pkt_lkr) || 0) * Number(value || 0) * 100) / 100;
       } else if (field === 'price_per_pkt_lkr') {
         target.net_sell_amt_lkr = Math.round(Number(target.total_unit || 0) * Number(value || 0));
+      } else if (field === 'duty_per_pkt_lkr') {
+        target = recalculateRow(target, marginPct, lkrInrRate, usdRate, freightPerKgLkr, Math.max(0, Number(value) || 0));
       } else if (field === 'pkt_size_g' || field === 'last_vendor_price') {
         target = recalculateRow(target, marginPct, lkrInrRate, usdRate, freightPerKgLkr);
       }
@@ -371,12 +389,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     setAddingManual(true);
     try {
       const parsedCost = parseFloat(newLastVendorPrice);
+      const parsedDuty = parseFloat(newDutyPerPktLkr);
       const simItem = await apiClient.simulateSingleItem({
         product_name: trimmed,
         pkt_size_g: newPktSizeG > 0 ? newPktSizeG : undefined,
         no_bags: newBags > 0 ? newBags : 1,
         units_per_bag: newUnitsPerBag > 0 ? newUnitsPerBag : undefined,
         last_vendor_price: !isNaN(parsedCost) && parsedCost > 0 ? parsedCost : undefined,
+        duty_per_pkt_lkr: !isNaN(parsedDuty) && parsedDuty >= 0 ? parsedDuty : undefined,
         hsn_code: newProductHsn || undefined,
         margin_pct: marginPct,
         lkr_inr_rate: lkrInrRate,
@@ -391,12 +411,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setNewBags(1);
       setNewUnitsPerBag(20);
       setNewLastVendorPrice('');
+      setNewDutyPerPktLkr('');
       setMatchedPreview(null);
     } catch {
       const pktG = newPktSizeG > 0 ? newPktSizeG : parsePktSizeGrams(trimmed);
       const totalUnits = newBags * newUnitsPerBag;
       const hist = vendorPrices.find((p) => p.product_name.toLowerCase().includes(trimmed.toLowerCase()));
       const parsedCost = parseFloat(newLastVendorPrice);
+      const parsedDuty = parseFloat(newDutyPerPktLkr);
       const lastPrice =
         !isNaN(parsedCost) && parsedCost > 0
           ? parsedCost
@@ -410,7 +432,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       const vendorName = hist ? hist.vendor_name : 'Estimated';
 
       const baseCostLkr = lastPrice * lkrInrRate;
-      const landed = baseCostLkr * 1.2 + (pktG / 1000) * freightPerKgLkr;
+      const dutyPerPkt = !isNaN(parsedDuty) && parsedDuty >= 0 ? parsedDuty : Math.round(baseCostLkr * 0.2 * 100) / 100;
+      const dutyPct = baseCostLkr > 0 ? Math.round((dutyPerPkt / baseCostLkr) * 1000) / 10 : 20;
+      const landed = baseCostLkr + dutyPerPkt + (pktG / 1000) * freightPerKgLkr;
       const divisor = 1 - marginPct / 100;
       const pricePerPkt = divisor > 0 ? Math.ceil(landed / divisor / 10) * 10 : Math.ceil(landed / 10) * 10;
 
@@ -426,7 +450,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         last_vendor_name: vendorName,
         last_shipment_no: hist?.shipment_no || '',
         hsn_code: newProductHsn || '',
-        duty_pct: 20,
+        duty_pct: dutyPct,
+        duty_per_pkt_lkr: dutyPerPkt,
+        total_duty_lkr: Math.round(dutyPerPkt * totalUnits * 100) / 100,
         landed_cost_lkr: Math.round(landed * 100) / 100,
         price_per_pkt_lkr: pricePerPkt,
         net_sell_amt_lkr: totalUnits * pricePerPkt
@@ -437,6 +463,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setNewBags(1);
       setNewUnitsPerBag(20);
       setNewLastVendorPrice('');
+      setNewDutyPerPktLkr('');
       setMatchedPreview(null);
     } finally {
       setAddingManual(false);
@@ -494,8 +521,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     const unitsPerBag = priceRow.units_per_carton || (pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100);
     const lastPrice = priceRow.last_price || 50;
 
+    const totalUnits = 10 * unitsPerBag;
     const baseCostLkr = lastPrice * lkrInrRate;
-    const landed = baseCostLkr * 1.2 + (pktG / 1000) * freightPerKgLkr;
+    const dutyPerPkt = Math.round(baseCostLkr * 0.2 * 100) / 100;
+    const landed = baseCostLkr + dutyPerPkt + (pktG / 1000) * freightPerKgLkr;
     const divisor = 1 - marginPct / 100;
     const pricePerPkt = divisor > 0 ? Math.ceil(landed / divisor / 10) * 10 : Math.ceil(landed / 10) * 10;
 
@@ -505,25 +534,31 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       pkt_size_g: pktG,
       no_bags: 10,
       units_per_bag: unitsPerBag,
-      total_unit: 10 * unitsPerBag,
+      total_unit: totalUnits,
       last_vendor_price: lastPrice,
       last_vendor_currency: priceRow.currency || 'INR',
       last_vendor_name: priceRow.vendor_name || 'Vendor',
       last_shipment_no: priceRow.shipment_no || '',
       hsn_code: '',
       duty_pct: 20,
+      duty_per_pkt_lkr: dutyPerPkt,
+      total_duty_lkr: Math.round(dutyPerPkt * totalUnits * 100) / 100,
       landed_cost_lkr: Math.round(landed * 100) / 100,
       price_per_pkt_lkr: pricePerPkt,
-      net_sell_amt_lkr: 10 * unitsPerBag * pricePerPkt
+      net_sell_amt_lkr: totalUnits * pricePerPkt
     };
 
     setItems((prev) => [...prev, newItem]);
   };
 
-  // Calculated Totals + Projected Profit/Margin
+  // Calculated Totals + Projected Profit/Margin + Total Duty
   const totals = useMemo(() => {
     const totalBags = items.reduce((acc, it) => acc + (Number(it.no_bags) || 0), 0);
     const totalUnits = items.reduce((acc, it) => acc + (Number(it.total_unit) || 0), 0);
+    const totalDutyLkr = items.reduce(
+      (acc, it) => acc + (Number(it.total_duty_lkr) || ((Number(it.duty_per_pkt_lkr) || 0) * (Number(it.total_unit) || 0))),
+      0
+    );
     const totalSellAmtLkr = items.reduce((acc, it) => acc + (Number(it.net_sell_amt_lkr) || 0), 0);
     const totalLandedLkr = items.reduce((acc, it) => acc + (Number(it.landed_cost_lkr) || 0) * (Number(it.total_unit) || 0), 0);
     const estProfitLkr = totalSellAmtLkr - totalLandedLkr;
@@ -532,6 +567,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     return {
       totalBags,
       totalUnits,
+      totalDutyLkr: Math.round(totalDutyLkr * 100) / 100,
       totalSellAmtLkr,
       totalLandedLkr,
       estProfitLkr,
@@ -927,8 +963,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
                   Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-[11px] text-emerald-600 font-medium">
-                  Est. Margin: {totals.realizedMarginPct.toFixed(1)}%
+                <p className="text-[11px] text-emerald-600 font-medium truncate">
+                  Margin: {totals.realizedMarginPct.toFixed(1)}% • Duty: Rs {totals.totalDutyLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                 </p>
               </div>
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -1053,8 +1089,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2.5 items-end">
-              <div className="col-span-2 sm:col-span-4 lg:col-span-5">
+            <div className="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end">
+              <div className="col-span-2 sm:col-span-6 lg:col-span-4">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Product Name
                 </label>
@@ -1062,11 +1098,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   value={newProductName}
                   onChange={handleManualNameChange}
                   onSelectProduct={handleSelectManualProduct}
-                  placeholder="Search product item or type custom name (e.g. NAGA MAIDA 1KG)..."
+                  placeholder="Search product item or type custom name..."
                 />
               </div>
 
-              <div className="col-span-1 lg:col-span-1">
+              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Pkt (g)
                 </label>
@@ -1079,7 +1115,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 lg:col-span-1">
+              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Bags
                 </label>
@@ -1092,9 +1128,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 lg:col-span-2">
+              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
-                  Units / Bag
+                  Units/Bag
                 </label>
                 <input
                   type="number"
@@ -1105,7 +1141,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 lg:col-span-2">
+              <div className="col-span-1 sm:col-span-1 lg:col-span-2">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Supplier Cost (₹)
                 </label>
@@ -1123,7 +1159,25 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-2 sm:col-span-4 lg:col-span-1">
+              <div className="col-span-1 sm:col-span-1 lg:col-span-2">
+                <label className="block text-[10px] font-semibold text-purple-700 uppercase mb-1">
+                  Duty / Pkt (LKR)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  value={newDutyPerPktLkr}
+                  onChange={(e) => setNewDutyPerPktLkr(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAddItem();
+                  }}
+                  placeholder="Auto"
+                  className="w-full text-xs rounded-lg border border-purple-200 bg-purple-50/40 py-2 px-2.5 text-right text-purple-800 font-bold"
+                />
+              </div>
+
+              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
                 <button
                   type="button"
                   onClick={handleAddItem}
@@ -1229,13 +1283,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                       <th className="py-2.5 px-3 w-12 text-center">#</th>
-                      <th className="py-2.5 px-4 min-w-[260px]">Product Name</th>
-                      <th className="py-2.5 px-3 w-28 text-right">Pkt Size (g)</th>
-                      <th className="py-2.5 px-3 w-28 text-right">No. Bag (Qty)</th>
-                      <th className="py-2.5 px-3 w-32 text-right">Total Unit</th>
-                      <th className="py-2.5 px-3 w-36 text-right">Price / Pkt (LKR)</th>
-                      <th className="py-2.5 px-4 w-44 text-right">Net Sell Amt (LKR)</th>
-                      <th className="py-2.5 px-3 w-14 text-center"></th>
+                      <th className="py-2.5 px-4 min-w-[230px]">Product Name</th>
+                      <th className="py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
+                      <th className="py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
+                      <th className="py-2.5 px-3 w-28 text-right">Total Unit</th>
+                      <th className="py-2.5 px-3 w-36 text-right text-purple-900 bg-purple-50/70">Duty / Pkt (LKR)</th>
+                      <th className="py-2.5 px-3 w-32 text-right">Price / Pkt (LKR)</th>
+                      <th className="py-2.5 px-4 w-40 text-right">Net Sell Amt (LKR)</th>
+                      <th className="py-2.5 px-3 w-12 text-center"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
@@ -1308,6 +1363,21 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           </div>
                         </td>
 
+                        <td className="py-2.5 px-3 text-right bg-purple-50/30">
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            value={Number(it.duty_per_pkt_lkr ?? 0)}
+                            onChange={(e) => handleUpdateItem(idx, 'duty_per_pkt_lkr', parseFloat(e.target.value) || 0)}
+                            className="w-24 text-right text-xs py-1 px-2 rounded border border-purple-200/70 hover:border-purple-400 focus:border-purple-600 font-bold text-purple-900 bg-white/80 focus:bg-white focus:outline-none"
+                            title="Per-packet customs duty (LKR) - edit to override"
+                          />
+                          <div className="text-[10px] text-purple-700/80 mt-0.5 tabular-nums">
+                            {it.duty_pct}% • Total: Rs {Number(it.total_duty_lkr ?? ((Number(it.duty_per_pkt_lkr) || 0) * it.total_unit)).toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                          </div>
+                        </td>
+
                         <td className="py-2.5 px-3 text-right">
                           <input
                             type="number"
@@ -1353,6 +1423,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       </td>
                       <td className="py-3 px-3 text-right font-extrabold text-blue-700 tabular-nums">
                         {totals.totalUnits.toLocaleString('en-US')}
+                      </td>
+                      <td className="py-3 px-3 text-right font-extrabold text-purple-900 bg-purple-100/50 text-xs tabular-nums">
+                        Rs {totals.totalDutyLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
                         ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
@@ -1437,7 +1510,19 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-purple-800">Duty:</span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={Number(it.duty_per_pkt_lkr ?? 0)}
+                          onChange={(e) => handleUpdateItem(idx, 'duty_per_pkt_lkr', parseFloat(e.target.value) || 0)}
+                          className="w-20 text-right text-xs py-1 px-2 rounded border border-purple-200 bg-purple-50/50 font-bold text-purple-900"
+                        />
+                        <span className="text-[10px] text-purple-600">({it.duty_pct}%)</span>
+                      </div>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] font-semibold text-slate-500">Rate (LKR):</span>
                         <input
@@ -1449,8 +1534,13 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           className="w-24 text-right text-xs py-1.5 px-2 rounded border border-slate-300 bg-emerald-50/50 font-bold text-emerald-800"
                         />
                       </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                      <span className="text-[11px] text-purple-700 font-medium">
+                        Total Duty: Rs {Number(it.total_duty_lkr ?? ((Number(it.duty_per_pkt_lkr) || 0) * it.total_unit)).toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                      </span>
                       <div className="text-right">
-                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Line Total</span>
+                        <span className="text-[10px] uppercase text-slate-400 font-semibold mr-1.5">Line Total</span>
                         <span className="text-sm font-extrabold text-slate-900">
                           Rs {Number(it.net_sell_amt_lkr).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>

@@ -517,6 +517,8 @@ export interface QuotationSimulationItem {
   matched_history?: boolean;
   hsn_code: string;
   duty_pct: number;
+  duty_per_pkt_lkr?: number;
+  total_duty_lkr?: number;
   landed_cost_lkr: number;
   price_per_pkt_lkr: number;
   net_sell_amt_lkr: number;
@@ -535,6 +537,7 @@ export interface QuotationSimulationResponse {
   totals: {
     total_bags: number;
     total_units: number;
+    total_duty_lkr?: number;
     total_sell_amt_lkr: number;
     total_sell_amt_usd: number;
   };

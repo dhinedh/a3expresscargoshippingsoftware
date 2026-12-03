@@ -786,6 +786,8 @@ export const apiClient = {
     units_per_bag?: number;
     last_vendor_price?: number;
     hsn_code?: string;
+    duty_per_pkt_lkr?: number;
+    duty_pct?: number;
     margin_pct?: number;
     lkr_inr_rate?: number;
     usd_rate?: number;
