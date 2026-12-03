@@ -306,7 +306,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans overflow-x-clip">
       {/* Top Dropdown Navbar */}
       <Navbar
         activeTab={activeTab}

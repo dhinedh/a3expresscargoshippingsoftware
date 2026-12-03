@@ -542,40 +542,40 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const selectedShipment = shipments.find((s) => s.id === selectedShipmentId);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
-      {/* Top Banner & Title Bar */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-                <Calculator className="w-5 h-5" />
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-16 overflow-x-clip">
+      {/* Top Banner & Title Bar (sticky below Navbar on desktop only so mobile never clips or overlaps) */}
+      <div className="bg-white border-b border-slate-200 lg:sticky lg:top-14 z-20 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                <Calculator className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Price Simulator</h1>
-                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Price Simulator</h1>
+                  <span className="px-2 py-0.5 text-[11px] sm:text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     AEC_17 Engine
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 line-clamp-2 sm:line-clamp-none">
                   Instant customer rough quotations powered by historical vendor purchase prices & customs duty
                 </p>
               </div>
             </div>
 
             {/* Quick Action Buttons */}
-            <div className="flex items-center flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full md:w-auto">
               <button
                 type="button"
                 onClick={() => setShowPriceDirectory(!showPriceDirectory)}
-                className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`col-span-2 sm:col-span-1 px-3 py-2 text-xs font-medium rounded-lg border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   showPriceDirectory
                     ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
                     : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-3.5 h-3.5 shrink-0" />
                 <span>Vendor Price Book ({vendorPrices.length})</span>
               </button>
 
@@ -583,30 +583,30 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 type="button"
                 onClick={handleCopyWhatsApp}
                 disabled={items.length === 0}
-                className="px-3 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied WhatsApp!' : 'Copy WhatsApp Quotation'}</span>
+                {copied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+                <span className="truncate">{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportExcel}
                 disabled={exporting || items.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>{exporting ? 'Exporting...' : 'Export AEC_17 Excel'}</span>
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{exporting ? 'Exporting...' : 'Export Excel'}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
         {/* Configuration Bar */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end">
             {/* Search & Select Customer */}
             <div className="relative" ref={customerBoxRef}>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
@@ -698,7 +698,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Load Demands from Shipment (Optional):
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <select
                   value={selectedShipmentId || ''}
                   onChange={(e) => {
@@ -712,7 +712,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       );
                     }
                   }}
-                  className="w-full text-sm rounded-lg border border-slate-300 bg-white py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium"
+                  className="w-full min-w-0 text-sm rounded-lg border border-slate-300 bg-white py-2 px-3 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium"
                 >
                   <option value="">-- Manual / Excel Only --</option>
                   {shipments.map((s) => (
@@ -873,14 +873,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
         {/* Historical Price Directory Drawer (Collapsible) */}
         {showPriceDirectory && (
-          <div className="bg-white rounded-xl border border-blue-200 p-5 shadow-md">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-blue-600" />
-                <h3 className="text-sm font-bold text-slate-900">Historical Vendor Purchase Prices (From Database)</h3>
-                <span className="text-xs text-slate-500">Click any item to add directly to quotation</span>
+          <div className="bg-white rounded-xl border border-blue-200 p-3.5 sm:p-5 shadow-md">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Search className="w-4 h-4 text-blue-600 shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900">Historical Vendor Purchase Prices</h3>
+                <span className="text-xs text-slate-500">Click any item to add to quote</span>
               </div>
-              <div className="w-64">
+              <div className="w-full sm:w-64">
                 <input
                   type="text"
                   value={priceSearch}
@@ -1214,19 +1214,19 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           </div>
 
           {/* Add Product Manually Bar at Bottom */}
-          <div ref={manualSectionRef} className="p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-2">
-            <div className="flex items-center justify-between">
+          <div ref={manualSectionRef} className="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
               <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-blue-600" />
-                Add Product Manually (Search Item Catalog / Tariff DB or type any product name)
+                <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>Add Product Manually (Search Catalog or type any product)</span>
               </span>
               <span className="text-[11px] text-slate-500">
-                Leave Cost (₹) blank to auto-fetch the Last Vendor Price from history
+                Leave Cost (₹) blank to auto-fetch Last Vendor Price
               </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-end">
-              <div className="lg:col-span-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2.5 items-end">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-5">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Product Name (Search or Type)
                 </label>
@@ -1238,7 +1238,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="lg:col-span-1">
+              <div className="col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Pkt (g)
                 </label>
@@ -1251,7 +1251,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="lg:col-span-1">
+              <div className="col-span-1 lg:col-span-1">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   No. Bags
                 </label>
@@ -1264,7 +1264,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="col-span-1 lg:col-span-2">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Units / Bag
                 </label>
@@ -1277,7 +1277,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="col-span-1 lg:col-span-2">
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Vendor Cost (₹ Opt.)
                 </label>
@@ -1295,7 +1295,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="lg:col-span-1">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-1">
                 <button
                   type="button"
                   onClick={handleAddItem}

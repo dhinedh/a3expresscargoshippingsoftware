@@ -15,7 +15,9 @@ import {
   Boxes,
   GitFork,
   Calculator,
-  LogOut
+  LogOut,
+  Menu,
+  X
 } from 'lucide-react';
 import type { AuthUser } from '../types';
 
@@ -41,6 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout
 }) => {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -62,27 +65,38 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleMenuClick = (action: () => void) => {
     action();
     setOpenMenu(null);
+    setMobileMenuOpen(false);
   };
 
   return (
-    <header className="bg-[#091E42] text-white border-b border-[#253858] sticky top-0 z-40 font-sans shadow-xs">
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
-        {/* Left Section: Brand Logo & Context Navigation */}
-        <div className="flex items-center gap-1.5 shrink-0" ref={navRef}>
+    <header className="bg-[#091E42] text-white border-b border-[#253858] sticky top-0 z-40 font-sans shadow-xs w-full">
+      <div className="max-w-[1600px] mx-auto px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2 min-w-0">
+        {/* Left Section: Mobile Hamburger, Brand Logo & Context Navigation */}
+        <div className="flex items-center gap-1.5 min-w-0" ref={navRef}>
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(prev => !prev)}
+            className="lg:hidden p-1.5 rounded-md text-[#DEEBFF] hover:text-white hover:bg-[#172B4D] transition-colors shrink-0 cursor-pointer"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
           {/* Logo & Brand */}
           <div
             className="flex items-center gap-2 cursor-pointer py-1 select-none shrink-0"
-            onClick={() => setActiveTab('shipments')}
+            onClick={() => handleMenuClick(() => setActiveTab('shipments'))}
             title="A3 Express Cargo - Home"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0C66E4] hover:bg-[#0052CC] text-white flex items-center justify-center shadow-xs transition-colors">
-              <Ship className="w-4.5 h-4.5" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#0C66E4] hover:bg-[#0052CC] text-white flex items-center justify-center shadow-xs transition-colors shrink-0">
+              <Ship className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-black tracking-tight text-white font-mono whitespace-nowrap">
+              <span className="text-xs sm:text-sm font-black tracking-tight text-white font-mono whitespace-nowrap">
                 A3 EXPRESS
               </span>
-              <span className="text-[10px] font-bold bg-[#172B4D] text-[#4C9AFF] px-1.5 py-0.5 rounded border border-[#253858] font-mono">
+              <span className="hidden sm:inline-block text-[10px] font-bold bg-[#172B4D] text-[#4C9AFF] px-1.5 py-0.5 rounded border border-[#253858] font-mono">
                 CARGO
               </span>
             </div>
@@ -301,7 +315,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden sm:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Settings & Dashboard"
           >
             <Settings className="w-4 h-4" />
@@ -311,7 +325,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => alert('A3 Express Cargo Enterprise v2.0\nRefer to the Sidebar pipeline steps to manage customer requirements, vendor allocations, and export documents.')}
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden sm:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Help & Guidance"
           >
             <HelpCircle className="w-4 h-4" />
@@ -376,15 +390,113 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold text-red-300 hover:text-white bg-[#172B4D] hover:bg-red-600/80 border border-[#253858] hover:border-red-500 transition-all whitespace-nowrap cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold text-red-300 hover:text-white bg-[#172B4D] hover:bg-red-600/80 border border-[#253858] hover:border-red-500 transition-all whitespace-nowrap cursor-pointer"
               title="Log out"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Log out</span>
+              <span>Log out</span>
             </button>
           )}
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer (< lg) */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-[#091E42] border-t border-[#253858] px-3 py-3 space-y-1.5 shadow-xl">
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('shipments'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'shipments' || activeTab === 'shipment_detail' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Package className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Shipments</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('simulator'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'simulator' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Calculator className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Price Simulator</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('customers'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'customers' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Users className="w-4 h-4 text-blue-400 shrink-0" />
+              <span>Customers</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('vendors'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'vendors' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Truck className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>Vendors</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('items'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'items' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Boxes className="w-4 h-4 text-indigo-400 shrink-0" />
+              <span>Item Catalog</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('tariff'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'tariff' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Tariff Explorer</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('tracking'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'tracking' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <GitFork className="w-4 h-4 text-[#4C9AFF] shrink-0" />
+              <span>Tracking</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('dashboard'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'dashboard' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4 text-purple-400 shrink-0" />
+              <span>Analytics</span>
+            </button>
+          </div>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={() => handleMenuClick(onLogout)}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#172B4D] text-red-300 border border-[#253858] text-xs font-bold mt-2"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 };
