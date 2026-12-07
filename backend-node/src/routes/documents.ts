@@ -712,7 +712,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
     pl.getCell('H2').value = "Exporter's Ref"; pl.getCell('H2').font = cambria10Bold; pl.getCell('H2').alignment = { horizontal: 'left', vertical: 'middle' }; boxRange(pl, 2, 8, 2, 9, thinSide);
     pl.getCell('E3').value = data.invoiceNoDate; pl.getCell('E3').font = cambria10; pl.getCell('E3').alignment = { horizontal: 'left', vertical: 'middle' }; boxRange(pl, 3, 5, 3, 7, thinSide);
     boxRange(pl, 3, 8, 3, 9, thinSide);
-    for (let r = 4; r <= 7; r++) boxRange(pl, r, 5, r, 9, thinSide);
+    boxRange(pl, 4, 5, 7, 9, thinSide);
     pl.getCell('E5').value = 'Other Reference(s):'; pl.getCell('E5').font = cambria10Bold; pl.getCell('E5').alignment = { horizontal: 'left', vertical: 'middle' };
 
     pl.getCell('E8').value = 'Country of Origin '; pl.getCell('E8').font = cambria9Bold; pl.getCell('E8').alignment = { horizontal: 'left', vertical: 'middle' }; boxRange(pl, 8, 5, 8, 6, thinSide);
@@ -720,9 +720,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
 
     pl.mergeCells('E9:F9'); pl.getCell('E9').value = 'INDIA'; pl.getCell('E9').font = cambria9Bold; pl.getCell('E9').alignment = { horizontal: 'center', vertical: 'middle' }; boxRange(pl, 9, 5, 9, 6, thinSide);
     pl.mergeCells('G9:I9'); pl.getCell('G9').value = 'SRI LANKA'; pl.getCell('G9').font = cambria10; pl.getCell('G9').alignment = { horizontal: 'center', vertical: 'middle' }; boxRange(pl, 9, 7, 9, 9, thinSide);
-    boxRange(pl, 10, 5, 10, 9, thinSide);
-    boxRange(pl, 11, 5, 11, 9, thinSide);
-    boxRange(pl, 12, 5, 12, 9, thinSide);
+    boxRange(pl, 10, 5, 12, 9, thinSide);
 
     // Consignee & Buyer A12:I17
     pl.getRow(12).height = 12.5;
