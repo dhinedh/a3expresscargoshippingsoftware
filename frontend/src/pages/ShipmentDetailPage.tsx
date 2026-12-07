@@ -2462,7 +2462,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                      <span>Official AEC-10 Colombo Bank Document</span>
+                      <span>Official Invoice &amp; Bank Document</span>
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
@@ -2472,7 +2472,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
                   </div>
                   <p className="text-[11px] text-emerald-800">
-                    Exact format matching <b>AEC-10 CMB BANK DOCUMENT</b> with C&F USD Commercial Invoice.
+                    Exact format matching <b>A3 AEC 14 INVOICE BANK DOC</b> (C&amp;F USD Invoice + Packing List).
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <a

@@ -1,58 +1,985 @@
 import { Router } from 'express';
 import ExcelJS from 'exceljs';
+import PDFDocument from 'pdfkit';
 import { db } from '../db/sqlite.js';
 export const documentsRouter = Router();
+// ── Shared Helpers for Official A3 Invoice & Bank Document (AEC 14 Format) ──
+function formatDocDate(dateStr) {
+    const raw = String(dateStr || '').trim();
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch)
+        return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+    if (raw)
+        return raw;
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}.${now.getFullYear()}`;
+}
+function normalizeUnitCode(unit) {
+    const u = String(unit || 'PCS').trim().toUpperCase();
+    if (u === 'KG' || u === 'KGS')
+        return 'KGS';
+    if (u === 'PC' || u === 'PCS' || u === 'PKT' || u === 'PKTS')
+        return 'PCS';
+    if (u === 'NO' || u === 'NOS')
+        return 'NOS';
+    if (u === 'L' || u === 'LTR' || u === 'LTRS')
+        return 'LTR';
+    if (u === 'BAG' || u === 'BAGS')
+        return 'BAGS';
+    return u || 'PCS';
+}
+function numberToWordsInt(n) {
+    const ones = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+        'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+    const tens = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+    const scales = ['', 'THOUSAND', 'MILLION', 'BILLION'];
+    if (n === 0)
+        return 'ZERO';
+    const chunkWords = (num) => {
+        const parts = [];
+        if (num >= 100) {
+            parts.push(ones[Math.floor(num / 100)] + ' HUNDRED');
+            num %= 100;
+        }
+        if (num >= 20) {
+            const t = tens[Math.floor(num / 10)];
+            const o = ones[num % 10];
+            parts.push(o ? `${t} ${o}` : t);
+        }
+        else if (num > 0) {
+            parts.push(ones[num]);
+        }
+        return parts.join(' ');
+    };
+    let rem = Math.floor(n);
+    let scaleIdx = 0;
+    const out = [];
+    while (rem > 0) {
+        const chunk = rem % 1000;
+        if (chunk > 0) {
+            const cw = chunkWords(chunk);
+            out.unshift(scales[scaleIdx] ? `${cw} ${scales[scaleIdx]}` : cw);
+        }
+        rem = Math.floor(rem / 1000);
+        scaleIdx++;
+    }
+    return out.join(' ').trim();
+}
+function formatCnfUsdWords(amount) {
+    const rounded = Math.round(Math.max(0, amount) * 100);
+    const dollars = Math.floor(rounded / 100);
+    const cents = rounded % 100;
+    const dollarWords = numberToWordsInt(dollars);
+    if (cents > 0) {
+        return `(C&F US DOLLARS : ${dollarWords} CENTS ${numberToWordsInt(cents)} ONLY)`;
+    }
+    return `(C&F US DOLLARS : ${dollarWords} ONLY)`;
+}
+function splitConsigneeAddress(cust) {
+    const lines = [];
+    lines.push(cust?.name ? String(cust.name).toUpperCase().trim() : 'CONSIGNEE');
+    const addrRaw = String(cust?.address || '').trim();
+    if (addrRaw) {
+        const parts = addrRaw
+            .split(/\r?\n|,\s*/)
+            .map((p) => p.trim().toUpperCase())
+            .filter(Boolean);
+        if (parts.length <= 2) {
+            for (const p of parts)
+                lines.push(p);
+        }
+        else {
+            lines.push(parts.slice(0, Math.ceil(parts.length / 2)).join(', ') + ',');
+            lines.push(parts.slice(Math.ceil(parts.length / 2)).join(', '));
+        }
+    }
+    else {
+        lines.push('COLOMBO,');
+    }
+    const country = String(cust?.country || 'SRI LANKA').toUpperCase().replace(/\.$/, '') + '.';
+    if (!lines.some((l) => l.includes('SRI LANKA'))) {
+        lines.push(country);
+    }
+    return lines.slice(0, 4);
+}
+function buildBankDocData(shipmentId) {
+    const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
+    if (!s)
+        return null;
+    const products = getShipmentProductsForDocs(shipmentId);
+    const cust = db.get(`SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1`, shipmentId);
+    const shipmentNo = s.shipment_number || s.shipment_no || `SHP-${s.id}`;
+    const formattedDate = formatDocDate(s.shipment_date);
+    const lkrInrRate = Number(s.lkr_inr_rate) || 3.65;
+    const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 93.0);
+    const usdLkrRate = Number(s.usd_rate) || (usdRateInr * lkrInrRate);
+    const marginPct = Number(s.colombo_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
+    let totalCnfUsd = 0;
+    let totalFreightLkr = 0;
+    const invoiceItems = products.map((p, idx) => {
+        const qty = parseFloat(p.quantity || 1) || 0;
+        let unitInr = parseFloat(p.indian_price || p.purchase_price || 0) || 0;
+        if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
+            unitInr = unitInr / lkrInrRate;
+        }
+        const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
+        const amountUsd = Math.round(qty * rateUsd * 100) / 100;
+        totalCnfUsd += amountUsd;
+        totalFreightLkr += parseFloat(p.freight_allocation_lkr || 0) || 0;
+        return {
+            sl: idx + 1,
+            description: String(p.product_name || '').toUpperCase().trim(),
+            hsCode: String(p.hsn_code || '-').replace(/\./g, '').trim(),
+            quantity: Math.round(qty * 1000) / 1000,
+            unit: normalizeUnitCode(p.unit),
+            rateUsd,
+            amountUsd,
+        };
+    });
+    totalCnfUsd = Math.round(totalCnfUsd * 100) / 100;
+    let freightUsd = 0;
+    if (totalFreightLkr > 0 && usdLkrRate > 0) {
+        freightUsd = Math.round((totalFreightLkr / usdLkrRate) * 100) / 100;
+    }
+    else {
+        const expUsd = ((Number(s.common_expenses_inr) || 0) / (usdRateInr || 93)) +
+            ((Number(s.common_expenses_lkr) || 0) / (usdLkrRate || 305));
+        freightUsd = Math.round(expUsd * 100) / 100;
+    }
+    freightUsd = Math.max(0, Math.min(freightUsd, totalCnfUsd));
+    const costUsd = Math.round((totalCnfUsd - freightUsd) * 100) / 100;
+    // Build Packing List rows: prefer saved continuous packing lists if available
+    let savedPlItems = [];
+    try {
+        savedPlItems = db.all(`SELECT pli.*
+       FROM shipment_packing_list_items pli
+       JOIN shipment_packing_lists pl ON pli.packing_list_id = pl.id
+       WHERE pl.shipment_id = ?
+       ORDER BY pli.id ASC`, shipmentId);
+    }
+    catch { /* table may not exist */ }
+    const productUnitMap = new Map();
+    for (const p of products) {
+        productUnitMap.set(String(p.product_name || '').toUpperCase().trim(), normalizeUnitCode(p.unit));
+    }
+    let runningMark = 1;
+    let totalPkgs = 0;
+    let totalNetWt = 0;
+    let totalGrossWt = 0;
+    const packingItems = (savedPlItems.length > 0 ? savedPlItems : products).map((row) => {
+        const isPl = savedPlItems.length > 0;
+        const desc = String(row.product_name || '').toUpperCase().trim();
+        const pkgsCount = Math.max(1, parseInt(isPl ? (row.cartons_count || 1) : (row.no_bags_qty || row.cartons_count || 1), 10) || 1);
+        const startMark = runningMark;
+        const endMark = runningMark + pkgsCount - 1;
+        runningMark = endMark + 1;
+        const markRange = pkgsCount === 1 ? `${startMark}` : `${startMark} - ${endMark}`;
+        const rawUnit = isPl ? (productUnitMap.get(desc) || 'PCS') : normalizeUnitCode(row.unit);
+        const pkgKind = /bag/i.test(String(row.unit || row.notes || '')) || rawUnit === 'BAGS' ? 'BAGS' : 'CARTON';
+        const qty = parseFloat(isPl ? (row.qty_units ?? 0) : (row.quantity ?? 1)) || 0;
+        const qtyUnit = (rawUnit === 'BAGS' || rawUnit === 'CARTON' || rawUnit === 'CARTONS')
+            ? (rawUnit === 'BAGS' ? 'KGS' : 'PCS')
+            : rawUnit;
+        const netWt = Math.round((parseFloat(row.net_weight_kg || row.weight_val || 0) || 0) * 1000) / 1000;
+        const grossWt = Math.round((parseFloat(row.gross_weight_kg || (netWt > 0 ? netWt * 1.02 : pkgsCount * 25)) || 0) * 1000) / 1000;
+        totalPkgs += pkgsCount;
+        totalNetWt += netWt;
+        totalGrossWt += grossWt;
+        return {
+            markRange,
+            pkgsCount,
+            pkgKind,
+            description: desc,
+            qty: Math.round(qty * 1000) / 1000,
+            unit: qtyUnit,
+            netWt,
+            grossWt,
+        };
+    });
+    totalNetWt = Math.round(totalNetWt * 1000) / 1000;
+    totalGrossWt = Math.round(totalGrossWt * 1000) / 1000;
+    const destinationUpper = String(s.destination || 'COLOMBO, SRILANKA').toUpperCase().replace('COLOMBO PORT, SRI LANKA', 'COLOMBO, SRILANKA');
+    return {
+        shipment: s,
+        shipmentNo,
+        invoiceNoDate: `${shipmentNo}   DT. ${formattedDate}`,
+        consigneeLines: splitConsigneeAddress(cust),
+        destinationUpper,
+        invoiceItems,
+        packingItems,
+        totalPkgs,
+        totalCnfUsd,
+        freightUsd,
+        costUsd,
+        totalNetWt,
+        totalGrossWt,
+        amountInWords: formatCnfUsdWords(totalCnfUsd),
+    };
+}
 // GET /api/v1/shipments/:shipmentId/documents/cmb-bank-excel
+// Exact format matching "A3 AEC 14  INVOICE  BANK DOC.xls" (Sheet 1: INVOICE, Sheet 2: PACKING LIST)
 documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (req, res) => {
     try {
         const shipmentId = parseInt(req.params.shipmentId, 10);
-        const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
-        if (!s)
+        const data = buildBankDocData(shipmentId);
+        if (!data)
             return res.status(404).json({ detail: 'Shipment not found' });
-        const products = db.all(`SELECT * FROM shipment_products WHERE shipment_id = ? AND is_active = 1`, shipmentId);
         const workbook = new ExcelJS.Workbook();
-        workbook.creator = 'A3 Express Software';
-        const sheet = workbook.addWorksheet('Bank Document CMB');
-        sheet.columns = [
-            { header: 'SL NO', key: 'sl', width: 8 },
-            { header: 'DESCRIPTION OF GOODS', key: 'desc', width: 35 },
-            { header: 'HS CODE', key: 'hsn', width: 15 },
-            { header: 'QUANTITY', key: 'qty', width: 12 },
-            { header: 'UNIT', key: 'unit', width: 10 },
-            { header: 'UNIT PRICE (LKR)', key: 'price', width: 18 },
-            { header: 'TOTAL AMOUNT (LKR)', key: 'total', width: 22 },
-        ];
-        sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-        let sl = 1;
-        let grandTotal = 0;
-        for (const p of products) {
-            const qty = parseFloat(p.quantity || 1);
-            const price = parseFloat(p.final_quotation_price || p.suggested_price || 0);
-            const total = qty * price;
-            grandTotal += total;
-            sheet.addRow({
-                sl: sl++,
-                desc: p.product_name,
-                hsn: p.hsn_code || '-',
-                qty,
-                unit: p.unit || 'PCS',
-                price: Math.round(price * 100) / 100,
-                total: Math.round(total * 100) / 100,
-            });
-        }
-        const totalRow = sheet.addRow({
-            sl: '',
-            desc: 'GRAND TOTAL',
-            hsn: '',
-            qty: '',
-            unit: '',
-            price: '',
-            total: Math.round(grandTotal * 100) / 100,
+        workbook.creator = 'A3 Express Cargo';
+        const thinSide = { style: 'thin', color: { argb: 'FF000000' } };
+        const medSide = { style: 'medium', color: { argb: 'FF000000' } };
+        const setBorder = (cell, edges) => {
+            cell.border = { ...(cell.border || {}), ...edges };
+        };
+        const boxRange = (ws, r1, c1, r2, c2, edge = thinSide) => {
+            for (let r = r1; r <= r2; r++) {
+                for (let c = c1; c <= c2; c++) {
+                    const cell = ws.getRow(r).getCell(c);
+                    const b = { ...(cell.border || {}) };
+                    if (r === r1)
+                        b.top = edge;
+                    if (r === r2)
+                        b.bottom = edge;
+                    if (c === c1)
+                        b.left = edge;
+                    if (c === c2)
+                        b.right = edge;
+                    cell.border = b;
+                }
+            }
+        };
+        // ═══════════════════════════════════════════════════════════════════════════
+        // SHEET 1: INVOICE (Exact A3 AEC 14 INVOICE BANK DOC layout, Cols A..K)
+        // ═══════════════════════════════════════════════════════════════════════════
+        const inv = workbook.addWorksheet('INVOICE', {
+            pageSetup: {
+                orientation: 'portrait',
+                paperSize: 9,
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 1,
+                margins: { left: 34 / 72, right: 19.8 / 72, top: 21.3 / 72, bottom: 14.2 / 72, header: 0.2, footer: 0.2 },
+            },
         });
-        totalRow.font = { bold: true };
+        inv.views = [{ showGridLines: false }];
+        inv.columns = [
+            { width: 6.64 },
+            { width: 8.0 },
+            { width: 5.55 },
+            { width: 10.0 },
+            { width: 8.2 },
+            { width: 4.09 },
+            { width: 12.2 },
+            { width: 9.73 },
+            { width: 8.64 },
+            { width: 8.82 },
+            { width: 14.45 },
+        ];
+        const cambria10 = { name: 'Cambria', size: 10 };
+        const cambria10Bold = { name: 'Cambria', size: 10, bold: true };
+        // Row 1: INVOICE Title
+        inv.getRow(1).height = 16;
+        inv.mergeCells('A1:K1');
+        inv.getCell('A1').value = 'INVOICE';
+        inv.getCell('A1').font = { name: 'Cambria', size: 12, bold: true };
+        inv.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 1, 1, 1, 11, thinSide);
+        // Rows 2-11 Left: EXPORTER & BRANCH OFFICE
+        inv.getRow(2).height = 13.5;
+        inv.mergeCells('A2:E2');
+        inv.getCell('A2').value = 'EXPORTER';
+        inv.getCell('A2').font = cambria10Bold;
+        inv.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 2, 1, 2, 5, thinSide);
+        const exporterLines = [
+            'A3 EXPRESS CARGO,',
+            'NO.20, SUNDRAM 3RD STREET,',
+            'FIRST LINE, VYASARPADI,',
+            'CHENNAI-600 039',
+            'INDIA',
+        ];
+        exporterLines.forEach((line, idx) => {
+            const r = 3 + idx;
+            inv.getRow(r).height = idx === 1 ? 11 : 12;
+            inv.getCell(`A${r}`).value = line;
+            inv.getCell(`A${r}`).font = cambria10;
+            inv.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        });
+        inv.getRow(8).height = 12;
+        boxRange(inv, 3, 1, 8, 5, thinSide);
+        const branchLines = [
+            'BRANCH OFFICE : ',
+            'OLD NO.127, NEW NO.20, NEW STREET, ',
+            'MANNADY, CHENNAI - 600001.',
+        ];
+        branchLines.forEach((line, idx) => {
+            const r = 9 + idx;
+            inv.getRow(r).height = 12;
+            inv.getCell(`A${r}`).value = line;
+            inv.getCell(`A${r}`).font = cambria10;
+            inv.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        });
+        boxRange(inv, 9, 1, 11, 5, thinSide);
+        // Rows 2-11 Right: Invoice No & Date, Exporter's Ref, Other Reference(s)
+        inv.getCell('F2').value = 'Invoice No.& Date';
+        inv.getCell('F2').font = cambria10Bold;
+        inv.getCell('F2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 2, 6, 2, 9, thinSide);
+        inv.getCell('J2').value = "Exporter's Ref";
+        inv.getCell('J2').font = cambria10Bold;
+        inv.getCell('J2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 2, 10, 2, 11, thinSide);
+        inv.getCell('F3').value = data.invoiceNoDate;
+        inv.getCell('F3').font = cambria10;
+        inv.getCell('F3').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 3, 6, 3, 9, thinSide);
+        boxRange(inv, 3, 10, 3, 11, thinSide);
+        for (let r = 4; r <= 11; r++) {
+            boxRange(inv, r, 6, r, 11, thinSide);
+        }
+        inv.getCell('F5').value = 'Other Reference(s):';
+        inv.getCell('F5').font = cambria10Bold;
+        inv.getCell('F5').alignment = { horizontal: 'left', vertical: 'middle' };
+        // Rows 12-17 Left: CONSIGNEE
+        inv.getRow(12).height = 13.5;
+        inv.mergeCells('A12:E12');
+        inv.getCell('A12').value = 'CONSIGNEE';
+        inv.getCell('A12').font = cambria10Bold;
+        inv.getCell('A12').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 12, 1, 12, 5, thinSide);
+        for (let r = 13; r <= 17; r++) {
+            inv.getRow(r).height = 12.5;
+            const line = data.consigneeLines[r - 13];
+            if (line) {
+                inv.getCell(`A${r}`).value = line;
+                inv.getCell(`A${r}`).font = cambria10;
+                inv.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+            }
+        }
+        inv.mergeCells('A17:E17');
+        boxRange(inv, 13, 1, 17, 5, thinSide);
+        // Rows 12-17 Right: Country of Origin, Destination & Buyer (Bank)
+        inv.mergeCells('F12:I12');
+        inv.getCell('F12').value = 'Country of Origin and Payment';
+        inv.getCell('F12').font = cambria10Bold;
+        inv.getCell('F12').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 12, 6, 12, 9, thinSide);
+        inv.mergeCells('J12:K12');
+        inv.getCell('J12').value = 'Country of Final Destination';
+        inv.getCell('J12').font = cambria10Bold;
+        inv.getCell('J12').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 12, 10, 12, 11, thinSide);
+        inv.mergeCells('F13:I13');
+        inv.getCell('F13').value = 'INDIA';
+        inv.getCell('F13').font = cambria10;
+        inv.getCell('F13').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 13, 6, 13, 9, thinSide);
+        inv.mergeCells('J13:K13');
+        inv.getCell('J13').value = 'SRI LANKA';
+        inv.getCell('J13').font = cambria10;
+        inv.getCell('J13').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 13, 10, 13, 11, thinSide);
+        inv.getCell('F14').value = 'Buyer (if other than consignee)';
+        inv.getCell('F14').font = cambria10Bold;
+        inv.getCell('F14').alignment = { horizontal: 'left', vertical: 'middle' };
+        inv.getCell('F15').value = 'PAN ASIA BANK PLC';
+        inv.getCell('F15').font = cambria10;
+        inv.getCell('F15').alignment = { horizontal: 'left', vertical: 'middle' };
+        inv.getCell('F16').value = 'NO 94 KEYZER STREET BRANCH';
+        inv.getCell('F16').font = cambria10;
+        inv.getCell('F16').alignment = { horizontal: 'left', vertical: 'middle' };
+        inv.getCell('F17').value = 'COLOMBO -11 SRI LANKA';
+        inv.getCell('F17').font = cambria10;
+        inv.getCell('F17').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(inv, 14, 6, 17, 11, thinSide);
+        // Rows 18-21: Vessel / Port / Terms
+        inv.getRow(18).height = 12;
+        inv.mergeCells('A18:C18');
+        inv.getCell('A18').value = 'Vessel / Flight No';
+        inv.getCell('A18').font = cambria10Bold;
+        inv.getCell('A18').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 18, 1, 18, 3, thinSide);
+        inv.mergeCells('D18:E18');
+        inv.getCell('D18').value = 'Port of Loading';
+        inv.getCell('D18').font = cambria10Bold;
+        inv.getCell('D18').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 18, 4, 18, 5, thinSide);
+        inv.getCell('F18').value = 'Terms of Delivery and Payment';
+        inv.getCell('F18').font = cambria10Bold;
+        inv.getCell('F18').alignment = { horizontal: 'left', vertical: 'middle' };
+        inv.getRow(19).height = 12.5;
+        inv.mergeCells('A19:C19');
+        inv.getCell('A19').value = 'BY SEA';
+        inv.getCell('A19').font = cambria10;
+        inv.getCell('A19').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 19, 1, 19, 3, thinSide);
+        inv.mergeCells('D19:E19');
+        inv.getCell('D19').value = 'CHENNAI, INDIA';
+        inv.getCell('D19').font = cambria10;
+        inv.getCell('D19').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 19, 4, 19, 5, thinSide);
+        inv.mergeCells('F19:K19');
+        inv.getRow(20).height = 11.5;
+        inv.mergeCells('A20:C20');
+        inv.getCell('A20').value = 'Port of Discharge';
+        inv.getCell('A20').font = cambria10Bold;
+        inv.getCell('A20').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 20, 1, 20, 3, thinSide);
+        inv.mergeCells('D20:E20');
+        inv.getCell('D20').value = 'Place of Delivery';
+        inv.getCell('D20').font = cambria10Bold;
+        inv.getCell('D20').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 20, 4, 20, 5, thinSide);
+        inv.mergeCells('F20:K20');
+        inv.getCell('F20').value = 'C & F D A 30 DAYS';
+        inv.getCell('F20').font = cambria10;
+        inv.getCell('F20').alignment = { horizontal: 'center', vertical: 'bottom' };
+        inv.getRow(21).height = 15.8;
+        inv.mergeCells('A21:C21');
+        inv.getCell('A21').value = data.destinationUpper;
+        inv.getCell('A21').font = cambria10;
+        inv.getCell('A21').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 21, 1, 21, 3, thinSide);
+        inv.mergeCells('D21:E21');
+        inv.getCell('D21').value = data.destinationUpper;
+        inv.getCell('D21').font = cambria10;
+        inv.getCell('D21').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 21, 4, 21, 5, thinSide);
+        boxRange(inv, 18, 6, 21, 11, thinSide);
+        // Rows 22-24: Table Header
+        inv.getRow(22).height = 12.8;
+        inv.getRow(23).height = 12.5;
+        inv.getRow(24).height = 12.5;
+        inv.mergeCells('A22:B22');
+        inv.getCell('A22').value = 'Marks & Nos.';
+        inv.getCell('A22').font = cambria10Bold;
+        inv.getCell('A22').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 22, 1, 22, 2, thinSide);
+        inv.mergeCells('C22:D22');
+        inv.getCell('C22').value = 'No & kind of Pkgs.';
+        inv.getCell('C22').font = cambria10Bold;
+        inv.getCell('C22').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 22, 3, 22, 4, thinSide);
+        inv.mergeCells('E22:I23');
+        inv.getCell('E22').value = 'Description of Goods';
+        inv.getCell('E22').font = cambria10Bold;
+        inv.getCell('E22').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 22, 5, 23, 9, thinSide);
+        inv.getCell('J22').font = cambria10Bold;
+        inv.getCell('J23').value = 'RATE';
+        inv.getCell('J23').font = cambria10Bold;
+        inv.getCell('J23').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 22, 10, 23, 10, thinSide);
+        inv.mergeCells('K22:K23');
+        inv.getCell('K22').value = 'Amount IN USD';
+        inv.getCell('K22').font = cambria10Bold;
+        inv.getCell('K22').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        boxRange(inv, 22, 11, 23, 11, thinSide);
+        inv.mergeCells('A23:B23');
+        inv.getCell('A23').value = 'AT/CMB';
+        inv.getCell('A23').font = cambria10;
+        inv.getCell('A23').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        boxRange(inv, 23, 1, 23, 2, thinSide);
+        inv.mergeCells('C23:D23');
+        inv.getCell('C23').value = `${data.totalPkgs} PKGS`;
+        inv.getCell('C23').font = cambria10;
+        inv.getCell('C23').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 23, 3, 23, 4, thinSide);
+        const pkgRangeEnd = String(Math.max(1, data.totalPkgs)).padStart(3, '0');
+        inv.mergeCells('A24:B24');
+        inv.getCell('A24').value = `01 TO ${pkgRangeEnd}`;
+        inv.getCell('A24').font = cambria10;
+        inv.getCell('A24').alignment = { horizontal: 'center', vertical: 'middle' };
+        for (let c = 1; c <= 6; c++)
+            setBorder(inv.getRow(24).getCell(c), { top: thinSide });
+        setBorder(inv.getRow(24).getCell(6), { right: thinSide });
+        inv.getCell('G24').value = 'HS CODE ';
+        inv.getCell('G24').font = cambria10Bold;
+        inv.getCell('G24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 24, 7, 24, 7, thinSide);
+        inv.mergeCells('H24:I24');
+        inv.getCell('H24').value = 'Quantity';
+        inv.getCell('H24').font = cambria10Bold;
+        inv.getCell('H24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 24, 8, 24, 9, thinSide);
+        inv.getCell('J24').value = 'C&F';
+        inv.getCell('J24').font = cambria10Bold;
+        inv.getCell('J24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 24, 10, 24, 10, thinSide);
+        inv.getCell('K24').value = 'C&F USD';
+        inv.getCell('K24').font = cambria10Bold;
+        inv.getCell('K24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(inv, 24, 11, 24, 11, thinSide);
+        // Row 25: Spacer
+        inv.getRow(25).height = 12.5;
+        for (const c of [7, 8, 9, 10, 11])
+            setBorder(inv.getRow(25).getCell(c), { top: thinSide });
+        const firstItemRow = 26;
+        const lastItemRow = firstItemRow + Math.max(data.invoiceItems.length, 1) - 1;
+        const costRow = Math.max(lastItemRow + 3, 46);
+        const freightRow = costRow + 1;
+        const cnfRow = costRow + 2;
+        const totalRow = Math.max(cnfRow + 4, 52);
+        // Populate item rows
+        data.invoiceItems.forEach((item, idx) => {
+            const r = firstItemRow + idx;
+            const row = inv.getRow(r);
+            row.height = 12.8;
+            row.getCell(1).value = item.sl;
+            row.getCell(1).font = cambria10;
+            row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(2).value = item.description;
+            row.getCell(2).font = cambria10;
+            row.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
+            row.getCell(7).value = item.hsCode;
+            row.getCell(7).font = cambria10;
+            row.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(7).numFmt = '@';
+            row.getCell(8).value = item.quantity;
+            row.getCell(8).font = cambria10;
+            row.getCell(8).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(8).numFmt = Number.isInteger(item.quantity) ? '0' : '0.##';
+            row.getCell(9).value = item.unit;
+            row.getCell(9).font = cambria10;
+            row.getCell(9).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(10).value = item.rateUsd;
+            row.getCell(10).font = cambria10;
+            row.getCell(10).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(10).numFmt = '0.00';
+            row.getCell(11).value = { formula: `H${r}*J${r}`, result: item.amountUsd };
+            row.getCell(11).font = cambria10;
+            row.getCell(11).alignment = { horizontal: 'right', vertical: 'middle' };
+            row.getCell(11).numFmt = '0.00';
+        });
+        // COST USD / FREIGHT USD / TOTAL C&F USD inside cols G..I
+        inv.getCell(`G${costRow}`).value = 'COST USD';
+        inv.getCell(`G${costRow}`).font = cambria10Bold;
+        inv.getCell(`G${costRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        inv.getCell(`I${costRow}`).value = { formula: `I${cnfRow}-I${freightRow}`, result: data.costUsd };
+        inv.getCell(`I${costRow}`).font = cambria10Bold;
+        inv.getCell(`I${costRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        inv.getCell(`I${costRow}`).numFmt = '0.00';
+        inv.getCell(`G${freightRow}`).value = 'FREIGHT USD';
+        inv.getCell(`G${freightRow}`).font = cambria10Bold;
+        inv.getCell(`G${freightRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        inv.getCell(`I${freightRow}`).value = data.freightUsd;
+        inv.getCell(`I${freightRow}`).font = cambria10Bold;
+        inv.getCell(`I${freightRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        inv.getCell(`I${freightRow}`).numFmt = '0.00';
+        inv.getCell(`G${cnfRow}`).value = 'TOTAL C&F USD';
+        inv.getCell(`G${cnfRow}`).font = cambria10Bold;
+        inv.getCell(`G${cnfRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        inv.getCell(`I${cnfRow}`).value = { formula: `K${totalRow}`, result: data.totalCnfUsd };
+        inv.getCell(`I${cnfRow}`).font = cambria10Bold;
+        inv.getCell(`I${cnfRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        inv.getCell(`I${cnfRow}`).numFmt = '0.00';
+        // Apply vertical table column borders across rows 25..(totalRow - 1)
+        for (let r = 25; r < totalRow; r++) {
+            inv.getRow(r).height = inv.getRow(r).height || 12.5;
+            setBorder(inv.getRow(r).getCell(6), { right: thinSide });
+            setBorder(inv.getRow(r).getCell(7), { left: thinSide, right: thinSide });
+            setBorder(inv.getRow(r).getCell(8), { left: thinSide, right: thinSide });
+            setBorder(inv.getRow(r).getCell(9), { left: thinSide, right: thinSide });
+            setBorder(inv.getRow(r).getCell(10), { left: thinSide, right: thinSide });
+            setBorder(inv.getRow(r).getCell(11), { left: thinSide });
+        }
+        // Bottom Total Row
+        inv.getRow(totalRow).height = 12.5;
+        inv.getCell(`J${totalRow}`).value = 'TOTAL';
+        inv.getCell(`J${totalRow}`).font = cambria10Bold;
+        inv.getCell(`J${totalRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        inv.getCell(`K${totalRow}`).value = {
+            formula: data.invoiceItems.length > 0 ? `SUM(K${firstItemRow}:K${lastItemRow})` : '0',
+            result: data.totalCnfUsd,
+        };
+        inv.getCell(`K${totalRow}`).font = cambria10Bold;
+        inv.getCell(`K${totalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        inv.getCell(`K${totalRow}`).numFmt = '0.00';
+        for (let c = 1; c <= 11; c++) {
+            setBorder(inv.getRow(totalRow).getCell(c), { bottom: thinSide });
+        }
+        setBorder(inv.getRow(totalRow).getCell(6), { right: thinSide });
+        for (const c of [7, 8, 9, 10]) {
+            setBorder(inv.getRow(totalRow).getCell(c), { left: thinSide, right: thinSide });
+        }
+        setBorder(inv.getRow(totalRow).getCell(11), { left: thinSide, top: thinSide, bottom: thinSide });
+        // Amount in words + Signature & Declaration footer
+        const wordsRow = totalRow + 2;
+        const sigRow = totalRow + 4;
+        const decStart = totalRow + 6;
+        const decEnd = totalRow + 8;
+        inv.getRow(totalRow + 1).height = 12.5;
+        inv.getRow(wordsRow).height = 12.5;
+        inv.getCell(`A${wordsRow}`).value = data.amountInWords;
+        inv.getCell(`A${wordsRow}`).font = cambria10Bold;
+        inv.getCell(`A${wordsRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        for (let c = 9; c <= 11; c++)
+            setBorder(inv.getRow(sigRow - 1).getCell(c), { bottom: thinSide });
+        inv.getRow(sigRow).height = 12.5;
+        inv.getCell(`I${sigRow}`).value = 'Signature & Date :';
+        inv.getCell(`I${sigRow}`).font = cambria10Bold;
+        inv.getCell(`I${sigRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        inv.getRow(sigRow + 1).height = 12.5;
+        inv.getRow(decStart).height = 12.5;
+        inv.getCell(`A${decStart}`).value = 'Declaration :';
+        inv.getCell(`A${decStart}`).font = cambria10Bold;
+        inv.getRow(decStart + 1).height = 12.5;
+        inv.getCell(`A${decStart + 1}`).value = 'We declare that this Invoice shows the actual price of the goods';
+        inv.getCell(`A${decStart + 1}`).font = cambria10;
+        inv.getRow(decEnd).height = 13;
+        inv.getCell(`A${decEnd}`).value = 'described and that all particulars are true and correct.';
+        inv.getCell(`A${decEnd}`).font = cambria10;
+        for (let r = sigRow; r <= decEnd; r++) {
+            setBorder(inv.getRow(r).getCell(8), { right: thinSide });
+            setBorder(inv.getRow(r).getCell(9), { left: thinSide });
+        }
+        // Outer medium border around entire INVOICE sheet A1:K{decEnd}
+        boxRange(inv, 1, 1, decEnd, 11, medSide);
+        // ═══════════════════════════════════════════════════════════════════════════
+        // SHEET 2: PACKING LIST (Exact A3 AEC 14 INVOICE BANK DOC layout, Cols A..I)
+        // ═══════════════════════════════════════════════════════════════════════════
+        const pl = workbook.addWorksheet('PACKING LIST', {
+            pageSetup: {
+                orientation: 'portrait',
+                paperSize: 9,
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 1,
+                margins: { left: 34 / 72, right: 22.7 / 72, top: 28.3 / 72, bottom: 11.3 / 72, header: 0.2, footer: 0.2 },
+            },
+        });
+        pl.views = [{ showGridLines: false }];
+        pl.columns = [
+            { width: 14.09 },
+            { width: 7.55 },
+            { width: 8.27 },
+            { width: 26.73 },
+            { width: 6.09 },
+            { width: 16.18 },
+            { width: 7.18 },
+            { width: 9.73 },
+            { width: 9.91 },
+        ];
+        const cambria9Bold = { name: 'Cambria', size: 9, bold: true };
+        pl.getRow(1).height = 23.3;
+        pl.mergeCells('A1:I1');
+        pl.getCell('A1').value = ' PACKING LIST                     ';
+        pl.getCell('A1').font = { name: 'Cambria', size: 14, bold: true };
+        pl.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 1, 1, 1, 9, thinSide);
+        // Exporter block A2:D11
+        pl.getRow(2).height = 15;
+        pl.getCell('A2').value = 'EXPORTER';
+        pl.getCell('A2').font = cambria10Bold;
+        pl.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 2, 1, 2, 4, thinSide);
+        exporterLines.forEach((line, idx) => {
+            const r = 3 + idx;
+            pl.getRow(r).height = 12.8;
+            pl.getCell(`A${r}`).value = line;
+            pl.getCell(`A${r}`).font = cambria10;
+            pl.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        });
+        pl.getRow(8).height = 12.5;
+        boxRange(pl, 3, 1, 8, 4, thinSide);
+        branchLines.forEach((line, idx) => {
+            const r = 9 + idx;
+            pl.getRow(r).height = 12.2;
+            pl.getCell(`A${r}`).value = line;
+            pl.getCell(`A${r}`).font = cambria10;
+            pl.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        });
+        boxRange(pl, 9, 1, 11, 4, thinSide);
+        // Right header E2:I11
+        pl.getCell('E2').value = 'Invoice No.& Date';
+        pl.getCell('E2').font = cambria10Bold;
+        pl.getCell('E2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 2, 5, 2, 7, thinSide);
+        pl.getCell('H2').value = "Exporter's Ref";
+        pl.getCell('H2').font = cambria10Bold;
+        pl.getCell('H2').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 2, 8, 2, 9, thinSide);
+        pl.getCell('E3').value = data.invoiceNoDate;
+        pl.getCell('E3').font = cambria10;
+        pl.getCell('E3').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 3, 5, 3, 7, thinSide);
+        boxRange(pl, 3, 8, 3, 9, thinSide);
+        for (let r = 4; r <= 7; r++)
+            boxRange(pl, r, 5, r, 9, thinSide);
+        pl.getCell('E5').value = 'Other Reference(s):';
+        pl.getCell('E5').font = cambria10Bold;
+        pl.getCell('E5').alignment = { horizontal: 'left', vertical: 'middle' };
+        pl.getCell('E8').value = 'Country of Origin ';
+        pl.getCell('E8').font = cambria9Bold;
+        pl.getCell('E8').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 8, 5, 8, 6, thinSide);
+        pl.mergeCells('G8:I8');
+        pl.getCell('G8').value = 'Country of Final Destination';
+        pl.getCell('G8').font = cambria9Bold;
+        pl.getCell('G8').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 8, 7, 8, 9, thinSide);
+        pl.mergeCells('E9:F9');
+        pl.getCell('E9').value = 'INDIA';
+        pl.getCell('E9').font = cambria9Bold;
+        pl.getCell('E9').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 9, 5, 9, 6, thinSide);
+        pl.mergeCells('G9:I9');
+        pl.getCell('G9').value = 'SRI LANKA';
+        pl.getCell('G9').font = cambria10;
+        pl.getCell('G9').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 9, 7, 9, 9, thinSide);
+        boxRange(pl, 10, 5, 10, 9, thinSide);
+        boxRange(pl, 11, 5, 11, 9, thinSide);
+        boxRange(pl, 12, 5, 12, 9, thinSide);
+        // Consignee & Buyer A12:I17
+        pl.getRow(12).height = 12.5;
+        pl.getCell('A12').value = 'Consignee';
+        pl.getCell('A12').font = cambria10Bold;
+        pl.getCell('A12').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 12, 1, 12, 4, thinSide);
+        for (let r = 13; r <= 17; r++) {
+            pl.getRow(r).height = r === 13 ? 15 : 12.5;
+            const line = data.consigneeLines[r - 13];
+            if (line) {
+                pl.getCell(`A${r}`).value = line;
+                pl.getCell(`A${r}`).font = cambria10;
+                pl.getCell(`A${r}`).alignment = { horizontal: 'left', vertical: 'middle' };
+            }
+        }
+        boxRange(pl, 13, 1, 17, 4, thinSide);
+        pl.getCell('E13').value = 'Buyer (if other than consignee)';
+        pl.getCell('E13').font = cambria10Bold;
+        pl.getCell('E13').alignment = { horizontal: 'left', vertical: 'middle' };
+        boxRange(pl, 13, 5, 17, 9, thinSide);
+        // Vessel / Port / Terms A18:I21
+        pl.getRow(18).height = 15;
+        pl.mergeCells('A18:B18');
+        pl.getCell('A18').value = 'Vessel / Flight No';
+        pl.getCell('A18').font = cambria9Bold;
+        pl.getCell('A18').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 18, 1, 18, 2, thinSide);
+        pl.mergeCells('C18:D18');
+        pl.getCell('C18').value = 'Port of Loading';
+        pl.getCell('C18').font = cambria9Bold;
+        pl.getCell('C18').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 18, 3, 18, 4, thinSide);
+        pl.getCell('E18').value = 'Terms of Delivery and Payment';
+        pl.getCell('E18').font = cambria10Bold;
+        pl.getCell('E18').alignment = { horizontal: 'left', vertical: 'middle' };
+        pl.getRow(19).height = 15.8;
+        pl.mergeCells('A19:B19');
+        pl.getCell('A19').value = 'BY SEA';
+        pl.getCell('A19').font = cambria10;
+        pl.getCell('A19').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 19, 1, 19, 2, thinSide);
+        pl.mergeCells('C19:D19');
+        pl.getCell('C19').value = 'CHENNAI, INDIA';
+        pl.getCell('C19').font = cambria10;
+        pl.getCell('C19').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 19, 3, 19, 4, thinSide);
+        pl.getRow(20).height = 14.3;
+        pl.mergeCells('A20:B20');
+        pl.getCell('A20').value = 'Port of Discharge';
+        pl.getCell('A20').font = cambria9Bold;
+        pl.getCell('A20').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 20, 1, 20, 2, thinSide);
+        pl.mergeCells('C20:D20');
+        pl.getCell('C20').value = 'Place of Delivery';
+        pl.getCell('C20').font = cambria9Bold;
+        pl.getCell('C20').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 20, 3, 20, 4, thinSide);
+        pl.mergeCells('E20:I20');
+        pl.getCell('E20').value = ' C&F DA 180 DAYS ';
+        pl.getCell('E20').font = cambria10;
+        pl.getCell('E20').alignment = { horizontal: 'center', vertical: 'bottom' };
+        pl.getRow(21).height = 18.8;
+        pl.mergeCells('A21:B21');
+        pl.getCell('A21').value = data.destinationUpper;
+        pl.getCell('A21').font = cambria10;
+        pl.getCell('A21').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 21, 1, 21, 2, thinSide);
+        pl.mergeCells('C21:D21');
+        pl.getCell('C21').value = data.destinationUpper;
+        pl.getCell('C21').font = cambria10;
+        pl.getCell('C21').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 21, 3, 21, 4, thinSide);
+        boxRange(pl, 18, 5, 21, 9, thinSide);
+        // Table Header Rows 22-24
+        pl.getRow(22).height = 20.3;
+        pl.getRow(23).height = 12.5;
+        pl.getRow(24).height = 12.5;
+        pl.getCell('A22').value = 'Marks & Nos.';
+        pl.getCell('A22').font = cambria9Bold;
+        pl.getCell('A22').alignment = { horizontal: 'left', vertical: 'middle' };
+        pl.getCell('A23').value = 'AT/CMB';
+        pl.getCell('A23').font = cambria10;
+        pl.getCell('A23').alignment = { horizontal: 'center', vertical: 'middle' };
+        pl.getCell('A24').value = `1 TO ${Math.max(1, data.totalPkgs)}`;
+        pl.getCell('A24').font = cambria10;
+        pl.getCell('A24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 1, 24, 1, thinSide);
+        pl.getCell('B22').value = 'No & kind of Pkgs.';
+        pl.getCell('B22').font = cambria9Bold;
+        pl.getCell('B22').alignment = { horizontal: 'left', vertical: 'middle' };
+        pl.mergeCells('B23:C23');
+        pl.getCell('B23').value = data.totalPkgs;
+        pl.getCell('B23').font = cambria10;
+        pl.getCell('B23').alignment = { horizontal: 'center', vertical: 'middle' };
+        pl.mergeCells('B24:C24');
+        pl.getCell('B24').value = 'PKGS ONLY';
+        pl.getCell('B24').font = cambria10;
+        pl.getCell('B24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 2, 24, 3, thinSide);
+        pl.getCell('D22').value = 'Description of Goods';
+        pl.getCell('D22').font = cambria9Bold;
+        pl.getCell('D22').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 4, 24, 5, thinSide);
+        pl.mergeCells('F22:F24');
+        pl.getCell('F22').value = 'QTY';
+        pl.getCell('F22').font = cambria10Bold;
+        pl.getCell('F22').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 6, 24, 6, thinSide);
+        pl.mergeCells('G22:G24');
+        pl.getCell('G22').value = ' KGS / PCS/ LTR';
+        pl.getCell('G22').font = cambria10Bold;
+        pl.getCell('G22').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        boxRange(pl, 22, 7, 24, 7, thinSide);
+        pl.getCell('H23').value = 'NET WT';
+        pl.getCell('H23').font = cambria9Bold;
+        pl.getCell('H23').alignment = { horizontal: 'center', vertical: 'middle' };
+        pl.getCell('H24').value = 'IN KGS';
+        pl.getCell('H24').font = cambria9Bold;
+        pl.getCell('H24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 8, 24, 8, thinSide);
+        pl.getCell('I23').value = 'GRS WT';
+        pl.getCell('I23').font = cambria9Bold;
+        pl.getCell('I23').alignment = { horizontal: 'center', vertical: 'middle' };
+        pl.getCell('I24').value = 'IN KGS';
+        pl.getCell('I24').font = cambria9Bold;
+        pl.getCell('I24').alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, 22, 9, 24, 9, thinSide);
+        pl.getRow(25).height = 15.8;
+        pl.mergeCells('D25:E25');
+        for (let c = 1; c <= 9; c++)
+            setBorder(pl.getRow(25).getCell(c), { top: thinSide });
+        const plStart = 26;
+        const plLast = plStart + Math.max(data.packingItems.length, 1) - 1;
+        const plTotalRow = Math.max(plLast + 4, 62);
+        const plTableBottomRow = plTotalRow + 2;
+        data.packingItems.forEach((item, idx) => {
+            const r = plStart + idx;
+            const row = pl.getRow(r);
+            row.height = 12.5;
+            row.getCell(1).value = item.markRange;
+            row.getCell(1).font = cambria10;
+            row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(2).value = item.pkgsCount;
+            row.getCell(2).font = cambria10;
+            row.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(3).value = item.pkgKind;
+            row.getCell(3).font = cambria10;
+            row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
+            pl.mergeCells(`D${r}:E${r}`);
+            row.getCell(4).value = item.description;
+            row.getCell(4).font = cambria10;
+            row.getCell(4).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+            row.getCell(6).value = item.qty;
+            row.getCell(6).font = cambria10;
+            row.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(6).numFmt = Number.isInteger(item.qty) ? '0' : '0.##';
+            row.getCell(7).value = item.unit;
+            row.getCell(7).font = cambria10;
+            row.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(8).value = item.netWt;
+            row.getCell(8).font = cambria10;
+            row.getCell(8).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(8).numFmt = '0.000';
+            row.getCell(9).value = item.grossWt;
+            row.getCell(9).font = cambria10;
+            row.getCell(9).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(9).numFmt = '0.000';
+        });
+        // Vertical column borders for rows 25..plTableBottomRow
+        for (let r = 25; r <= plTableBottomRow; r++) {
+            pl.getRow(r).height = pl.getRow(r).height || 12.5;
+            if (r > plStart + data.packingItems.length - 1) {
+                try {
+                    pl.mergeCells(`D${r}:E${r}`);
+                }
+                catch { /* ignore if merged */ }
+            }
+            setBorder(pl.getRow(r).getCell(1), { right: thinSide });
+            setBorder(pl.getRow(r).getCell(2), { left: thinSide, right: thinSide });
+            setBorder(pl.getRow(r).getCell(3), { left: thinSide, right: thinSide });
+            setBorder(pl.getRow(r).getCell(4), { left: thinSide });
+            setBorder(pl.getRow(r).getCell(5), { right: thinSide });
+            setBorder(pl.getRow(r).getCell(6), { left: thinSide, right: thinSide });
+            setBorder(pl.getRow(r).getCell(7), { left: thinSide, right: thinSide });
+            setBorder(pl.getRow(r).getCell(8), { left: thinSide, right: thinSide });
+            setBorder(pl.getRow(r).getCell(9), { left: thinSide });
+        }
+        // Packing List Totals Row (Row 62 in template)
+        const totRowObj = pl.getRow(plTotalRow);
+        totRowObj.getCell(2).value = {
+            formula: data.packingItems.length > 0 ? `SUM(B${plStart}:B${plLast})` : '0',
+            result: data.totalPkgs,
+        };
+        totRowObj.getCell(2).font = cambria10Bold;
+        totRowObj.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+        boxRange(pl, plTotalRow, 2, plTotalRow, 2, thinSide);
+        totRowObj.getCell(8).value = {
+            formula: data.packingItems.length > 0 ? `SUM(H${plStart}:H${plLast})` : '0',
+            result: data.totalNetWt,
+        };
+        totRowObj.getCell(8).font = cambria10Bold;
+        totRowObj.getCell(8).alignment = { horizontal: 'center', vertical: 'middle' };
+        totRowObj.getCell(8).numFmt = '0.000';
+        boxRange(pl, plTotalRow, 8, plTotalRow, 8, thinSide);
+        totRowObj.getCell(9).value = {
+            formula: data.packingItems.length > 0 ? `SUM(I${plStart}:I${plLast})` : '0',
+            result: data.totalGrossWt,
+        };
+        totRowObj.getCell(9).font = cambria10Bold;
+        totRowObj.getCell(9).alignment = { horizontal: 'center', vertical: 'middle' };
+        totRowObj.getCell(9).numFmt = '0.000';
+        boxRange(pl, plTotalRow, 9, plTotalRow, 9, thinSide);
+        for (let c = 1; c <= 9; c++)
+            setBorder(pl.getRow(plTableBottomRow).getCell(c), { bottom: thinSide });
+        // Footer weights, Signature & Declaration
+        const plSigRow = plTableBottomRow + 2;
+        const plDecStart = plSigRow + 3;
+        const plDecEnd = plDecStart + 2;
+        pl.getRow(plSigRow - 1).height = 12.5;
+        for (let c = 6; c <= 9; c++)
+            setBorder(pl.getRow(plSigRow - 1).getCell(c), { bottom: thinSide });
+        pl.getRow(plSigRow).height = 12.5;
+        pl.getCell(`C${plSigRow}`).value = `TOTAL NETT WEIGHT  :  ${data.totalNetWt.toFixed(3)} KGS`;
+        pl.getCell(`C${plSigRow}`).font = cambria10Bold;
+        pl.getCell(`F${plSigRow}`).value = 'Signature & Date :';
+        pl.getCell(`F${plSigRow}`).font = cambria10Bold;
+        pl.getRow(plSigRow + 1).height = 12.5;
+        pl.getCell(`C${plSigRow + 1}`).value = `TOTAL GROSS WEIGHT : ${data.totalGrossWt.toFixed(3)} KGS`;
+        pl.getCell(`C${plSigRow + 1}`).font = cambria10Bold;
+        pl.getRow(plSigRow + 2).height = 12.5;
+        pl.getRow(plDecStart).height = 12.5;
+        pl.getCell(`A${plDecStart}`).value = 'Declaration :';
+        pl.getCell(`A${plDecStart}`).font = cambria10Bold;
+        pl.getRow(plDecStart + 1).height = 12.5;
+        pl.getCell(`A${plDecStart + 1}`).value = 'We declare that this Invoice shows the actual price of the goods';
+        pl.getCell(`A${plDecStart + 1}`).font = cambria10;
+        pl.getRow(plDecEnd).height = 13;
+        pl.getCell(`A${plDecEnd}`).value = 'described and that all particulars are true and correct.';
+        pl.getCell(`A${plDecEnd}`).font = cambria10;
+        for (let r = plSigRow; r <= plDecEnd; r++) {
+            setBorder(pl.getRow(r).getCell(5), { right: thinSide });
+            setBorder(pl.getRow(r).getCell(6), { left: thinSide });
+        }
+        boxRange(pl, 1, 1, plDecEnd, 9, medSide);
+        const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', `attachment; filename=CMB_Bank_Doc_${s.shipment_no.replace(/\//g, '_')}.xlsx`);
+        res.setHeader('Content-Disposition', `attachment; filename=A3_${safeNo}_INVOICE_BANK_DOC.xlsx`);
         await workbook.xlsx.write(res);
         res.end();
     }
@@ -703,70 +1630,371 @@ function getShipmentProductsForDocs(shipmentId) {
     return [];
 }
 // GET /api/v1/shipments/:shipmentId/documents/cmb-bank-pdf
+// Exact 2-page PDF matching "A3 AEC 14  INVOICE  BANK DOC.xls" (Page 1: INVOICE, Page 2: PACKING LIST)
 documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) => {
     try {
         const shipmentId = parseInt(req.params.shipmentId, 10);
-        const s = db.get('SELECT * FROM shipments WHERE id = ?', shipmentId);
-        if (!s)
+        const data = buildBankDocData(shipmentId);
+        if (!data)
             return res.status(404).send('Shipment not found');
-        const products = getShipmentProductsForDocs(shipmentId);
-        const cust = db.get('SELECT c.* FROM shipment_customers sc JOIN customers c ON sc.customer_id = c.id WHERE sc.shipment_id = ? LIMIT 1', shipmentId);
-        const shipmentNo = s.shipment_number || s.shipment_no || ('SHP-' + s.id);
-        const dateStr = s.shipment_date || new Date().toISOString().slice(0, 10);
-        const lkrInrRate = Number(s.lkr_inr_rate) || 3.65;
-        const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 85.0);
-        const marginPct = Number(s.colombo_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
-        let totalQty = 0;
-        let totalPkgs = 0;
-        let totalUsd = 0;
-        let totalLkr = 0;
-        const rows = products.map((p, idx) => {
-            const qty = parseFloat(p.quantity || 1);
-            const pkgs = parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1;
-            let unitInr = parseFloat(p.indian_price || p.purchase_price || 0);
-            if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
-                unitInr = unitInr / lkrInrRate;
+        const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename=A3_${safeNo}_INVOICE_BANK_DOC.pdf`);
+        const doc = new PDFDocument({ size: 'A4', margin: 0 });
+        doc.pipe(res);
+        const X0 = 36;
+        const W = 523;
+        const X_END = X0 + W;
+        const Y0 = 28;
+        const Y_END = 808;
+        const line = (x1, y1, x2, y2, lw = 0.6) => {
+            doc.save().lineWidth(lw).strokeColor('#000000').moveTo(x1, y1).lineTo(x2, y2).stroke().restore();
+        };
+        const outerFrame = (top, bottom) => {
+            doc.save().lineWidth(1.5).strokeColor('#000000').rect(X0, top, W, bottom - top).stroke().restore();
+        };
+        const txt = (s, x, y, w, opts) => {
+            doc
+                .font(opts?.bold ? 'Times-Bold' : 'Times-Roman')
+                .fontSize(opts?.size ?? 9)
+                .fillColor('#000000')
+                .text(s, x, y, { width: w, align: opts?.align ?? 'left', lineBreak: false, ellipsis: true });
+        };
+        // ═══════════════════════════════════════════════════════════════════════════
+        // PAGE 1: INVOICE (Exact A3 AEC 14 INVOICE layout)
+        // ═══════════════════════════════════════════════════════════════════════════
+        // Proportional column boundaries mapped from A..K widths
+        const invWeights = [6.64, 8.0, 5.55, 9.18, 7.55, 4.09, 11.27, 9.73, 8.64, 8.82, 14.45];
+        const invTotalW = invWeights.reduce((a, b) => a + b, 0);
+        const invCols = [X0];
+        let acc = X0;
+        for (const cw of invWeights) {
+            acc += (cw / invTotalW) * W;
+            invCols.push(acc);
+        }
+        const cX = (colIdx1Based) => invCols[colIdx1Based - 1]; // col 1 = A left, col 12 = K right
+        const invPageHeader = () => {
+            let y = Y0;
+            // Row 1: Title
+            txt('INVOICE', X0, y + 3, W, { bold: true, size: 11.5, align: 'center' });
+            y += 18;
+            line(X0, y, X_END, y, 0.7);
+            const splitX = cX(6); // Right of E
+            const refSplitX = cX(10); // Start of J
+            // Row 2: EXPORTER | Invoice No.& Date | Exporter's Ref
+            txt('EXPORTER', X0 + 3, y + 2, splitX - X0 - 6, { bold: true, size: 9 });
+            txt('Invoice No.& Date', splitX + 3, y + 2, refSplitX - splitX - 6, { bold: true, size: 9 });
+            txt("Exporter's Ref", refSplitX + 3, y + 2, X_END - refSplitX - 6, { bold: true, size: 9 });
+            y += 13;
+            line(X0, y, X_END, y, 0.6);
+            // Row 3: Exporter Name | Invoice No & Date value
+            txt('A3 EXPRESS CARGO,', X0 + 3, y + 2, splitX - X0 - 6, { size: 9 });
+            txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
+            line(X0, y + 13, X_END, y + 13, 0.6); // right half divider after R3 (and top of Exporter body)
+            txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 14, splitX - X0 - 6, { size: 9 });
+            line(splitX, y + 25, X_END, y + 25, 0.6);
+            txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 26, splitX - X0 - 6, { size: 9 });
+            txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
+            line(splitX, y + 37, X_END, y + 37, 0.6);
+            txt('CHENNAI-600 039', X0 + 3, y + 38, splitX - X0 - 6, { size: 9 });
+            line(splitX, y + 49, X_END, y + 49, 0.6);
+            txt('INDIA', X0 + 3, y + 50, splitX - X0 - 6, { size: 9 });
+            line(splitX, y + 61, X_END, y + 61, 0.6);
+            const branchTop = y + 66;
+            line(X0, branchTop, X_END, branchTop, 0.6);
+            txt('BRANCH OFFICE :', X0 + 3, branchTop + 2, splitX - X0 - 6, { size: 9 });
+            line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
+            txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
+            line(splitX, branchTop + 24, X_END, branchTop + 24, 0.6);
+            txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
+            const consigneeTop = branchTop + 37;
+            line(X0, consigneeTop, X_END, consigneeTop, 0.7);
+            // Vertical divider for EXPORTER | Right header
+            line(splitX, Y0 + 18, splitX, consigneeTop, 0.6);
+            // Vertical divider between Invoice No.& Date and Exporter's Ref (R2..R3)
+            line(refSplitX, Y0 + 18, refSplitX, Y0 + 18 + 26, 0.6);
+            // CONSIGNEE | Country of Origin & Payment | Country of Final Destination
+            txt('CONSIGNEE', X0 + 3, consigneeTop + 2, splitX - X0 - 6, { bold: true, size: 9 });
+            txt('Country of Origin and Payment', splitX + 2, consigneeTop + 2, refSplitX - splitX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Country of Final Destination', refSplitX + 2, consigneeTop + 2, X_END - refSplitX - 4, { bold: true, size: 8.5, align: 'center' });
+            const conValY = consigneeTop + 13;
+            line(X0, conValY, X_END, conValY, 0.6);
+            data.consigneeLines.forEach((ln, idx) => {
+                txt(ln, X0 + 3, conValY + 2 + idx * 12, splitX - X0 - 6, { size: 9 });
+            });
+            txt('INDIA', splitX + 2, conValY + 2, refSplitX - splitX - 4, { size: 9, align: 'center' });
+            txt('SRI LANKA', refSplitX + 2, conValY + 2, X_END - refSplitX - 4, { size: 9, align: 'center' });
+            line(refSplitX, consigneeTop, refSplitX, conValY + 13, 0.6);
+            line(splitX, conValY + 13, X_END, conValY + 13, 0.6);
+            txt('Buyer (if other than consignee)', splitX + 3, conValY + 15, X_END - splitX - 6, { bold: true, size: 9 });
+            txt('PAN ASIA BANK PLC', splitX + 3, conValY + 27, X_END - splitX - 6, { size: 9 });
+            txt('NO 94 KEYZER STREET BRANCH', splitX + 3, conValY + 39, X_END - splitX - 6, { size: 9 });
+            txt('COLOMBO -11 SRI LANKA', splitX + 3, conValY + 51, X_END - splitX - 6, { size: 9 });
+            const vesselTop = conValY + 64;
+            line(X0, vesselTop, X_END, vesselTop, 0.7);
+            line(splitX, consigneeTop, splitX, vesselTop, 0.6);
+            // Vessel / Port / Terms block
+            const colMidX = cX(4); // Between C and D
+            txt('Vessel / Flight No', X0 + 2, vesselTop + 2, colMidX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Port of Loading', colMidX + 2, vesselTop + 2, splitX - colMidX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Terms of Delivery and Payment', splitX + 3, vesselTop + 2, X_END - splitX - 6, { bold: true, size: 9 });
+            line(X0, vesselTop + 12, splitX, vesselTop + 12, 0.6);
+            txt('BY SEA', X0 + 2, vesselTop + 14, colMidX - X0 - 4, { size: 9, align: 'center' });
+            txt('CHENNAI, INDIA', colMidX + 2, vesselTop + 14, splitX - colMidX - 4, { size: 9, align: 'center' });
+            const dischY = vesselTop + 26;
+            line(X0, dischY, splitX, dischY, 0.6);
+            txt('Port of Discharge', X0 + 2, dischY + 2, colMidX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Place of Delivery', colMidX + 2, dischY + 2, splitX - colMidX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('C & F D A 30 DAYS', splitX + 2, dischY + 3, X_END - splitX - 4, { size: 9, align: 'center' });
+            line(X0, dischY + 12, splitX, dischY + 12, 0.6);
+            txt(data.destinationUpper, X0 + 1, dischY + 14, colMidX - X0 - 2, { size: 7.8, align: 'center' });
+            txt(data.destinationUpper, colMidX + 1, dischY + 14, splitX - colMidX - 2, { size: 7.8, align: 'center' });
+            const tblTop = dischY + 28;
+            line(X0, tblTop, X_END, tblTop, 0.7);
+            line(colMidX, vesselTop, colMidX, tblTop, 0.6);
+            line(splitX, vesselTop, splitX, tblTop, 0.6);
+            // Table Headers
+            const hdr2Y = tblTop + 13;
+            const hdr3Y = tblTop + 26;
+            const hdrEndY = tblTop + 39;
+            txt('Marks & Nos.', X0 + 1, tblTop + 2, cX(3) - X0 - 2, { bold: true, size: 8, align: 'center' });
+            txt('No & kind of Pkgs.', cX(3) + 1, tblTop + 2, cX(5) - cX(3) - 2, { bold: true, size: 7.8, align: 'center' });
+            txt('Description of Goods', cX(5) + 2, tblTop + 8, cX(10) - cX(5) - 4, { bold: true, size: 9, align: 'center' });
+            txt('Amount IN USD', cX(11) + 2, tblTop + 4, X_END - cX(11) - 4, { bold: true, size: 8.5, align: 'center' });
+            line(X0, hdr2Y, cX(5), hdr2Y, 0.6);
+            txt('AT/CMB', X0 + 2, hdr2Y + 2, cX(3) - X0 - 4, { size: 8.5, align: 'center' });
+            txt(`${data.totalPkgs} PKGS`, cX(3) + 2, hdr2Y + 2, cX(5) - cX(3) - 4, { size: 8.5, align: 'center' });
+            txt('RATE', cX(10) + 2, hdr2Y + 2, cX(11) - cX(10) - 4, { bold: true, size: 8.5, align: 'center' });
+            line(X0, hdr3Y, X_END, hdr3Y, 0.6);
+            const pkgEndStr = String(Math.max(1, data.totalPkgs)).padStart(3, '0');
+            txt(`01 TO ${pkgEndStr}`, X0 + 2, hdr3Y + 2, cX(3) - X0 - 4, { size: 8.5, align: 'center' });
+            txt('HS CODE', cX(7) + 2, hdr3Y + 2, cX(8) - cX(7) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Quantity', cX(8) + 2, hdr3Y + 2, cX(10) - cX(8) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('C&F', cX(10) + 2, hdr3Y + 2, cX(11) - cX(10) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('C&F USD', cX(11) + 2, hdr3Y + 2, X_END - cX(11) - 4, { bold: true, size: 8.5, align: 'center' });
+            line(cX(7), hdrEndY, X_END, hdrEndY, 0.6);
+            // Header internal vertical lines
+            line(cX(3), tblTop, cX(3), hdr3Y, 0.6);
+            line(cX(5), tblTop, cX(5), hdr3Y, 0.6);
+            line(cX(10), tblTop, cX(10), hdrEndY, 0.6);
+            line(cX(11), tblTop, cX(11), hdrEndY, 0.6);
+            line(cX(7), hdr3Y, cX(7), hdrEndY, 0.6);
+            line(cX(8), hdr3Y, cX(8), hdrEndY, 0.6);
+            return hdrEndY;
+        };
+        const drawInvColumns = (topY, bottomY) => {
+            line(cX(7), topY, cX(7), bottomY, 0.6);
+            line(cX(8), topY, cX(8), bottomY, 0.6);
+            line(cX(9), topY, cX(9), bottomY, 0.6);
+            line(cX(10), topY, cX(10), bottomY, 0.6);
+            line(cX(11), topY, cX(11), bottomY, 0.6);
+        };
+        const invFooterTop = 678;
+        const invTotalBarY = 664;
+        let bodyY = invPageHeader();
+        let bodyTopY = bodyY;
+        bodyY += 10;
+        const rowStep = 13;
+        for (const item of data.invoiceItems) {
+            if (bodyY + rowStep > invTotalBarY - 48) {
+                drawInvColumns(bodyTopY, Y_END);
+                outerFrame(Y0, Y_END);
+                doc.addPage({ size: 'A4', margin: 0 });
+                bodyY = invPageHeader();
+                bodyTopY = bodyY;
+                bodyY += 10;
             }
-            const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
-            const amountUsd = Math.round(qty * rateUsd * 100) / 100;
-            const lineLkr = Math.round(amountUsd * (Number(s.usd_rate) || 310) * 100) / 100;
-            totalQty += qty;
-            totalPkgs += pkgs;
-            totalUsd += amountUsd;
-            totalLkr += lineLkr;
-            return [
-                String(idx + 1),
-                'VN/CMB ' + (idx + 1),
-                String(p.product_name || ''),
-                String(p.hsn_code || '-').replace(/\./g, ''),
-                String(qty),
-                String(p.unit || 'PCS'),
-                String(pkgs) + ' PKGS',
-                '$' + rateUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                '$' + amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-            ];
-        });
-        const html = renderPrintableDocument({
-            title: 'Colombo Commercial Bank Invoice',
-            subtitle: 'Official AEC-10 Colombo Bank Presentation Document (C&F USD)',
-            shipmentNo: shipmentNo,
-            dateStr: dateStr,
-            destination: s.destination || 'Colombo Port, Sri Lanka',
-            partyLabel: 'Applicant / Buyer Bank Account',
-            partyName: 'PAN ASIA BANK PLC, DAM STREET BRANCH',
-            partyDetails: (cust ? cust.name.toUpperCase() + ' (' + (cust.code || '') + ') • ' : '') + 'Dam Street, Colombo 12, Sri Lanka • Terms: C&F Colombo - DP at Sight',
-            headers: ['#', 'Marks', 'Description of Goods', 'HS Code', 'Qty', 'Unit', 'Pkgs', 'Rate (USD)', 'Amount (USD)'],
-            rows: rows,
-            summaryRows: [
-                { label: 'Total Packages', value: totalPkgs + ' PKGS' },
-                { label: 'Total Cargo Quantity', value: Math.round(totalQty * 100) / 100 + ' Units' },
-                { label: 'Total C&F Amount (USD)', value: '$' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), highlight: true },
-                { label: 'Indicative Colombo Value (LKR)', value: 'Rs. ' + totalLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-            ],
-            footerNote: 'Official Bank Document issued by A3 Express Cargo for Pan Asia Bank Presentation • DP at Sight',
-        });
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.send(html);
+            txt(String(item.sl), X0 + 2, bodyY, cX(2) - X0 - 4, { size: 9, align: 'center' });
+            txt(item.description, cX(2) + 2, bodyY, cX(7) - cX(2) - 6, { size: 9, align: 'left' });
+            txt(item.hsCode, cX(7) + 2, bodyY, cX(8) - cX(7) - 4, { size: 9, align: 'center' });
+            txt(Number.isInteger(item.quantity) ? String(item.quantity) : String(item.quantity), cX(8) + 2, bodyY, cX(9) - cX(8) - 4, { size: 9, align: 'center' });
+            txt(item.unit, cX(9) + 2, bodyY, cX(10) - cX(9) - 4, { size: 9, align: 'center' });
+            txt(item.rateUsd.toFixed(2), cX(10) + 2, bodyY, cX(11) - cX(10) - 4, { size: 9, align: 'center' });
+            txt(item.amountUsd.toFixed(2), cX(11) + 2, bodyY, X_END - cX(11) - 6, { size: 9, align: 'right' });
+            bodyY += rowStep;
+        }
+        // COST USD / FREIGHT USD / TOTAL C&F USD block inside G..I columns
+        const sumY = Math.max(bodyY + 12, invTotalBarY - 62);
+        txt('COST USD', cX(7) + 1, sumY, cX(8) - cX(7) - 2, { bold: true, size: 7.5, align: 'center' });
+        txt(data.costUsd.toFixed(2), cX(9) + 2, sumY, cX(10) - cX(9) - 4, { bold: true, size: 9, align: 'right' });
+        txt('FREIGHT USD', cX(7) + 1, sumY + 13, cX(8) - cX(7) - 2, { bold: true, size: 7.5, align: 'center' });
+        txt(data.freightUsd.toFixed(2), cX(9) + 2, sumY + 13, cX(10) - cX(9) - 4, { bold: true, size: 9, align: 'right' });
+        txt('TOTAL C&F USD', cX(7) + 1, sumY + 26, cX(8) - cX(7) - 2, { bold: true, size: 7.2, align: 'center' });
+        txt(data.totalCnfUsd.toFixed(2), cX(9) + 2, sumY + 26, cX(10) - cX(9) - 4, { bold: true, size: 9, align: 'right' });
+        drawInvColumns(bodyTopY, invFooterTop);
+        // Bottom TOTAL Row
+        line(cX(11), invTotalBarY, X_END, invTotalBarY, 0.6);
+        txt('TOTAL', cX(10) + 2, invTotalBarY + 2, cX(11) - cX(10) - 4, { bold: true, size: 9, align: 'center' });
+        txt(data.totalCnfUsd.toFixed(2), cX(11) + 2, invTotalBarY + 2, X_END - cX(11) - 6, { bold: true, size: 9, align: 'right' });
+        line(X0, invFooterTop, X_END, invFooterTop, 0.7);
+        // Words + Signature & Declaration
+        txt(data.amountInWords, X0 + 4, invFooterTop + 14, W - 8, { bold: true, size: 8.5 });
+        const sigBoxTop = invFooterTop + 38;
+        const decX = cX(9);
+        line(decX, sigBoxTop, X_END, sigBoxTop, 0.6);
+        line(decX, sigBoxTop, decX, Y_END, 0.6);
+        txt('Signature & Date :', decX + 4, sigBoxTop + 4, X_END - decX - 8, { bold: true, size: 9 });
+        txt('Declaration :', X0 + 4, sigBoxTop + 28, decX - X0 - 8, { bold: true, size: 9 });
+        txt('We declare that this Invoice shows the actual price of the goods', X0 + 4, sigBoxTop + 42, decX - X0 - 8, { size: 9 });
+        txt('described and that all particulars are true and correct.', X0 + 4, sigBoxTop + 55, decX - X0 - 8, { size: 9 });
+        outerFrame(Y0, Y_END);
+        // ═══════════════════════════════════════════════════════════════════════════
+        // PAGE 2: PACKING LIST (Exact A3 AEC 14 PACKING LIST layout)
+        // ═══════════════════════════════════════════════════════════════════════════
+        doc.addPage({ size: 'A4', margin: 0 });
+        const plWeights = [14.09, 7.55, 8.27, 26.73, 6.09, 16.18, 7.18, 9.73, 9.91];
+        const plTotalW = plWeights.reduce((a, b) => a + b, 0);
+        const plCols = [X0];
+        let pAcc = X0;
+        for (const cw of plWeights) {
+            pAcc += (cw / plTotalW) * W;
+            plCols.push(pAcc);
+        }
+        const pX = (colIdx1Based) => plCols[colIdx1Based - 1];
+        const plPageHeader = () => {
+            let y = Y0;
+            txt('PACKING LIST', X0, y + 4, W, { bold: true, size: 13, align: 'center' });
+            y += 22;
+            line(X0, y, X_END, y, 0.7);
+            const splitX = pX(5); // Right of D
+            const refSplitX = pX(8); // Start of H
+            txt('EXPORTER', X0 + 3, y + 2, splitX - X0 - 6, { bold: true, size: 9 });
+            txt('Invoice No.& Date', splitX + 3, y + 2, refSplitX - splitX - 6, { bold: true, size: 9 });
+            txt("Exporter's Ref", refSplitX + 3, y + 2, X_END - refSplitX - 6, { bold: true, size: 9 });
+            y += 14;
+            line(X0, y, X_END, y, 0.6);
+            txt('A3 EXPRESS CARGO,', X0 + 3, y + 2, splitX - X0 - 6, { size: 9 });
+            txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
+            line(X0, y + 13, X_END, y + 13, 0.6);
+            txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 15, splitX - X0 - 6, { size: 9 });
+            line(splitX, y + 25, X_END, y + 25, 0.6);
+            txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 27, splitX - X0 - 6, { size: 9 });
+            txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
+            line(splitX, y + 37, X_END, y + 37, 0.6);
+            txt('CHENNAI-600 039', X0 + 3, y + 39, splitX - X0 - 6, { size: 9 });
+            line(splitX, y + 49, X_END, y + 49, 0.6);
+            txt('INDIA', X0 + 3, y + 51, splitX - X0 - 6, { size: 9 });
+            const originY = y + 61;
+            const destSplitX = pX(7);
+            line(splitX, originY, X_END, originY, 0.6);
+            txt('Country of Origin', splitX + 3, originY + 2, destSplitX - splitX - 6, { bold: true, size: 8.5 });
+            txt('Country of Final Destination', destSplitX + 2, originY + 2, X_END - destSplitX - 4, { bold: true, size: 8.5, align: 'center' });
+            const branchTop = originY + 12;
+            line(X0, branchTop, X_END, branchTop, 0.6);
+            txt('BRANCH OFFICE :', X0 + 3, branchTop + 2, splitX - X0 - 6, { size: 9 });
+            txt('INDIA', splitX + 2, branchTop + 2, destSplitX - splitX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('SRI LANKA', destSplitX + 2, branchTop + 2, X_END - destSplitX - 4, { size: 9, align: 'center' });
+            line(destSplitX, originY, destSplitX, branchTop + 12, 0.6);
+            line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
+            txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
+            line(splitX, branchTop + 24, X_END, branchTop + 24, 0.6);
+            txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
+            const consigneeTop = branchTop + 37;
+            line(X0, consigneeTop, X_END, consigneeTop, 0.7);
+            line(splitX, Y0 + 22, splitX, consigneeTop, 0.6);
+            line(refSplitX, Y0 + 22, refSplitX, Y0 + 22 + 27, 0.6);
+            txt('Consignee', X0 + 3, consigneeTop + 2, splitX - X0 - 6, { bold: true, size: 9 });
+            const conValY = consigneeTop + 13;
+            line(X0, conValY, X_END, conValY, 0.6);
+            data.consigneeLines.forEach((ln, idx) => {
+                txt(ln, X0 + 3, conValY + 2 + idx * 12, splitX - X0 - 6, { size: 9 });
+            });
+            txt('Buyer (if other than consignee)', splitX + 3, conValY + 2, X_END - splitX - 6, { bold: true, size: 9 });
+            const vesselTop = conValY + 60;
+            line(X0, vesselTop, X_END, vesselTop, 0.7);
+            line(splitX, consigneeTop, splitX, vesselTop, 0.6);
+            const midX = pX(3);
+            txt('Vessel / Flight No', X0 + 2, vesselTop + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Port of Loading', midX + 2, vesselTop + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Terms of Delivery and Payment', splitX + 3, vesselTop + 2, X_END - splitX - 6, { bold: true, size: 9 });
+            line(X0, vesselTop + 13, splitX, vesselTop + 13, 0.6);
+            txt('BY SEA', X0 + 2, vesselTop + 15, midX - X0 - 4, { size: 9, align: 'center' });
+            txt('CHENNAI, INDIA', midX + 2, vesselTop + 15, splitX - midX - 4, { size: 9, align: 'center' });
+            const dischY = vesselTop + 27;
+            line(X0, dischY, splitX, dischY, 0.6);
+            txt('Port of Discharge', X0 + 2, dischY + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('Place of Delivery', midX + 2, dischY + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('C&F DA 180 DAYS', splitX + 2, dischY + 4, X_END - splitX - 4, { size: 9, align: 'center' });
+            line(X0, dischY + 13, splitX, dischY + 13, 0.6);
+            txt(data.destinationUpper, X0 + 2, dischY + 15, midX - X0 - 4, { size: 9, align: 'center' });
+            txt(data.destinationUpper, midX + 2, dischY + 15, splitX - midX - 4, { size: 9, align: 'center' });
+            const tblTop = dischY + 30;
+            line(X0, tblTop, X_END, tblTop, 0.7);
+            line(midX, vesselTop, midX, tblTop, 0.6);
+            line(splitX, vesselTop, splitX, tblTop, 0.6);
+            // Packing List Table Header (3 sub-rows)
+            const hdrEndY = tblTop + 42;
+            txt('Marks & Nos.', X0 + 2, tblTop + 4, pX(2) - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('AT/CMB', X0 + 2, tblTop + 17, pX(2) - X0 - 4, { size: 9, align: 'center' });
+            txt(`1 TO ${Math.max(1, data.totalPkgs)}`, X0 + 2, tblTop + 29, pX(2) - X0 - 4, { size: 9, align: 'center' });
+            txt('No & kind of Pkgs.', pX(2) + 2, tblTop + 4, pX(4) - pX(2) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt(String(data.totalPkgs), pX(2) + 2, tblTop + 17, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
+            txt('PKGS ONLY', pX(2) + 2, tblTop + 29, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
+            txt('Description of Goods', pX(4) + 2, tblTop + 4, pX(6) - pX(4) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('QTY', pX(6) + 2, tblTop + 15, pX(7) - pX(6) - 4, { bold: true, size: 9, align: 'center' });
+            doc.font('Times-Bold').fontSize(8.5).text('KGS /\nPCS/\nLTR', pX(7) + 2, tblTop + 5, { width: pX(8) - pX(7) - 4, align: 'center' });
+            txt('NET WT', pX(8) + 2, tblTop + 16, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('IN KGS', pX(8) + 2, tblTop + 28, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('GRS WT', pX(9) + 2, tblTop + 16, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
+            txt('IN KGS', pX(9) + 2, tblTop + 28, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
+            line(X0, hdrEndY, X_END, hdrEndY, 0.7);
+            for (const c of [2, 4, 6, 7, 8, 9]) {
+                line(pX(c), tblTop, pX(c), hdrEndY, 0.6);
+            }
+            return hdrEndY;
+        };
+        const drawPlColumns = (topY, bottomY) => {
+            for (const c of [2, 3, 4, 6, 7, 8, 9]) {
+                line(pX(c), topY, pX(c), bottomY, 0.6);
+            }
+        };
+        const plFooterTop = 708;
+        const plTotBarY = 678;
+        let pY = plPageHeader();
+        let pBodyTop = pY;
+        pY += 8;
+        const plRowStep = 11.5;
+        for (const item of data.packingItems) {
+            if (pY + plRowStep > plTotBarY - 6) {
+                drawPlColumns(pBodyTop, Y_END);
+                outerFrame(Y0, Y_END);
+                doc.addPage({ size: 'A4', margin: 0 });
+                pY = plPageHeader();
+                pBodyTop = pY;
+                pY += 8;
+            }
+            txt(item.markRange, X0 + 2, pY, pX(2) - X0 - 4, { size: 8.5, align: 'center' });
+            txt(String(item.pkgsCount), pX(2) + 2, pY, pX(3) - pX(2) - 4, { size: 8.5, align: 'center' });
+            txt(item.pkgKind, pX(3) + 2, pY, pX(4) - pX(3) - 4, { size: 8.5, align: 'center' });
+            txt(item.description, pX(4) + 3, pY, pX(6) - pX(4) - 6, { size: 8.5, align: 'left' });
+            txt(Number.isInteger(item.qty) ? String(item.qty) : String(item.qty), pX(6) + 2, pY, pX(7) - pX(6) - 4, { size: 8.5, align: 'center' });
+            txt(item.unit, pX(7) + 2, pY, pX(8) - pX(7) - 4, { size: 8.5, align: 'center' });
+            txt(item.netWt.toFixed(3), pX(8) + 2, pY, pX(9) - pX(8) - 4, { size: 8.5, align: 'center' });
+            txt(item.grossWt.toFixed(3), pX(9) + 2, pY, X_END - pX(9) - 4, { size: 8.5, align: 'center' });
+            pY += plRowStep;
+        }
+        drawPlColumns(pBodyTop, plFooterTop);
+        // Totals Bar in Row 62 equivalent
+        line(pX(2), plTotBarY, pX(3), plTotBarY, 0.6);
+        line(pX(2), plTotBarY + 13, pX(3), plTotBarY + 13, 0.6);
+        txt(String(data.totalPkgs), pX(2) + 2, plTotBarY + 2, pX(3) - pX(2) - 4, { bold: true, size: 9, align: 'center' });
+        line(pX(8), plTotBarY, X_END, plTotBarY, 0.6);
+        line(pX(8), plTotBarY + 13, X_END, plTotBarY + 13, 0.6);
+        txt(data.totalNetWt.toFixed(3), pX(8) + 2, plTotBarY + 2, pX(9) - pX(8) - 4, { bold: true, size: 9, align: 'center' });
+        txt(data.totalGrossWt.toFixed(3), pX(9) + 2, plTotBarY + 2, X_END - pX(9) - 4, { bold: true, size: 9, align: 'center' });
+        line(X0, plFooterTop, X_END, plFooterTop, 0.7);
+        const plSigX = pX(6);
+        const plSigTop = plFooterTop + 12;
+        line(plSigX, plSigTop, X_END, plSigTop, 0.6);
+        line(plSigX, plSigTop, plSigX, Y_END, 0.6);
+        txt(`TOTAL NETT WEIGHT  :  ${data.totalNetWt.toFixed(3)} KGS`, pX(3), plSigTop + 3, plSigX - pX(3) - 6, { bold: true, size: 9 });
+        txt(`TOTAL GROSS WEIGHT : ${data.totalGrossWt.toFixed(3)} KGS`, pX(3), plSigTop + 16, plSigX - pX(3) - 6, { bold: true, size: 9 });
+        txt('Signature & Date :', plSigX + 4, plSigTop + 3, X_END - plSigX - 8, { bold: true, size: 9 });
+        txt('Declaration :', X0 + 4, plSigTop + 42, plSigX - X0 - 8, { bold: true, size: 9 });
+        txt('We declare that this Invoice shows the actual price of the goods', X0 + 4, plSigTop + 55, plSigX - X0 - 8, { size: 9 });
+        txt('described and that all particulars are true and correct.', X0 + 4, plSigTop + 68, plSigX - X0 - 8, { size: 9 });
+        outerFrame(Y0, Y_END);
+        doc.end();
     }
     catch (err) {
         res.status(500).json({ error: err.message });
