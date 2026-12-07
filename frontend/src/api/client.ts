@@ -781,8 +781,9 @@ export const apiClient = {
 
   exportRoughQuotationPdf: async (payload: {
     title: string;
-    customer?: { id: number; name: string; code?: string } | null;
-    usd_rate?: number;
+    customerName?: string;
+    customerCode?: string;
+    usdRate?: number;
     items: QuotationSimulationItem[];
   }): Promise<Blob> => {
     const res = await axios.post(`${API_BASE}/quotation-simulator/export-pdf`, payload, {

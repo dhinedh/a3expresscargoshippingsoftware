@@ -604,18 +604,17 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     }
   };
 
-  // Download Quotation as PDF
+  // Export to PDF (A4 Quotation matching AEC_17)
   const handleExportPdf = async () => {
     if (items.length === 0) return;
     setExportingPdf(true);
     try {
       const blob = await apiClient.exportRoughQuotationPdf({
         title: quotationTitle,
-        customer: selectedCustomer
-          ? { id: selectedCustomer.id, name: selectedCustomer.name, code: selectedCustomer.code }
-          : null,
-        usd_rate: usdRate,
-        items
+        customerName: selectedCustomer?.name,
+        customerCode: selectedCustomer?.code,
+        usdRate,
+        items,
       });
 
       const url = window.URL.createObjectURL(blob);
@@ -1620,10 +1619,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           <button
             type="button"
             onClick={handleCopyWhatsApp}
-            className="flex-1 py-2.5 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 py-2.5 px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            <span>{copied ? 'Copied!' : 'Copy WhatsApp'}</span>
+            <span>{copied ? 'Copied!' : 'WhatsApp'}</span>
           </button>
           <button
             type="button"
@@ -1631,8 +1630,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
             disabled={exporting}
             className="flex-1 py-2.5 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>{exporting ? '...' : 'Excel'}</span>
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>{exporting ? 'Excel...' : 'Excel'}</span>
           </button>
           <button
             type="button"
@@ -1640,8 +1639,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
             disabled={exportingPdf}
             className="flex-1 py-2.5 px-2.5 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
-            <FileText className="w-4 h-4 shrink-0" />
-            <span>{exportingPdf ? '...' : 'PDF'}</span>
+            <FileText className="w-4 h-4" />
+            <span>{exportingPdf ? 'PDF...' : 'PDF'}</span>
           </button>
         </div>
       )}

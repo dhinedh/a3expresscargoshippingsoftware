@@ -701,66 +701,62 @@ quotationSimulatorRouter.post('/export-excel', async (req, res) => {
     }
 });
 // POST /api/v1/quotation-simulator/export-pdf
-// Generates a clean downloadable PDF quotation matching AEC_17 layout
-quotationSimulatorRouter.post('/export-pdf', (req, res) => {
+// Generates clean A4 PDF quotation matching AEC_17.xlsx format
+quotationSimulatorRouter.post('/export-pdf', async (req, res) => {
     try {
-        const { title = 'QUOTATION - AEC 17', customer = null, usd_rate = 332.95, items = [], } = req.body || {};
-        const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true });
+        const { title = 'QUOTATION - AEC 17', customerName = '', customerCode = '', usdRate = 0, items = [], } = req.body || {};
+        const doc = new PDFDocument({ size: 'A4', margin: 36 });
         const chunks = [];
         doc.on('data', (chunk) => chunks.push(chunk));
-        doc.on('end', () => {
-            const pdfBuffer = Buffer.concat(chunks);
-            const cleanFileName = (String(title).replace(/[^a-zA-Z0-9_-]/g, '_') || 'QUOTATION') + '.pdf';
-            res.setHeader('Content-Type', 'application/pdf');
-            res.setHeader('Content-Disposition', `attachment; filename="${cleanFileName}"`);
-            res.send(pdfBuffer);
+        const pdfDone = new Promise((resolve, reject) => {
+            doc.on('end', () => resolve(Buffer.concat(chunks)));
+            doc.on('error', reject);
         });
-        const pageLeft = 40;
-        const pageWidth = 515;
+        const startX = 36;
         const cols = [
-            { label: 'S.No', width: 30, align: 'center' },
-            { label: 'PRODUCT NAME', width: 185, align: 'left' },
-            { label: 'PKT (G)', width: 50, align: 'right' },
-            { label: 'NO. BAG', width: 50, align: 'right' },
-            { label: 'TOTAL UNIT', width: 55, align: 'right' },
-            { label: 'PRICE/PKT (LKR)', width: 65, align: 'right' },
-            { label: 'NET SELL AMT (LKR)', width: 80, align: 'right' },
+            { label: 'S.No', width: 32, align: 'center' },
+            { label: 'PRODUCT NAME', width: 175, align: 'left' },
+            { label: 'PKT SIZE\n(G)', width: 58, align: 'right' },
+            { label: 'NO.\nBAG (QTY)', width: 58, align: 'right' },
+            { label: 'TOTAL\nUNIT', width: 60, align: 'right' },
+            { label: 'PRICE/PKT\n(LKR)', width: 68, align: 'right' },
+            { label: 'NET SELL AMT\n(LKR)', width: 72, align: 'right' },
         ];
-        const drawHeaderBanner = () => {
-            doc.rect(pageLeft, 36, pageWidth, 54).fill('#091E42');
-            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(15).text('A3 EXPRESS CARGO', pageLeft + 14, 46);
-            doc.fillColor('#93C5FD').font('Helvetica').fontSize(8.5).text('Customer Rough Quotation', pageLeft + 14, 66);
-            const dateStr = new Date().toISOString().slice(0, 10);
-            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(10.5).text(String(title).toUpperCase(), pageLeft, 46, {
-                width: pageWidth - 14,
-                align: 'right',
-            });
-            const custLine = customer?.name
-                ? `Customer: ${customer.name}${customer.code ? ` (${customer.code})` : ''}  |  Date: ${dateStr}`
-                : `Date: ${dateStr}`;
-            doc.fillColor('#CBD5E1').font('Helvetica').fontSize(8.5).text(custLine, pageLeft, 64, {
-                width: pageWidth - 14,
-                align: 'right',
-            });
-            doc.y = 104;
-        };
-        const drawTableHeader = (yPos) => {
-            doc.rect(pageLeft, yPos, pageWidth, 24).fill('#1E293B');
-            let x = pageLeft;
-            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.5);
+        const totalWidth = cols.reduce((s, c) => s + c.width, 0); // 523pt
+        // Document Title Banner
+        doc.fillColor('#091E42').font('Helvetica-Bold').fontSize(15).text('A3 EXPRESS CARGO', startX, 36);
+        doc.fillColor('#475569').font('Helvetica').fontSize(9).text(`Date: ${new Date().toISOString().slice(0, 10)}`, startX, 39, {
+            width: totalWidth,
+            align: 'right',
+        });
+        doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(12).text(String(title).toUpperCase(), startX, 58);
+        let y = 78;
+        if (customerName) {
+            const custText = customerCode ? `Customer: ${customerName} (${customerCode})` : `Customer: ${customerName}`;
+            doc.fillColor('#334155').font('Helvetica-Bold').fontSize(9.5).text(custText, startX, y);
+            y += 16;
+        }
+        y += 4;
+        const drawTableHeader = (currY) => {
+            doc.rect(startX, currY, totalWidth, 28).fillAndStroke('#F1F5F9', '#CBD5E1');
+            let x = startX;
+            doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(8);
             for (const col of cols) {
-                doc.text(col.label, x + 4, yPos + 7, { width: col.width - 8, align: col.align });
+                doc.text(col.label, x + 4, currY + 5, {
+                    width: col.width - 8,
+                    align: col.align,
+                });
                 x += col.width;
             }
-            return yPos + 24;
+            return currY + 28;
         };
-        drawHeaderBanner();
-        let y = drawTableHeader(doc.y);
+        y = drawTableHeader(y);
+        const fmtInt = (n) => Math.round(n).toLocaleString('en-US');
+        const fmtDec = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         let totalBags = 0;
         let totalUnits = 0;
-        let totalAmtLkr = 0;
-        items.forEach((it, i) => {
-            const prodName = String(it.product_name || '');
+        let totalSellAmt = 0;
+        items.forEach((it, idx) => {
             const pktSizeG = Number(it.pkt_size_g) || 1000;
             const noBags = Number(it.no_bags) || 0;
             const totalUnit = Number(it.total_unit) || 0;
@@ -768,64 +764,78 @@ quotationSimulatorRouter.post('/export-pdf', (req, res) => {
             const netSell = totalUnit * pricePerPkt;
             totalBags += noBags;
             totalUnits += totalUnit;
-            totalAmtLkr += netSell;
-            doc.font('Helvetica-Bold').fontSize(8);
-            const textHeight = doc.heightOfString(prodName, { width: cols[1].width - 8 });
-            const rowHeight = Math.max(20, textHeight + 10);
+            totalSellAmt += netSell;
+            const nameStr = String(it.product_name || '');
+            doc.font('Helvetica-Bold').fontSize(8.5);
+            const nameHeight = doc.heightOfString(nameStr, { width: cols[1].width - 8 });
+            const rowHeight = Math.max(20, Math.ceil(nameHeight) + 10);
             if (y + rowHeight > 760) {
                 doc.addPage();
-                y = drawTableHeader(40);
+                y = drawTableHeader(36);
             }
-            if (i % 2 === 1) {
-                doc.rect(pageLeft, y, pageWidth, rowHeight).fill('#F8FAFC');
+            if (idx % 2 === 1) {
+                doc.rect(startX, y, totalWidth, rowHeight).fill('#F8FAFC');
             }
-            doc.rect(pageLeft, y, pageWidth, rowHeight).strokeColor('#E2E8F0').lineWidth(0.5).stroke();
-            let x = pageLeft;
-            const vals = [
-                String(i + 1),
-                prodName,
-                pktSizeG.toLocaleString('en-US'),
-                noBags.toLocaleString('en-US'),
-                totalUnit.toLocaleString('en-US'),
-                pricePerPkt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                netSell.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            doc.rect(startX, y, totalWidth, rowHeight).strokeColor('#E2E8F0').lineWidth(0.5).stroke();
+            const cells = [
+                String(idx + 1),
+                nameStr,
+                fmtInt(pktSizeG),
+                fmtInt(noBags),
+                fmtInt(totalUnit),
+                fmtDec(pricePerPkt),
+                fmtDec(netSell),
             ];
-            cols.forEach((col, cIdx) => {
-                doc
-                    .fillColor(cIdx === 6 || cIdx === 1 ? '#0F172A' : '#334155')
-                    .font(cIdx === 1 || cIdx === 4 || cIdx === 6 ? 'Helvetica-Bold' : 'Helvetica')
-                    .fontSize(8)
-                    .text(vals[cIdx], x + 4, y + 6, { width: col.width - 8, align: col.align });
-                x += col.width;
+            let x = startX;
+            cells.forEach((val, cIdx) => {
+                const isBold = cIdx === 1 || cIdx === 4 || cIdx === 6;
+                doc.fillColor('#0F172A').font(isBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5);
+                doc.text(val, x + 4, y + 6, {
+                    width: cols[cIdx].width - 8,
+                    align: cols[cIdx].align,
+                });
+                x += cols[cIdx].width;
             });
             y += rowHeight;
         });
-        // Summary row
-        if (y + 52 > 775) {
+        // Summary Total Row
+        if (y + 30 > 770) {
             doc.addPage();
-            y = 40;
+            y = 36;
         }
-        doc.rect(pageLeft, y, pageWidth, 24).fill('#F1F5F9');
-        doc.moveTo(pageLeft, y).lineTo(pageLeft + pageWidth, y).strokeColor('#0F172A').lineWidth(1.2).stroke();
-        doc.moveTo(pageLeft, y + 24).lineTo(pageLeft + pageWidth, y + 24).strokeColor('#0F172A').lineWidth(1.2).stroke();
-        let tx = pageLeft;
-        doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(8.5);
-        doc.text('TOTAL', tx + 4, y + 7, { width: cols[0].width + cols[1].width + cols[2].width - 8, align: 'left' });
-        tx += cols[0].width + cols[1].width + cols[2].width;
-        doc.text(totalBags.toLocaleString('en-US'), tx + 4, y + 7, { width: cols[3].width - 8, align: 'right' });
-        tx += cols[3].width;
-        doc.fillColor('#1D4ED8').text(totalUnits.toLocaleString('en-US'), tx + 4, y + 7, { width: cols[4].width - 8, align: 'right' });
-        tx += cols[4].width;
-        const totalUsd = Number(usd_rate) > 0 ? totalAmtLkr / Number(usd_rate) : 0;
-        doc.fillColor('#475569').fontSize(7.5).text(`$${totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`, tx + 4, y + 8, {
-            width: cols[5].width - 8,
-            align: 'right',
+        doc.rect(startX, y, totalWidth, 26).fill('#F1F5F9');
+        doc.moveTo(startX, y).lineTo(startX + totalWidth, y).strokeColor('#0F172A').lineWidth(1.2).stroke();
+        doc.moveTo(startX, y + 26).lineTo(startX + totalWidth, y + 26).strokeColor('#0F172A').lineWidth(1.2).stroke();
+        const totalCells = [
+            '',
+            'TOTAL',
+            '',
+            fmtInt(totalBags),
+            fmtInt(totalUnits),
+            usdRate > 0 ? `$${fmtDec(totalSellAmt / Number(usdRate))}` : '',
+            `Rs ${fmtDec(totalSellAmt)}`,
+        ];
+        let tx = startX;
+        totalCells.forEach((val, cIdx) => {
+            if (val) {
+                doc.fillColor('#091E42').font('Helvetica-Bold').fontSize(9);
+                doc.text(val, tx + 4, y + 8, {
+                    width: cols[cIdx].width - 8,
+                    align: cols[cIdx].align,
+                });
+            }
+            tx += cols[cIdx].width;
         });
-        tx += cols[5].width;
-        doc.fillColor('#065F46').fontSize(8.5).text(`Rs ${totalAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, tx + 4, y + 7, { width: cols[6].width - 8, align: 'right' });
-        y += 34;
-        doc.fillColor('#64748B').font('Helvetica-Oblique').fontSize(7.5).text('Note: Rough quotation generated by A3 Express Cargo based on estimated freight and customs levies. Final invoice is subject to confirmed supplier rates.', pageLeft, y, { width: pageWidth });
+        y += 38;
+        if (y < 780) {
+            doc.fillColor('#64748B').font('Helvetica-Oblique').fontSize(8).text('Note: Rough quotation based on estimated freight & customs duty. Final invoice subject to confirmed supplier bill.', startX, y, { width: totalWidth });
+        }
         doc.end();
+        const pdfBuffer = await pdfDone;
+        const cleanFileName = (String(title).replace(/[^a-zA-Z0-9_-]/g, '_') || 'QUOTATION') + '.pdf';
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${cleanFileName}"`);
+        res.send(pdfBuffer);
     }
     catch (err) {
         res.status(500).json({ error: err.message });
