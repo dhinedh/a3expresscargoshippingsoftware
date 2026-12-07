@@ -391,9 +391,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
     boxRange(inv, 3, 6, 3, 9, thinSide);
     boxRange(inv, 3, 10, 3, 11, thinSide);
 
-    for (let r = 4; r <= 11; r++) {
-      boxRange(inv, r, 6, r, 11, thinSide);
-    }
+    boxRange(inv, 4, 6, 11, 11, thinSide);
     inv.getCell('F5').value = 'Other Reference(s):';
     inv.getCell('F5').font = cambria10Bold;
     inv.getCell('F5').alignment = { horizontal: 'left', vertical: 'middle' };

@@ -241,7 +241,13 @@ interface BuildSimInput {
   marginPct: number;
   lkrInrRate: number;
   usdRate: number;
+  inrUsdRate?: number;
   freightPerKgLkr?: number;
+  totalFreightLkr?: number;
+  totalMiscLkr?: number;
+  sumNetPriceInr?: number;
+  gstPct?: number;
+  b1g1?: boolean | number;
   requirementId?: number;
 }
 
@@ -261,9 +267,11 @@ export function buildSimulationItem(input: BuildSimInput) {
     : (vendorInfo?.units_per_carton && vendorInfo.units_per_carton > 0 ? vendorInfo.units_per_carton : defaultUnitsPerBag);
 
   const noBags = input.noBags && input.noBags > 0 ? Number(input.noBags) : 1;
+  const isB1G1 = input.b1g1 === true || input.b1g1 === 1;
+  const rawTotalUnits = Math.round(noBags * unitsPerBag);
   const totalUnits = input.totalUnit && input.totalUnit > 0
     ? Math.round(input.totalUnit)
-    : Math.round(noBags * unitsPerBag);
+    : (isB1G1 ? Math.round(rawTotalUnits / 2) : rawTotalUnits);
 
   const hsnCode = input.hsnCode || vendorInfo?.hsn_code || '';
 
@@ -273,9 +281,27 @@ export function buildSimulationItem(input: BuildSimInput) {
     : (vendorInfo?.last_price && vendorInfo.last_price > 0 ? vendorInfo.last_price : fallbackPrice);
 
   const currency = vendorInfo?.currency || 'INR';
-  const baseCostLkr = currency === 'INR' ? lastVendorPrice * input.lkrInrRate : lastVendorPrice * input.usdRate;
+  const gstPct = input.gstPct && input.gstPct > 0 ? Number(input.gstPct) : 0;
+  const inrUsdRate = input.inrUsdRate && input.inrUsdRate > 0
+    ? Number(input.inrUsdRate)
+    : (input.lkrInrRate > 0 ? input.usdRate / input.lkrInrRate : 92.98);
+
+  // Total net price in INR (before GST stripping)
+  const netPriceInr = currency === 'INR'
+    ? lastVendorPrice * rawTotalUnits
+    : (lastVendorPrice * inrUsdRate) * rawTotalUnits;
+
+  // Strip GST: GROSS (INR) = ROUND(X * 100 / (100 + GST), 0)
+  const grossInr = gstPct > 0
+    ? Math.round((netPriceInr * 100) / (100 + gstPct))
+    : Math.round(netPriceInr);
+
+  // NET PRICE (LKR) = ROUND(GROSS_INR * LKR_INR_RATE, 0)
+  const netPriceLkr = Math.round(grossInr * input.lkrInrRate);
+  const baseCostLkr = totalUnits > 0 ? netPriceLkr / totalUnits : 0;
 
   const weightKg = pktSizeG / 1000;
+  const totalWeightKg = weightKg * rawTotalUnits;
   const { dutyPerPktLkr, dutyPct } = calculateProductDuty({
     hsnCode,
     productName,
@@ -285,21 +311,41 @@ export function buildSimulationItem(input: BuildSimInput) {
     overrideDutyPct: input.overrideDutyPct,
   });
 
-  const freightRate = input.freightPerKgLkr ?? 45.0;
-  const freightLkr = weightKg * freightRate;
+  const totalDutyLkr = Math.round(dutyPerPktLkr * totalWeightKg / weightKg * 100) / 100;
 
-  const landedCostPerPkt = baseCostLkr + dutyPerPktLkr + freightLkr;
-  const divisor = 1 - (input.marginPct / 100);
-  const calculatedPricePerPkt = divisor > 0
-    ? Math.ceil((landedCostPerPkt / divisor) / 10) * 10
-    : Math.ceil(landedCostPerPkt / 10) * 10;
+  // Freight allocation: proportional to netPriceInr if totalFreightLkr & sumNetPriceInr are provided, else per-kg fallback
+  const freightRate = input.freightPerKgLkr ?? 45.0;
+  const freightLkrTotal = (input.totalFreightLkr && input.totalFreightLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
+    ? Math.round(input.totalFreightLkr * (netPriceInr / input.sumNetPriceInr))
+    : Math.round(totalWeightKg * freightRate);
+
+  const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
+
+  // Bunker Adj (LKR) = ROUND(AMOUNT_IN_DLR * 10 * LKR_INR_RATE / 2, 0)
+  const amountInDlr = (input.lkrInrRate > 0 && inrUsdRate > 0)
+    ? Math.round((netPriceLkr / (input.lkrInrRate * inrUsdRate)) * 100) / 100
+    : 0;
+  const bunkerAdjLkr = Math.round((amountInDlr * 10 * input.lkrInrRate) / 2);
+
+  // Misc (LKR) = ROUND(TOTAL_MISC_LKR * (netPriceInr / sumNetPriceInr), 0)
+  const miscLkr = (input.totalMiscLkr && input.totalMiscLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
+    ? Math.round(input.totalMiscLkr * (netPriceInr / input.sumNetPriceInr))
+    : 0;
+
+  const expensesLkr = totalDutyLkr + miscLkr + bunkerAdjLkr;
+  const expensesPerPktLkr = totalUnits > 0 ? Math.round(expensesLkr / totalUnits) : 0;
+  const netPricePerPktLkr = totalUnits > 0 ? Math.round(cifAmtLkr / totalUnits) : 0;
+  const totalPricePerPktLkr = expensesPerPktLkr + netPricePerPktLkr;
+  const landedCostPerPkt = totalPricePerPktLkr;
+
+  // Markup formula: SUG.PRICE/PKT (LKR) = ROUND(TOTAL_PRICE_PER_PKT * ((100 + marginPct) / 100), 0)
+  const calculatedPricePerPkt = Math.round(totalPricePerPktLkr * ((100 + input.marginPct) / 100));
 
   const pricePerPktLkr = input.overridePricePerPktLkr && input.overridePricePerPktLkr > 0
     ? Number(input.overridePricePerPktLkr)
     : (calculatedPricePerPkt > 0 ? calculatedPricePerPkt : 100);
 
   const netSellAmtLkr = Math.round(totalUnits * pricePerPktLkr * 100) / 100;
-  const totalDutyLkr = Math.round(dutyPerPktLkr * totalUnits * 100) / 100;
 
   return {
     s_no: input.sNo,
