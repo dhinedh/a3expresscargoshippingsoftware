@@ -107,7 +107,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Customer-wise Performance Table */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+      <div className="md:bg-white md:p-6 md:rounded-xl md:border md:border-slate-200 md:shadow-xs space-y-3 md:space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="text-base md:text-lg font-bold text-slate-800">Customer-wise Profitability</h3>
         </div>
