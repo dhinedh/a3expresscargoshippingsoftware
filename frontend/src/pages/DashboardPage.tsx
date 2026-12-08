@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   BarChart3, DollarSign, TrendingUp, ShieldAlert,
-  Ship, ArrowUpRight
+  Ship, ArrowUpRight, Search
 } from 'lucide-react';
 import type { DashboardSummary } from '../types';
 import { apiClient } from '../api/client';
@@ -9,6 +9,7 @@ import { apiClient } from '../api/client';
 export const DashboardPage: React.FC = () => {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [customerSearch, setCustomerSearch] = useState('');
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -104,8 +105,18 @@ export const DashboardPage: React.FC = () => {
 
       {/* Customer-wise Performance Table */}
       <div className="md:bg-white md:p-6 md:rounded-xl md:border md:border-slate-200 md:shadow-xs space-y-3 md:space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-base md:text-lg font-bold text-slate-800">Customer-wise Profitability</h3>
+        <div className="flex justify-between items-center gap-2">
+          <h3 className="text-base md:text-lg font-bold text-slate-800 shrink-0">Customer-wise Profit</h3>
+          <div className="relative w-40 sm:w-56 min-w-0">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+              placeholder="Search customer..."
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
         </div>
 
         {summary.customer_summaries.length === 0 ? (
@@ -125,7 +136,16 @@ export const DashboardPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {summary.customer_summaries.map(c => (
+                {summary.customer_summaries
+                  .filter(c => {
+                    const q = customerSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      c.customer_name.toLowerCase().includes(q) ||
+                      (c.customer_code && c.customer_code.toLowerCase().includes(q))
+                    );
+                  })
+                  .map(c => (
                   <tr key={c.customer_id} className="hover:bg-slate-50">
                     <td className="p-2.5 md:p-3 font-bold text-slate-800">
                       <div>{c.customer_name}</div>
