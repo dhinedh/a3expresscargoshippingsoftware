@@ -1523,7 +1523,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="bg-white p-3 rounded-lg border border-amber-200 shadow-xs">
+                      <div className=" shadow-xs">
                         <div className="flex items-center justify-between mb-1">
                           <label className="block text-xs font-bold text-slate-800">Colombo Invoice Margin %</label>
                           <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
@@ -2194,7 +2194,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     <div className="text-sm font-bold font-mono text-rose-600 mt-0.5">LKR {totalShortages.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   </div>
 
-                  <div className="bg-white p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 shadow-xs">
+                  <div className=" bg-blue-50/50 shadow-xs">
                     <span className="text-[11px] font-semibold text-blue-700">Net Settlement</span>
                     <div className="text-sm font-bold font-mono text-blue-900 mt-0.5">LKR {totalNetSettlement.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   </div>
