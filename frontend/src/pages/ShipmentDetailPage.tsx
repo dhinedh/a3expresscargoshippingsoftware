@@ -1245,7 +1245,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 <form onSubmit={(e) => handleSaveOverviewAndConsignees(e, false)} className="space-y-5">
                   {/* Logistics & Currency Settings */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Date</label>
                       <input
                         type="date"
@@ -1255,7 +1255,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       />
                     </div>
 
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Status</label>
                       <select
                         value={configData.status}
@@ -1270,7 +1270,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </select>
                     </div>
 
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Destination Port / Country</label>
                       <input
                         type="text"
@@ -1281,7 +1281,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       />
                     </div>
 
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Base Currency</label>
                       <select
                         value={configData.currency}
@@ -1476,7 +1476,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                   {/* Margins & Calculation Rules */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Profit Margin Target %
                       </label>
@@ -1493,7 +1493,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </div>
                     </div>
 
-                    <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Margin Formula Rule (Req 13)
                       </label>
