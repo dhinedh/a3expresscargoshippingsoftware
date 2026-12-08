@@ -37,15 +37,8 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm mb-1">
-            <BarChart3 className="w-4 h-4" />
-            <span>STEP 14 &bull; SI DASHBOARD & FINANCIAL REPORTS</span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-800">Analytics & Profitability Overview</h1>
-
-        </div>
+      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-xs">
+        <h1 className="text-lg md:text-2xl font-bold text-slate-800">Analytics & Profitability</h1>
       </div>
 
       {/* KPI Cards Grid */}
@@ -116,10 +109,7 @@ export const DashboardPage: React.FC = () => {
       {/* Customer-wise Performance Table */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex justify-between items-center">
-          <div>
-            <h3 className="text-lg font-bold text-slate-800">Customer-wise Profitability & Outstanding Balances</h3>
-            <p className="text-xs text-slate-500">Breakdown of orders, sales, total costs, net profit, and estimated pending collection</p>
-          </div>
+          <h3 className="text-base md:text-lg font-bold text-slate-800">Customer-wise Profitability</h3>
         </div>
 
         {summary.customer_summaries.length === 0 ? (
@@ -129,25 +119,28 @@ export const DashboardPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-100 text-slate-700 font-semibold">
-                  <th className="p-3">Customer Name</th>
-                  <th className="p-3">Code</th>
-                  <th className="p-3 text-center">Shipments</th>
-                  <th className="p-3 text-right">Total Sales (LKR)</th>
-                  <th className="p-3 text-right">Total Cost (LKR)</th>
-                  <th className="p-3 text-right">Net Profit (LKR)</th>
-                  <th className="p-3 text-right">Pending Balance (LKR)</th>
+                  <th className="p-2.5 md:p-3">Customer</th>
+                  <th className="p-3 hidden md:table-cell">Code</th>
+                  <th className="p-3 text-center hidden sm:table-cell">Shipments</th>
+                  <th className="p-2.5 md:p-3 text-right">Sales (LKR)</th>
+                  <th className="p-3 text-right hidden lg:table-cell">Total Cost (LKR)</th>
+                  <th className="p-2.5 md:p-3 text-right">Profit (LKR)</th>
+                  <th className="p-3 text-right hidden md:table-cell">Pending (LKR)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {summary.customer_summaries.map(c => (
                   <tr key={c.customer_id} className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-800">{c.customer_name}</td>
-                    <td className="p-3 font-mono font-semibold text-blue-600">{c.customer_code}</td>
-                    <td className="p-3 text-center font-semibold">{c.total_shipments}</td>
-                    <td className="p-3 text-right font-mono font-bold text-slate-800">LKR {c.total_sales_lkr.toLocaleString()}</td>
-                    <td className="p-3 text-right font-mono text-slate-600">LKR {c.total_cost_lkr.toLocaleString()}</td>
-                    <td className="p-3 text-right font-mono font-bold text-emerald-600">LKR {c.total_profit_lkr.toLocaleString()}</td>
-                    <td className="p-3 text-right font-mono text-amber-700 font-semibold">LKR {c.pending_amount_lkr.toLocaleString()}</td>
+                    <td className="p-2.5 md:p-3 font-bold text-slate-800">
+                      <div>{c.customer_name}</div>
+                      <div className="md:hidden text-[10px] font-mono font-normal text-blue-600">{c.customer_code}</div>
+                    </td>
+                    <td className="p-3 font-mono font-semibold text-blue-600 hidden md:table-cell">{c.customer_code}</td>
+                    <td className="p-3 text-center font-semibold hidden sm:table-cell">{c.total_shipments}</td>
+                    <td className="p-2.5 md:p-3 text-right font-mono font-bold text-slate-800">{c.total_sales_lkr.toLocaleString()}</td>
+                    <td className="p-3 text-right font-mono text-slate-600 hidden lg:table-cell">LKR {c.total_cost_lkr.toLocaleString()}</td>
+                    <td className="p-2.5 md:p-3 text-right font-mono font-bold text-emerald-600">{c.total_profit_lkr.toLocaleString()}</td>
+                    <td className="p-3 text-right font-mono text-amber-700 font-semibold hidden md:table-cell">LKR {c.pending_amount_lkr.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
