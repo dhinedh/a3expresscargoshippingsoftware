@@ -23,6 +23,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { LoginPage } from './pages/LoginPage';
 import { ItemEntryPage } from './pages/ItemEntryPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
+import { QuotationsPage } from './pages/QuotationsPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
 import { CustomerMasterPage } from './pages/CustomerMasterPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -329,6 +330,15 @@ export function App() {
       <main className={activeTab === 'shipment_detail' || activeTab === 'simulator' ? 'w-full flex-1 flex flex-col pb-20 md:pb-0' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 md:pb-6 flex-1 w-full'}>
         {activeTab === 'shipments' && (
           <ShipmentsPage onSelectShipment={handleSelectShipment} />
+        )}
+
+        {activeTab === 'quotations' && (
+          <QuotationsPage
+            onConvertedToShipment={(id) => {
+              setSelectedShipmentId(id);
+              setActiveTab('shipment_detail');
+            }}
+          />
         )}
 
         {activeTab === 'shipment_detail' && selectedShipmentId && (

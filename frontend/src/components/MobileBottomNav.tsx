@@ -13,6 +13,7 @@ import {
   Download,
   PlusCircle,
   LogOut,
+  FileText,
 } from 'lucide-react';
 
 interface MobileBottomNavProps {
@@ -38,6 +39,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   ];
 
   const moreItems = [
+    { id: 'quotations', label: 'Quotations', icon: FileText },
     { id: 'vendors', label: 'Vendors', icon: Building2 },
     { id: 'tracking', label: 'Tracking', icon: MapPin },
     { id: 'items', label: 'Items', icon: Package },

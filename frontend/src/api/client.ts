@@ -844,6 +844,30 @@ export const apiClient = {
     const res = await axios.get(`${API_BASE}/quotation-simulator/customers/${customerId}/last-items`, { params });
     return res.data;
   },
+
+  saveQuotation: async (payload: {
+    customer_id?: number | null;
+    customer_name?: string;
+    margin_pct: number;
+    lkr_inr_rate: number;
+    inr_usd_rate: number;
+    total_freight_lkr?: number;
+    total_misc_lkr?: number;
+    items: any[];
+  }): Promise<{ id: number; quote_no: string; status: string }> => {
+    const res = await axios.post(`${API_BASE}/quotation-simulator/quotations`, payload);
+    return res.data;
+  },
+
+  getQuotations: async (): Promise<any[]> => {
+    const res = await axios.get(`${API_BASE}/quotation-simulator/quotations`);
+    return res.data;
+  },
+
+  convertQuotationToShipment: async (quotationId: number): Promise<{ shipment_id: number; shipment_no?: string }> => {
+    const res = await axios.post(`${API_BASE}/quotation-simulator/quotations/${quotationId}/convert-to-shipment`);
+    return res.data;
+  },
 };
 
 
