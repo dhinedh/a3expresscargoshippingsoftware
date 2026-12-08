@@ -200,14 +200,6 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
 
         <div className="flex items-center gap-2 self-start md:self-auto">
           <button
-            onClick={loadData}
-            title="Refresh Shipments"
-            className="p-2 text-[#5E6C84] hover:text-[#091E42] hover:bg-[#EBECF0] rounded-md border border-[#DFE1E6] transition-colors cursor-pointer"
-          >
-            <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0C66E4]' : ''}`} />
-          </button>
-
-          <button
             onClick={handleCreateNewShipment}
             className="px-3.5 py-2 bg-[#0C66E4] hover:bg-[#0052CC] text-white rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer select-none"
           >
