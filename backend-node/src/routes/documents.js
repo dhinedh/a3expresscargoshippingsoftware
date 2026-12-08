@@ -336,9 +336,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
         inv.getCell('F3').alignment = { horizontal: 'left', vertical: 'middle' };
         boxRange(inv, 3, 6, 3, 9, thinSide);
         boxRange(inv, 3, 10, 3, 11, thinSide);
-        for (let r = 4; r <= 11; r++) {
-            boxRange(inv, r, 6, r, 11, thinSide);
-        }
+        boxRange(inv, 4, 6, 11, 11, thinSide);
         inv.getCell('F5').value = 'Other Reference(s):';
         inv.getCell('F5').font = cambria10Bold;
         inv.getCell('F5').alignment = { horizontal: 'left', vertical: 'middle' };
@@ -706,8 +704,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
         pl.getCell('E3').alignment = { horizontal: 'left', vertical: 'middle' };
         boxRange(pl, 3, 5, 3, 7, thinSide);
         boxRange(pl, 3, 8, 3, 9, thinSide);
-        for (let r = 4; r <= 7; r++)
-            boxRange(pl, r, 5, r, 9, thinSide);
+        boxRange(pl, 4, 5, 7, 9, thinSide);
         pl.getCell('E5').value = 'Other Reference(s):';
         pl.getCell('E5').font = cambria10Bold;
         pl.getCell('E5').alignment = { horizontal: 'left', vertical: 'middle' };
@@ -730,9 +727,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-excel', async (re
         pl.getCell('G9').font = cambria10;
         pl.getCell('G9').alignment = { horizontal: 'center', vertical: 'middle' };
         boxRange(pl, 9, 7, 9, 9, thinSide);
-        boxRange(pl, 10, 5, 10, 9, thinSide);
-        boxRange(pl, 11, 5, 11, 9, thinSide);
-        boxRange(pl, 12, 5, 12, 9, thinSide);
+        boxRange(pl, 10, 5, 12, 9, thinSide);
         // Consignee & Buyer A12:I17
         pl.getRow(12).height = 12.5;
         pl.getCell('A12').value = 'Consignee';
@@ -1692,20 +1687,14 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) 
             txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
             line(X0, y + 13, X_END, y + 13, 0.6); // right half divider after R3 (and top of Exporter body)
             txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 14, splitX - X0 - 6, { size: 9 });
-            line(splitX, y + 25, X_END, y + 25, 0.6);
             txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 26, splitX - X0 - 6, { size: 9 });
             txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
-            line(splitX, y + 37, X_END, y + 37, 0.6);
             txt('CHENNAI-600 039', X0 + 3, y + 38, splitX - X0 - 6, { size: 9 });
-            line(splitX, y + 49, X_END, y + 49, 0.6);
             txt('INDIA', X0 + 3, y + 50, splitX - X0 - 6, { size: 9 });
-            line(splitX, y + 61, X_END, y + 61, 0.6);
             const branchTop = y + 66;
             line(X0, branchTop, X_END, branchTop, 0.6);
             txt('BRANCH OFFICE :', X0 + 3, branchTop + 2, splitX - X0 - 6, { size: 9 });
-            line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
             txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
-            line(splitX, branchTop + 24, X_END, branchTop + 24, 0.6);
             txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
             const consigneeTop = branchTop + 37;
             line(X0, consigneeTop, X_END, consigneeTop, 0.7);
@@ -1867,12 +1856,9 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) 
             txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
             line(X0, y + 13, X_END, y + 13, 0.6);
             txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 15, splitX - X0 - 6, { size: 9 });
-            line(splitX, y + 25, X_END, y + 25, 0.6);
             txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 27, splitX - X0 - 6, { size: 9 });
             txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
-            line(splitX, y + 37, X_END, y + 37, 0.6);
             txt('CHENNAI-600 039', X0 + 3, y + 39, splitX - X0 - 6, { size: 9 });
-            line(splitX, y + 49, X_END, y + 49, 0.6);
             txt('INDIA', X0 + 3, y + 51, splitX - X0 - 6, { size: 9 });
             const originY = y + 61;
             const destSplitX = pX(7);
@@ -1887,7 +1873,6 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) 
             line(destSplitX, originY, destSplitX, branchTop + 12, 0.6);
             line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
             txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
-            line(splitX, branchTop + 24, X_END, branchTop + 24, 0.6);
             txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
             const consigneeTop = branchTop + 37;
             line(X0, consigneeTop, X_END, consigneeTop, 0.7);
