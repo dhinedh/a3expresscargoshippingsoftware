@@ -44,7 +44,7 @@ export const DashboardPage: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
         {/* Total Shipments */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Shipments</span>
             <div className="text-2xl font-bold text-slate-800 mt-1">{summary.total_shipments}</div>
@@ -52,13 +52,13 @@ export const DashboardPage: React.FC = () => {
               <Ship className="w-3 h-3" /> Active Operations
             </span>
           </div>
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+          <div className="hidden sm:flex w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
             <Ship className="w-6 h-6" />
           </div>
         </div>
 
         {/* Total Sales */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Revenue (LKR)</span>
             <div className="text-xl font-mono font-bold text-blue-900 mt-1">
@@ -68,13 +68,13 @@ export const DashboardPage: React.FC = () => {
               <ArrowUpRight className="w-3 h-3" /> Gross Invoiced
             </span>
           </div>
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
+          <div className="hidden sm:flex w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
             <DollarSign className="w-6 h-6" />
           </div>
         </div>
 
         {/* Total Duty */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Customs Duty</span>
             <div className="text-xl font-mono font-bold text-amber-900 mt-1">
@@ -84,13 +84,13 @@ export const DashboardPage: React.FC = () => {
               Customs Paid
             </span>
           </div>
-          <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
+          <div className="hidden sm:flex w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
             <ShieldAlert className="w-6 h-6" />
           </div>
         </div>
 
         {/* Total Profit */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Net Profit (LKR)</span>
             <div className="text-xl font-mono font-bold text-emerald-700 mt-1">
@@ -100,7 +100,7 @@ export const DashboardPage: React.FC = () => {
               <TrendingUp className="w-3 h-3" /> Net Earnings
             </span>
           </div>
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
+          <div className="hidden sm:flex w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
             <TrendingUp className="w-6 h-6" />
           </div>
         </div>
