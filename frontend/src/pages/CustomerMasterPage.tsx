@@ -104,31 +104,33 @@ export const CustomerMasterPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm mb-1">
-            <Users className="w-4 h-4" />
-            <span>STEP 2 &bull; CUSTOMER DIRECTORY</span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-800">Customer Master</h1>
-
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl md:text-2xl font-bold text-slate-800">Customer Master</h1>
+          <button
+            onClick={openCreateModal}
+            className="md:hidden flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer shadow-xs shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Add
+          </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
+          <div className="relative flex-1 min-w-0 md:w-64">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 w-64"
+              className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <button
             onClick={openCreateModal}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors cursor-pointer shadow-xs"
+            className="hidden md:flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors cursor-pointer shadow-xs shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Customer
