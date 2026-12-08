@@ -36,10 +36,6 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h1 className="text-lg md:text-2xl font-bold text-slate-800">Analytics & Profitability</h1>
-      </div>
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
