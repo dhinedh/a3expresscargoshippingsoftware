@@ -1426,7 +1426,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             min="0"
                             value={it.price_per_pkt_lkr}
                             onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
-                            className="w-28 text-right text-xs py-1.5 px-2 rounded border border-slate-200 hover:border-slate-300 focus:border-blue-500 font-bold text-emerald-800 bg-emerald-50/40 focus:bg-white focus:outline-none"
+                            title={`Landing: LKR ${Number(it.landed_cost_lkr || 0).toFixed(2)}`}
+                            className={`w-28 text-right text-xs py-1.5 px-2 rounded border font-bold focus:bg-white focus:outline-none ${
+                              Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
+                                ? 'border-rose-400 text-rose-800 bg-rose-50'
+                                : Number(it.price_per_pkt_lkr) <= Number(it.landed_cost_lkr || 0) * 1.05
+                                  ? 'border-amber-400 text-amber-800 bg-amber-50'
+                                  : 'border-emerald-300 text-emerald-800 bg-emerald-50/40'
+                            }`}
                           />
                         </td>
 

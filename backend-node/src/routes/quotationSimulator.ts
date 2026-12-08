@@ -206,11 +206,11 @@ export function calculateProductDuty(opts: {
         const cidAmt = parseTariffRateVal(rateRow.general_duty_rate, baseCostLkr, weightKg);
         const palAmt = parseTariffRateVal(rateRow.pal_rate, baseCostLkr, weightKg);
         const cessAmt = parseTariffRateVal(rateRow.cess_rate, baseCostLkr, weightKg);
-        const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr + cidAmt + palAmt + cessAmt, weightKg);
-        const ssclBase = (baseCostLkr + cidAmt + palAmt + cessAmt + exciseAmt) * 1.10;
-        const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, ssclBase, weightKg) : 0;
-        const vatBase = (baseCostLkr + cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt) * 1.10;
-        const vatAmt = parseTariffRateVal(rateRow.vat_rate, vatBase, weightKg);
+        const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr, weightKg);
+        // DUTY_2025 cascading base: (CIF * 1.1) + GenDuty + PAL + CESS
+        const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
+        const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
+        const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
         calculatedDuty = cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt;
       }
 
