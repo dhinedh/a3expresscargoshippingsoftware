@@ -187,13 +187,6 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
       {/* 1. Atlassian Breadcrumb & Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#DFE1E6] pb-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#5E6C84] mb-1 font-medium">
-            <span>Workspaces</span>
-            <span>/</span>
-            <span>A3 Express Cargo</span>
-            <span>/</span>
-            <span className="text-[#091E42] font-semibold">Shipments Hub</span>
-          </div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-[#091E42] flex items-center gap-2.5">
               <FolderGit2 className="w-6 h-6 text-[#0C66E4]" />
