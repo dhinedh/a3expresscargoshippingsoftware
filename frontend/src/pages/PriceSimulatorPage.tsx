@@ -1352,12 +1352,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                                 min="0"
                                 value={it.last_vendor_price}
                                 onChange={(e) => handleUpdateItem(idx, 'last_vendor_price', parseFloat(e.target.value) || 0)}
-                                className="w-16 text-right font-bold text-emerald-700 border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-1 py-0.2 bg-transparent focus:outline-none"
+                                className="w-16 text-right font-bold text-emerald-700 border border-slate-300 focus:border-blue-500 bg-white rounded px-1.5 py-0.5 focus:outline-none"
                                 title="Click to edit supplier cost (INR)"
                               />
                             </span>
-                            {it.last_vendor_name && <span>• {it.last_vendor_name}</span>}
-                            <span className="text-slate-400">• Landed Rs {it.landed_cost_lkr}</span>
+                            <span className="text-slate-500 font-medium">• LP Rs {it.landed_cost_lkr}</span>
                           </div>
                         </td>
 
@@ -1391,7 +1390,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             onChange={(e) => handleUpdateItem(idx, 'total_unit', parseFloat(e.target.value) || 0)}
                             className="w-24 text-right text-xs py-1 px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-blue-700 focus:outline-none"
                           />
-                          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-end gap-0.5">
+                          <div className="hidden text-[10px] text-slate-400 mt-0.5 items-center justify-end gap-0.5">
                             <span>(</span>
                             <input
                               type="number"
@@ -1404,7 +1403,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3 text-right bg-purple-50/30">
+                        <td className="hidden md:table-cell py-2.5 px-3 text-right bg-purple-50/30">
                           <input
                             type="number"
                             step="0.5"

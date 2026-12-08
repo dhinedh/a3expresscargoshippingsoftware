@@ -32,10 +32,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'shipments', label: 'Shipments', icon: Ship },
     { id: 'simulator', label: 'Simulator', icon: Calculator },
     { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   ];
 
   const moreItems = [
