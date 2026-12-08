@@ -276,8 +276,8 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
       {/* 3. Jira-Style Enterprise Filter Bar */}
       <div className="bg-white p-3 rounded-xl border border-[#DFE1E6] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Search & Quick Filters */}
-        <div className="flex items-center gap-2 flex-1 flex-wrap">
-          <div className="relative flex-1 min-w-[220px] max-w-md">
+        <div className="flex items-center gap-2 flex-1 flex-nowrap min-w-0">
+          <div className="relative flex-1 min-w-0 max-w-md">
             <Search className="w-4 h-4 text-[#5E6C84] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
