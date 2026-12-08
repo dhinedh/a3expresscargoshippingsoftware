@@ -40,7 +40,7 @@ export const DashboardPage: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
         {/* Total Shipments */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0 overflow-hidden">
           <div className="min-w-0 w-full">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Shipments</span>
             <div className="text-2xl font-bold text-slate-800 mt-1">{summary.total_shipments}</div>
@@ -54,7 +54,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Total Sales */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0 overflow-hidden">
           <div className="min-w-0 w-full">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Revenue (LKR)</span>
             <div className="text-xl font-mono font-bold text-blue-900 mt-1">
@@ -70,7 +70,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Total Duty */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0 overflow-hidden">
           <div className="min-w-0 w-full">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Total Customs Duty</span>
             <div className="text-xl font-mono font-bold text-amber-900 mt-1">
@@ -86,7 +86,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Total Profit */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0">
+        <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 min-w-0 overflow-hidden">
           <div className="min-w-0 w-full">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Net Profit (LKR)</span>
             <div className="text-xl font-mono font-bold text-emerald-700 mt-1">
