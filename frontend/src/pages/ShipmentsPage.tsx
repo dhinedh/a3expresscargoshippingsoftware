@@ -380,7 +380,8 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
             {filteredShipments.map(s => {
               const customerNames = s.customers && s.customers.length > 0
                 ? s.customers.map(c => c.name).join(', ')
-                : 'Pending Allocation';
+                : '';
+              const stageLabel = getStageLabel(s);
               return (
                 <div
                   key={s.id}
@@ -394,7 +395,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
                     {getStatusLozenge(s.status)}
                   </div>
                   <div className="text-xs font-medium text-[#172B4D] truncate mb-1">
-                    {customerNames}
+                    {customerNames ? `${customerNames} • ${stageLabel}` : stageLabel}
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-[#5E6C84]">
                     <span>{s.shipment_date || s.invoice_date || 'Date Pending'} • {s.item_count ?? s.total_items ?? 0} items</span>
