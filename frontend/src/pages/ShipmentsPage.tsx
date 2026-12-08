@@ -249,12 +249,12 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
                   <Calendar className="w-3.5 h-3.5 text-[#5E6C84]" />
                   {inProgressShipment.shipment_date || 'Date Pending'}
                 </span>
-                <span>•</span>
+                <span className="hidden sm:inline">•</span>
                 <span className="flex items-center gap-1 font-medium">
                   <MapPin className="w-3.5 h-3.5 text-[#5E6C84]" />
                   {inProgressShipment.destination || 'Colombo Port, Sri Lanka'}
                 </span>
-                <span>•</span>
+                <span className="hidden sm:inline">•</span>
                 <span className="flex items-center gap-1 text-[#0052CC] font-semibold">
                   <Layers className="w-3.5 h-3.5" />
                   {getStageLabel(inProgressShipment)}
@@ -289,7 +289,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
           </div>
 
           {/* Status Lozenge Pills */}
-          <div className="flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] overflow-x-auto text-xs">
+          <div className="flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] text-xs">
             {(['ALL', 'DRAFT', 'CONFIGURED', 'SHIPPED', 'COMPLETED'] as const).map(st => (
               <button
                 key={st}
@@ -325,8 +325,8 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
           )}
         </div>
 
-        {/* View Mode Switcher (Table vs Cards) */}
-        <div className="flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] shrink-0 self-end md:self-auto">
+        {/* View Mode Switcher (Table vs Cards) - Desktop only */}
+        <div className="hidden md:flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] shrink-0 self-end md:self-auto">
           <button
             onClick={() => setViewMode('table')}
             title="List / Table View"
@@ -414,7 +414,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
                     {customerNames}
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-[#5E6C84]">
-                    <span>{s.invoice_date || 'No date'} • {s.total_items || 0} items</span>
+                    <span>{s.shipment_date || s.invoice_date || 'Date Pending'} • {s.item_count ?? s.total_items ?? 0} items</span>
                     <span className="font-semibold text-[#0C66E4]">Open →</span>
                   </div>
                 </div>
