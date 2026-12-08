@@ -184,21 +184,18 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
 
   return (
     <div className="space-y-4 font-sans max-w-full text-[#091E42]">
-      {/* 1. Atlassian Breadcrumb & Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#DFE1E6] pb-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#091E42] flex items-center gap-2.5">
-              <FolderGit2 className="w-6 h-6 text-[#0C66E4]" />
-              Shipments
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-[#EBECF0] text-[#172B4D] border border-[#DFE1E6]">
-              {shipments.length}
-            </span>
-          </div>
+      {/* 1. Page Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#DFE1E6] pb-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#091E42] truncate">
+            Shipments
+          </h1>
+          <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-[#EBECF0] text-[#172B4D] border border-[#DFE1E6] shrink-0">
+            {shipments.length}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleCreateNewShipment}
             className="px-3.5 py-2 bg-[#0C66E4] hover:bg-[#0052CC] text-white rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer select-none"
