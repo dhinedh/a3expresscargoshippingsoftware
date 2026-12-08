@@ -373,9 +373,6 @@ export const VendorManagementPage: React.FC = () => {
             <Building2 className="w-6 h-6 text-blue-600" />
             Vendor Master Directory
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage vendor profiles, specific product catalogs (e.g. Ragi, Maida), tax IDs, and category mappings for A3 Express Software.
-          </p>
         </div>
 
         <div className="flex items-center gap-3">

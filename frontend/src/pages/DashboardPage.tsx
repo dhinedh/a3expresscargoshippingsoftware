@@ -44,7 +44,7 @@ export const DashboardPage: React.FC = () => {
             <span>STEP 14 &bull; SI DASHBOARD & FINANCIAL REPORTS</span>
           </div>
           <h1 className="text-2xl font-bold text-slate-800">Analytics & Profitability Overview</h1>
-          <p className="text-sm text-slate-500">Comprehensive report of sales, duty, profits, loss, customer performance & financial year summaries</p>
+
         </div>
       </div>
 

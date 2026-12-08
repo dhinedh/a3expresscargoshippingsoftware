@@ -203,9 +203,6 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
               {shipments.length}
             </span>
           </div>
-          <p className="text-xs text-[#5E6C84] mt-1">
-            Track freight pipelines, manage customer demand allocation, automate tariff duty calculations, and generate export documents.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 self-start md:self-auto">
@@ -394,10 +391,41 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
           )}
         </div>
       ) : viewMode === 'table' ? (
-        /* Jira Enterprise Data Grid (Table Mode) */
-        <div className="bg-white rounded-xl border border-[#DFE1E6] shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+        <>
+          {/* Mobile Card List (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredShipments.map(s => {
+              const customerNames = s.customers && s.customers.length > 0
+                ? s.customers.map(c => c.name).join(', ')
+                : 'Pending Allocation';
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => handleResumeShipment(s)}
+                  className="bg-white rounded-xl border border-[#DFE1E6] p-3.5 shadow-xs active:bg-[#FAFBFC] cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="font-mono font-bold text-sm text-[#0C66E4]">
+                      #{s.shipment_no}
+                    </span>
+                    {getStatusLozenge(s.status)}
+                  </div>
+                  <div className="text-xs font-medium text-[#172B4D] truncate mb-1">
+                    {customerNames}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#5E6C84]">
+                    <span>{s.invoice_date || 'No date'} • {s.total_items || 0} items</span>
+                    <span className="font-semibold text-[#0C66E4]">Open →</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Jira Enterprise Data Grid (Desktop Table Mode) */}
+          <div className="hidden md:block bg-white rounded-xl border border-[#DFE1E6] shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#F4F5F7] border-b border-[#DFE1E6] text-[#5E6C84] text-[11px] font-bold uppercase tracking-wider select-none">
                   <th className="py-3 px-4 font-semibold">Shipment Key</th>
@@ -502,6 +530,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
             <span className="font-mono text-[11px]">A3 Express Cargo Enterprise Hub</span>
           </div>
         </div>
+        </>
       ) : (
         /* Jira Card / Kanban Mode */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

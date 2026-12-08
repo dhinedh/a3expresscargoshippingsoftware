@@ -19,6 +19,7 @@ import {
 import { toast } from './utils/toast';
 import { ToastContainer } from './components/ToastContainer';
 import { Navbar } from './components/Navbar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { LoginPage } from './pages/LoginPage';
 import { ItemEntryPage } from './pages/ItemEntryPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
@@ -307,23 +308,25 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans overflow-x-clip">
-      {/* Top Dropdown Navbar */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenCreateShipment={handleCreateNewShipment}
-        creatingShipment={creatingShipment}
-        onOpenAddVendor={() => setActiveTab('vendors')}
-        onOpenAddCustomer={() => setActiveTab('customers')}
-        user={user}
-        onLogout={handleLogout}
-      />
+      {/* Top Dropdown Navbar (Desktop/Tablet only) */}
+      <div className="hidden md:block">
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenCreateShipment={handleCreateNewShipment}
+          creatingShipment={creatingShipment}
+          onOpenAddVendor={() => setActiveTab('vendors')}
+          onOpenAddCustomer={() => setActiveTab('customers')}
+          user={user}
+          onLogout={handleLogout}
+        />
+      </div>
 
       {/* Global Toast Container */}
       <ToastContainer />
 
       {/* Main Content Area */}
-      <main className={activeTab === 'shipment_detail' || activeTab === 'simulator' ? 'w-full flex-1 flex flex-col' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full'}>
+      <main className={activeTab === 'shipment_detail' || activeTab === 'simulator' ? 'w-full flex-1 flex flex-col pb-20 md:pb-0' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 md:pb-6 flex-1 w-full'}>
         {activeTab === 'shipments' && (
           <ShipmentsPage onSelectShipment={handleSelectShipment} />
         )}
@@ -722,6 +725,14 @@ export function App() {
         onClose={() => setIsTraceabilityOpen(false)}
         rootEntityType={traceRootType}
         rootEntityId={traceRootId}
+      />
+
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onCreateShipment={handleCreateNewShipment}
+        onLogout={handleLogout}
       />
     </div>
   );

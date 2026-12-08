@@ -111,7 +111,7 @@ export const CustomerMasterPage: React.FC = () => {
             <span>STEP 2 &bull; CUSTOMER DIRECTORY</span>
           </div>
           <h1 className="text-2xl font-bold text-slate-800">Customer Master</h1>
-          <p className="text-sm text-slate-500">Manage client profiles for multi-customer shipment allocations</p>
+
         </div>
 
         <div className="flex items-center gap-3">

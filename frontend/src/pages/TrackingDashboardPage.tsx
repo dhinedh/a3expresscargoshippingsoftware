@@ -73,9 +73,6 @@ export const TrackingDashboardPage: React.FC<TrackingDashboardPageProps> = ({
             <span>Operations & Cargo Tracking Hub</span>
           </div>
           <h1 className="text-xl font-black text-slate-900 tracking-tight">Shipment Operational Status & Tracking</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Monitor real-time progress across all active shipments, milestone completion, and delay warnings.
-          </p>
         </div>
 
         <button
