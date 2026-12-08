@@ -1248,7 +1248,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 }}
                 onDragLeave={() => setDragOverExcel(false)}
                 onDrop={handleDropExcel}
-                className={`border-2 border-dashed rounded-xl p-6 text-center transition-all ${
+                className={`hidden md:block border-2 border-dashed rounded-xl p-6 text-center transition-all ${
                   dragOverExcel
                     ? 'border-emerald-500 bg-emerald-50/70'
                     : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
