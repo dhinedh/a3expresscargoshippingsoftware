@@ -276,20 +276,33 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
       {/* 3. Jira-Style Enterprise Filter Bar */}
       <div className="bg-white p-3 rounded-xl border border-[#DFE1E6] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Search & Quick Filters */}
-        <div className="flex items-center gap-2 flex-1 flex-nowrap min-w-0">
-          <div className="relative flex-1 min-w-0 max-w-md">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 md:max-w-md">
             <Search className="w-4 h-4 text-[#5E6C84] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Filter by shipment #, customer, destination..."
+              placeholder="Filter by shipment #..."
               className="w-full pl-8.5 pr-3 py-1.5 text-xs rounded-md border border-[#DFE1E6] bg-[#FAFBFC] focus:bg-white focus:border-[#4C9AFF] focus:ring-2 focus:ring-[#4C9AFF]/20 text-[#091E42] outline-none transition-all placeholder:text-[#5E6C84]"
             />
           </div>
 
-          {/* Status Lozenge Pills */}
-          <div className="flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] text-xs">
+          {/* Mobile Stage Dropdown (< 768px) */}
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value as any)}
+            className="md:hidden shrink-0 px-2.5 py-1.5 text-xs rounded-md border border-[#DFE1E6] bg-[#FAFBFC] text-[#091E42] font-semibold outline-none focus:border-[#4C9AFF] cursor-pointer"
+          >
+            {(['ALL', 'DRAFT', 'CONFIGURED', 'SHIPPED', 'COMPLETED'] as const).map(st => (
+              <option key={st} value={st}>
+                {st === 'ALL' ? 'All' : st} ({counts[st]})
+              </option>
+            ))}
+          </select>
+
+          {/* Status Lozenge Pills (Desktop) */}
+          <div className="hidden md:flex items-center gap-1 bg-[#F4F5F7] p-0.5 rounded-lg border border-[#DFE1E6] overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] text-xs">
             {(['ALL', 'DRAFT', 'CONFIGURED', 'SHIPPED', 'COMPLETED'] as const).map(st => (
               <button
                 key={st}
