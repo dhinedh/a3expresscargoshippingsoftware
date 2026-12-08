@@ -49,68 +49,72 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       {moreOpen && (
         <div
-          className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs"
+          className="md:hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs"
           onClick={() => setMoreOpen(false)}
         >
-          <div
-            className="fixed bottom-16 inset-x-3 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50"
+          <aside
+            className="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white shadow-2xl border-l border-slate-200 flex flex-col justify-between p-4 z-50"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Quick Menu
-              </span>
-              <button
-                onClick={() => setMoreOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            <div>
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Menu
+                </span>
+                <button
+                  onClick={() => setMoreOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onCreateShipment();
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-700 text-sm font-semibold"
+                >
+                  <PlusCircle className="w-5 h-5" />
+                  <span>New Shipment</span>
+                </button>
+                {moreItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMoreOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                        active
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() => {
-                  setMoreOpen(false);
-                  onCreateShipment();
-                }}
-                className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-medium"
-              >
-                <PlusCircle className="w-5 h-5" />
-                <span>New Ship</span>
-              </button>
-              {moreItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMoreOpen(false);
-                    }}
-                    className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl text-xs font-medium ${
-                      active
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+
             <button
               onClick={() => {
                 setMoreOpen(false);
                 onLogout();
               }}
-              className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out</span>
             </button>
-          </div>
+          </aside>
         </div>
       )}
 
