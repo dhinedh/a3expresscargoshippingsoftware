@@ -1254,6 +1254,25 @@ quotationSimulatorRouter.post('/quotations/:id/convert-to-shipment', (req: Reque
           it.hsn_code || ''
         );
       } catch { /* ignore */ }
+
+      try {
+        db.run(
+          `INSERT INTO shipment_products (shipment_id, product_name, pkt_size_g, no_bags, units_per_bag, total_unit, hsn_code, purchase_price, duty_per_pkt_lkr, landed_cost_lkr, selling_price_lkr, net_sell_amt_lkr)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          shipmentId,
+          it.product_name,
+          it.pkt_size_g,
+          it.no_bags,
+          it.units_per_bag,
+          it.total_unit,
+          it.hsn_code || '',
+          it.last_vendor_price || 0,
+          it.duty_per_pkt_lkr || 0,
+          it.landed_cost_lkr || 0,
+          it.price_per_pkt_lkr || 0,
+          it.net_sell_amt_lkr || 0
+        );
+      } catch { /* ignore */ }
     }
 
     db.run(`UPDATE quotations SET status = 'CONVERTED', converted_shipment_id = ? WHERE id = ?`, shipmentId, id);
