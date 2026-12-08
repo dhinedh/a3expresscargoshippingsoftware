@@ -74,6 +74,21 @@ customersRouter.put('/:id', (req, res) => {
 customersRouter.delete('/:id', (req, res) => {
     try {
         const id = parseInt(req.params.id, 10);
+        const childTables = [
+            'shipment_customers',
+            'customer_requirements',
+            'customer_allocations',
+            'customer_invoices',
+            'customer_payments',
+        ];
+        for (const table of childTables) {
+            try {
+                db.run(`DELETE FROM ${table} WHERE customer_id = ?`, id);
+            }
+            catch {
+                // Ignore if table does not exist
+            }
+        }
         db.run(`DELETE FROM customers WHERE id = ?`, id);
         res.json({ message: 'Customer deleted successfully' });
     }

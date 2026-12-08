@@ -159,11 +159,11 @@ export function calculateProductDuty(opts) {
                 const cidAmt = parseTariffRateVal(rateRow.general_duty_rate, baseCostLkr, weightKg);
                 const palAmt = parseTariffRateVal(rateRow.pal_rate, baseCostLkr, weightKg);
                 const cessAmt = parseTariffRateVal(rateRow.cess_rate, baseCostLkr, weightKg);
-                const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr + cidAmt + palAmt + cessAmt, weightKg);
-                const ssclBase = (baseCostLkr + cidAmt + palAmt + cessAmt + exciseAmt) * 1.10;
-                const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, ssclBase, weightKg) : 0;
-                const vatBase = (baseCostLkr + cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt) * 1.10;
-                const vatAmt = parseTariffRateVal(rateRow.vat_rate, vatBase, weightKg);
+                const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr, weightKg);
+                // DUTY_2025 cascading base: (CIF * 1.1) + GenDuty + PAL + CESS
+                const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
+                const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
+                const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
                 calculatedDuty = cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt;
             }
             if (calculatedDuty > 0) {
@@ -868,6 +868,137 @@ quotationSimulatorRouter.post('/export-pdf', async (req, res) => {
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${cleanFileName}"`);
         res.send(pdfBuffer);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Ensure quotations tables exist
+try {
+    db.run(`
+    CREATE TABLE IF NOT EXISTS quotations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quote_no TEXT NOT NULL,
+      customer_id INTEGER,
+      customer_name TEXT,
+      margin_pct REAL DEFAULT 15,
+      lkr_inr_rate REAL DEFAULT 3.59,
+      inr_usd_rate REAL DEFAULT 92.98,
+      total_freight_lkr REAL DEFAULT 0,
+      total_misc_lkr REAL DEFAULT 0,
+      total_sell_lkr REAL DEFAULT 0,
+      status TEXT DEFAULT 'DRAFT',
+      converted_shipment_id INTEGER,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+    db.run(`
+    CREATE TABLE IF NOT EXISTS quotation_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quotation_id INTEGER NOT NULL,
+      product_name TEXT NOT NULL,
+      pkt_size_g REAL DEFAULT 1000,
+      no_bags REAL DEFAULT 1,
+      units_per_bag REAL DEFAULT 20,
+      total_unit INTEGER DEFAULT 20,
+      last_vendor_price REAL DEFAULT 0,
+      hsn_code TEXT DEFAULT '',
+      duty_per_pkt_lkr REAL DEFAULT 0,
+      landed_cost_lkr REAL DEFAULT 0,
+      price_per_pkt_lkr REAL DEFAULT 0,
+      net_sell_amt_lkr REAL DEFAULT 0
+    )
+  `);
+}
+catch { /* ignore */ }
+// POST /api/v1/quotation-simulator/quotations
+quotationSimulatorRouter.post('/quotations', (req, res) => {
+    try {
+        const { customer_id = null, customer_name = '', margin_pct = 15, lkr_inr_rate = 3.59, inr_usd_rate = 92.98, total_freight_lkr = 0, total_misc_lkr = 0, items = [], } = req.body || {};
+        if (!Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({ error: 'At least one item is required to save a quotation' });
+        }
+        const totalSellLkr = items.reduce((sum, it) => sum + Number(it.net_sell_amt_lkr || 0), 0);
+        const countRow = db.get(`SELECT COUNT(*) as cnt FROM quotations`);
+        const nextNum = (countRow?.cnt || 0) + 1;
+        const quoteNo = `QT-${new Date().getFullYear()}-${String(nextNum).padStart(3, '0')}`;
+        const info = db.run(`INSERT INTO quotations (quote_no, customer_id, customer_name, margin_pct, lkr_inr_rate, inr_usd_rate, total_freight_lkr, total_misc_lkr, total_sell_lkr, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT')`, quoteNo, customer_id, customer_name || 'Walk-in / General', margin_pct, lkr_inr_rate, inr_usd_rate, total_freight_lkr, total_misc_lkr, Math.round(totalSellLkr * 100) / 100);
+        const quotationId = Number(info.lastInsertRowid);
+        for (const it of items) {
+            db.run(`INSERT INTO quotation_items (quotation_id, product_name, pkt_size_g, no_bags, units_per_bag, total_unit, last_vendor_price, hsn_code, duty_per_pkt_lkr, landed_cost_lkr, price_per_pkt_lkr, net_sell_amt_lkr)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, quotationId, String(it.product_name || ''), Number(it.pkt_size_g || 1000), Number(it.no_bags || 1), Number(it.units_per_bag || 20), Number(it.total_unit || 20), Number(it.last_vendor_price || 0), String(it.hsn_code || ''), Number(it.duty_per_pkt_lkr || 0), Number(it.landed_cost_lkr || 0), Number(it.price_per_pkt_lkr || 0), Number(it.net_sell_amt_lkr || 0));
+        }
+        res.json({ id: quotationId, quote_no: quoteNo, status: 'DRAFT' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/quotation-simulator/quotations
+quotationSimulatorRouter.get('/quotations', (_req, res) => {
+    try {
+        const rows = db.all(`SELECT q.*, (SELECT COUNT(*) FROM quotation_items qi WHERE qi.quotation_id = q.id) as item_count
+       FROM quotations q
+       ORDER BY q.id DESC`);
+        res.json(rows);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/v1/quotation-simulator/quotations/:id
+quotationSimulatorRouter.get('/quotations/:id', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        const quotation = db.get(`SELECT * FROM quotations WHERE id = ?`, id);
+        if (!quotation)
+            return res.status(404).json({ error: 'Quotation not found' });
+        const items = db.all(`SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id ASC`, id);
+        res.json({ ...quotation, items });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/v1/quotation-simulator/quotations/:id/convert-to-shipment
+quotationSimulatorRouter.post('/quotations/:id/convert-to-shipment', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        const quotation = db.get(`SELECT * FROM quotations WHERE id = ?`, id);
+        if (!quotation)
+            return res.status(404).json({ error: 'Quotation not found' });
+        if (quotation.converted_shipment_id) {
+            return res.json({ shipment_id: quotation.converted_shipment_id, already_converted: true });
+        }
+        const items = db.all(`SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id ASC`, id);
+        const cntRow = db.get(`SELECT COUNT(*) as cnt FROM shipments`);
+        const nextShipNum = (cntRow?.cnt || 0) + 1;
+        const shipmentNo = `AEC/${nextShipNum}/${new Date().getFullYear()}-${String((new Date().getFullYear() + 1) % 100).padStart(2, '0')}`;
+        const today = new Date().toISOString().slice(0, 10);
+        const shipInfo = db.run(`INSERT INTO shipments (shipment_no, shipment_date, status, lkr_inr_rate, usd_rate, profit_margin_pct, colombo_invoice_margin_pct)
+       VALUES (?, ?, 'DRAFT', ?, ?, ?, ?)`, shipmentNo, today, quotation.lkr_inr_rate || 3.59, (quotation.lkr_inr_rate || 3.59) * (quotation.inr_usd_rate || 92.98), quotation.margin_pct || 15, quotation.margin_pct || 15);
+        const shipmentId = Number(shipInfo.lastInsertRowid);
+        if (quotation.customer_id) {
+            try {
+                db.run(`INSERT INTO shipment_customers (shipment_id, customer_id) VALUES (?, ?)`, shipmentId, quotation.customer_id);
+            }
+            catch { /* ignore */ }
+        }
+        for (const it of items) {
+            try {
+                db.run(`INSERT INTO customer_requirements (shipment_id, customer_id, product_name, pkt_size_g, no_bags, units_per_bag, total_unit, hsn_code)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, shipmentId, quotation.customer_id || null, it.product_name, it.pkt_size_g, it.no_bags, it.units_per_bag, it.total_unit, it.hsn_code || '');
+            }
+            catch { /* ignore */ }
+            try {
+                db.run(`INSERT INTO shipment_products (shipment_id, product_name, pkt_size_g, no_bags, units_per_bag, total_unit, hsn_code, purchase_price, duty_per_pkt_lkr, landed_cost_lkr, selling_price_lkr, net_sell_amt_lkr)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, shipmentId, it.product_name, it.pkt_size_g, it.no_bags, it.units_per_bag, it.total_unit, it.hsn_code || '', it.last_vendor_price || 0, it.duty_per_pkt_lkr || 0, it.landed_cost_lkr || 0, it.price_per_pkt_lkr || 0, it.net_sell_amt_lkr || 0);
+            }
+            catch { /* ignore */ }
+        }
+        db.run(`UPDATE quotations SET status = 'CONVERTED', converted_shipment_id = ? WHERE id = ?`, shipmentId, id);
+        res.json({ shipment_id: shipmentId, shipment_no: shipmentNo });
     }
     catch (err) {
         res.status(500).json({ error: err.message });

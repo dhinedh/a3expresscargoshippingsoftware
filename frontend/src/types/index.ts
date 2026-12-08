@@ -355,6 +355,9 @@ export interface ShipmentVendorAllocation {
 }
 
 export interface Shipment {
+  invoice_date: string;
+  item_count: any;
+  total_items: any;
   id: number;
   shipment_no: string;
   sequence_number: number;
