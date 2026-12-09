@@ -2130,17 +2130,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             return (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                  <div className="">
                     <span className="text-[11px] font-semibold text-slate-400">Gross Sales</span>
                     <div className="text-sm font-bold font-mono text-slate-800 mt-0.5">LKR {totalGrossSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   </div>
 
-                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                  <div className="">
                     <span className="text-[11px] font-semibold text-slate-400">Total Discounts</span>
                     <div className="text-sm font-bold font-mono text-amber-600 mt-0.5">LKR {totalDiscounts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   </div>
 
-                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                  <div className="">
                     <span className="text-[11px] font-semibold text-slate-400">Shortage Deductions</span>
                     <div className="text-sm font-bold font-mono text-rose-600 mt-0.5">LKR {totalShortages.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   </div>
