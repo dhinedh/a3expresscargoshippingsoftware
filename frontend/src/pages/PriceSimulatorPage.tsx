@@ -1350,8 +1350,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                       <th className="py-2.5 px-3 w-12 text-center">#</th>
                       <th className="py-2.5 px-4 min-w-[230px]">Product Name</th>
-                      <th className="py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
-                      <th className="py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
+                      <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
+                      <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
                       <th className="py-2.5 px-3 w-28 text-right">Total Unit</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-36 text-right text-purple-900 bg-purple-50/70">Duty / Pkt (LKR)</th>
                       <th className="py-2.5 px-3 w-32 text-right">Price / Pkt (LKR)</th>
@@ -1385,7 +1385,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="hidden md:table-cell py-2.5 px-3 text-right">
                           <input
                             type="number"
                             step="1"
@@ -1395,7 +1395,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           />
                         </td>
 
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="hidden md:table-cell py-2.5 px-3 text-right">
                           <input
                             type="number"
                             step="1"
