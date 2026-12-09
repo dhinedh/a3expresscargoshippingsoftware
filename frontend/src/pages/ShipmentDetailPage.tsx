@@ -1478,69 +1478,20 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="">
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Profit Margin Target %
+                        Margin %
                       </label>
-                      <span className="text-[10px] text-slate-500 mb-1.5 block">Target commercial return on shipment</span>
                       <div className="relative">
                         <input
                           type="number"
                           step="0.1"
                           value={configData.profit_margin_pct}
-                          onChange={e => setConfigData({ ...configData, profit_margin_pct: parseFloat(e.target.value) || 0 })}
+                          onChange={e => {
+                            const val = parseFloat(e.target.value) || 0;
+                            setConfigData({ ...configData, profit_margin_pct: val, colombo_invoice_margin_pct: val });
+                          }}
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 pr-8"
                         />
                         <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">%</span>
-                      </div>
-                    </div>
-
-                    <div className="">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Margin Formula Rule (Req 13)
-                      </label>
-                      <span className="text-[10px] text-slate-500 mb-1.5 block">Mathematical formula applied to costs</span>
-                      <select
-                        value={configData.margin_mode}
-                        onChange={e => setConfigData({ ...configData, margin_mode: e.target.value as any })}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-blue-900"
-                      >
-                        <option value="MARGIN_ON_REVENUE">Margin on Revenue: Cost / (1 - Margin%)</option>
-                        <option value="MARKUP_ON_COST">Markup on Cost: Cost * (1 + Margin%)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Official Invoice Margin Configuration (Cell B11 Golden Box) */}
-                  <div className="p-4 bg-amber-50/70 border border-amber-300 rounded-xl space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FFC000] ring-2 ring-amber-400"></span>
-                        <span className="text-xs font-bold text-amber-950 uppercase tracking-wide">Official Invoice Margin Configuration</span>
-                        <span className="px-2 py-0.5 text-[10px] font-black uppercase rounded bg-[#FFC000] text-amber-950 shadow-xs">
-                          Cell B11 (#FFC000)
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-amber-800/80 font-medium">Controls rates &amp; headers in generated Excel/PDF invoices</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className=" shadow-xs">
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block text-xs font-bold text-slate-800">Colombo Invoice Margin %</label>
-                          <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                            LKR/USD Bank
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            step="0.1"
-                            value={configData.colombo_invoice_margin_pct}
-                            onChange={e => setConfigData({ ...configData, colombo_invoice_margin_pct: parseFloat(e.target.value) || 0 })}
-                            className="w-full px-3 py-2 bg-amber-50/30 border border-amber-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 pr-8"
-                          />
-                          <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1">Reflects in Colombo Bank Invoice header (yellow #FFC000) and bank invoice unit rates.</p>
                       </div>
                     </div>
                   </div>
