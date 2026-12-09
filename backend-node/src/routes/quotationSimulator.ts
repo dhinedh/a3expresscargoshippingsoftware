@@ -209,8 +209,8 @@ export function calculateProductDuty(opts: {
         const palAmt = parseTariffRateVal(rateRow.pal_rate, baseCostLkr, weightKg);
         const cessAmt = parseTariffRateVal(rateRow.cess_rate, baseCostLkr, weightKg);
         const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr, weightKg);
-        // Cascading base: CIF + GenDuty + PAL + CESS (without 1.10 uplift)
-        const cascadingBase = baseCostLkr + cidAmt + palAmt + cessAmt;
+        // DUTY_2025 cascading base: (CIF * 1.1) + GenDuty + PAL + CESS
+        const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
         const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
         const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
         const mrpDutyAmt = mrpLkr > 0 && mrpPct > 0 ? mrpLkr * (mrpPct / 100) : 0;
@@ -502,9 +502,6 @@ quotationSimulatorRouter.get('/excel-template', async (_req: Request, res: Respo
       { header: 'Pkt Size (G)', key: 'pkt_size_g', width: 15 },
       { header: 'No. Bag (Qty)', key: 'no_bags', width: 16 },
       { header: 'Units Per Bag', key: 'units_per_bag', width: 16 },
-      { header: 'Last Vendor Cost (INR)', key: 'last_vendor_price', width: 22 },
-      { header: 'Duty / Pkt (LKR)', key: 'duty_per_pkt_lkr', width: 18 },
-      { header: 'HSN Code', key: 'hsn_code', width: 16 },
     ];
 
     const headerRow = ws.getRow(1);
@@ -515,9 +512,9 @@ quotationSimulatorRouter.get('/excel-template', async (_req: Request, res: Respo
     });
     headerRow.height = 24;
 
-    ws.addRow({ product_name: 'NAGA MAIDA 1KG', pkt_size_g: 1000, no_bags: 10, units_per_bag: 20, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
-    ws.addRow({ product_name: 'NAGA GRAM FLOUR 500G', pkt_size_g: 500, no_bags: 50, units_per_bag: 60, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
-    ws.addRow({ product_name: 'MADURAI MEENAKSHI APPALAM 100G', pkt_size_g: 100, no_bags: 25, units_per_bag: 200, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
+    ws.addRow({ product_name: 'NAGA MAIDA 1KG', pkt_size_g: 1000, no_bags: 10, units_per_bag: 20 });
+    ws.addRow({ product_name: 'NAGA GRAM FLOUR 500G', pkt_size_g: 500, no_bags: 50, units_per_bag: 60 });
+    ws.addRow({ product_name: 'MADURAI MEENAKSHI APPALAM 100G', pkt_size_g: 100, no_bags: 25, units_per_bag: 200 });
 
     const buffer = await workbook.xlsx.writeBuffer();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
