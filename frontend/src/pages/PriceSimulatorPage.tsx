@@ -414,6 +414,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setItems((prev) => [...prev, { ...simItem, s_no: prev.length + 1 }]);
       setNewProductName('');
       setAddDetailsExpanded(false);
+      setRatesExpanded(false);
       setNewProductHsn('');
       setNewPktSizeG(1000);
       setNewBags(1);
@@ -468,6 +469,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       setItems((prev) => [...prev, newItem]);
       setNewProductName('');
       setAddDetailsExpanded(false);
+      setRatesExpanded(false);
       setNewProductHsn('');
       setNewBags(1);
       setNewUnitsPerBag(20);
@@ -501,6 +503,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         'emerald'
       );
       setAddDetailsExpanded(false);
+      setRatesExpanded(false);
     } catch (err: any) {
       console.error('Excel upload failed:', err);
       alert('Failed to import Excel file: ' + (err.response?.data?.error || err.message || 'Unknown error'));
