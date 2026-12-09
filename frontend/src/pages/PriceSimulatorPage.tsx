@@ -64,6 +64,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [containerMode, setContainerMode] = useState<'LCL' | 'FCL'>('LCL');
   const [indiaExpenseInr, setIndiaExpenseInr] = useState<number>(50000);
   const [slExpenseLkr, setSlExpenseLkr] = useState<number>(500000);
+  const [ratesExpanded, setRatesExpanded] = useState<boolean>(true);
   const [quotationTitle, setQuotationTitle] = useState<string>('QUOTATION - AEC 17');
 
   // Items table
@@ -690,11 +691,21 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   <Users className="w-3.5 h-3.5 text-blue-600" />
                   <span>1. Who is this quote for?</span>
                 </span>
-                {selectedCustomer && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                    {selectedCustomer.code}
-                  </span>
-                )}
+                <span className="flex items-center gap-1.5">
+                  {selectedCustomer && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      {selectedCustomer.code}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setRatesExpanded((v) => !v)}
+                    className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                    title={ratesExpanded ? 'Hide rates & margin' : 'Show rates & margin'}
+                  >
+                    {ratesExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                </span>
               </label>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -771,7 +782,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
             </div>
 
             {/* Pricing Levers (Auto-recalculate live on change) */}
-            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+            <div className={`lg:col-span-7 ${ratesExpanded ? 'grid' : 'hidden lg:grid'} grid-cols-2 sm:grid-cols-4 gap-2 items-end`}>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">Target Margin</label>
                 <div className="relative">
