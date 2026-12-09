@@ -174,22 +174,20 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         ? item.last_vendor_price * fxInr
         : item.last_vendor_price * fxUsd;
 
+    const freightLkr = pktKg * freightKg;
+    const cifLkr = baseCostLkr + freightLkr;
+
     const dutyPerPkt =
       explicitDutyLkr !== undefined
         ? Math.round(explicitDutyLkr * 100) / 100
-        : Math.round(baseCostLkr * ((item.duty_pct || 0) / 100) * 100) / 100;
+        : Math.round(cifLkr * ((item.duty_pct || 0) / 100) * 100) / 100;
     const nextDutyPct =
       explicitDutyLkr !== undefined
-        ? (baseCostLkr > 0 ? Math.round((dutyPerPkt / baseCostLkr) * 1000) / 10 : 0)
+        ? (cifLkr > 0 ? Math.round((dutyPerPkt / cifLkr) * 1000) / 10 : 0)
         : (item.duty_pct || 0);
 
-    const freightLkr = pktKg * freightKg;
-    const landedCost = baseCostLkr + dutyPerPkt + freightLkr;
-    const divisor = 1 - margin / 100;
-    const calculatedPrice =
-      divisor > 0
-        ? Math.ceil(landedCost / divisor / 10) * 10
-        : Math.ceil(landedCost / 10) * 10;
+    const landedCost = cifLkr + dutyPerPkt;
+    const calculatedPrice = Math.round(landedCost * ((100 + margin) / 100));
     const pricePerPkt = calculatedPrice > 0 ? calculatedPrice : 100;
     const netSell = Math.round(item.total_unit * pricePerPkt * 100) / 100;
     const totalDuty = Math.round(dutyPerPkt * item.total_unit * 100) / 100;
@@ -432,12 +430,12 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         !isNaN(parsedCost) && parsedCost > 0
           ? parsedCost
           : hist
-          ? hist.last_price
-          : pktG >= 1000
-          ? 55
-          : pktG === 500
-          ? 35
-          : 15;
+            ? hist.last_price
+            : pktG >= 1000
+              ? 55
+              : pktG === 500
+                ? 35
+                : 15;
       const vendorName = hist ? hist.vendor_name : 'Estimated';
 
       const baseCostLkr = lastPrice * lkrInrRate;
@@ -761,9 +759,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           key={cust.id}
                           type="button"
                           onClick={() => handleSelectCustomer(cust)}
-                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                            isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-slate-50 text-slate-800'
-                          }`}
+                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-slate-50 text-slate-800'
+                            }`}
                         >
                           <div className="min-w-0">
                             <div className="font-bold truncate">{cust.name}</div>
@@ -887,11 +884,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         {/* Toast / Status Banner */}
         {notice && (
           <div
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs border ${
-              notice.tone === 'emerald'
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs border ${notice.tone === 'emerald'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-blue-50 border-blue-200 text-blue-800'
-            }`}
+              }`}
           >
             <span className="flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
@@ -1062,11 +1058,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPriceDirectory(!showPriceDirectory)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
-                    showPriceDirectory
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${showPriceDirectory
                       ? 'bg-blue-50 border-blue-300 text-blue-700'
                       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
+                    }`}
                 >
                   <BookOpen className="w-3.5 h-3.5 text-blue-600" />
                   <span>Price Book ({vendorPrices.length})</span>
@@ -1273,11 +1268,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 }}
                 onDragLeave={() => setDragOverExcel(false)}
                 onDrop={handleDropExcel}
-                className={`hidden md:block border-2 border-dashed rounded-xl p-6 text-center transition-all ${
-                  dragOverExcel
+                className={`hidden md:block border-2 border-dashed rounded-xl p-6 text-center transition-all ${dragOverExcel
                     ? 'border-emerald-500 bg-emerald-50/70'
                     : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
-                }`}
+                  }`}
               >
                 <UploadCloud className={`w-8 h-8 mx-auto mb-2 ${dragOverExcel ? 'text-emerald-600' : 'text-slate-400'}`} />
                 <p className="text-sm font-bold text-slate-800">
@@ -1451,13 +1445,12 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             value={it.price_per_pkt_lkr}
                             onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
                             title={`Landing: LKR ${Number(it.landed_cost_lkr || 0).toFixed(2)}`}
-                            className={`w-28 text-right text-xs py-1.5 px-2 rounded border font-bold focus:bg-white focus:outline-none ${
-                              Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
+                            className={`w-28 text-right text-xs py-1.5 px-2 rounded border font-bold focus:bg-white focus:outline-none ${Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
                                 ? 'border-rose-400 text-rose-800 bg-rose-50'
                                 : Number(it.price_per_pkt_lkr) <= Number(it.landed_cost_lkr || 0) * 1.05
                                   ? 'border-amber-400 text-amber-800 bg-amber-50'
                                   : 'border-emerald-300 text-emerald-800 bg-emerald-50/40'
-                            }`}
+                              }`}
                           />
                         </td>
 
