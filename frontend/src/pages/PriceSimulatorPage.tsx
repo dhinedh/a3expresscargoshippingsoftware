@@ -1058,22 +1058,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-visible">
           {/* Card Header: Search & Select Product Item + Packing/Cost Inputs + Excel Actions */}
           <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 rounded-t-xl space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Search className="w-3.5 h-3.5 text-blue-600" />
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAddDetailsExpanded((v) => !v)}
-                  className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
-                  title={addDetailsExpanded ? 'Collapse section' : 'Expand section'}
-                >
-                  {addDetailsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </button>
-              </div>
+            <div className="flex items-center justify-between gap-2">
               <div className={`flex items-center gap-2 flex-wrap ${addDetailsExpanded ? '' : 'hidden lg:flex'}`}>
                 {matchedPreview && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
