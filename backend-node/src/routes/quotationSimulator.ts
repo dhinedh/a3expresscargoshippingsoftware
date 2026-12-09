@@ -1061,7 +1061,7 @@ quotationSimulatorRouter.post('/export-pdf', async (req: Request, res: Response)
       '',
       fmtInt(totalBags),
       fmtInt(totalUnits),
-      usdRate > 0 ? `$${fmtDec(totalSellAmt / Number(usdRate))}` : '',
+      '',
       `Rs ${fmtDec(totalSellAmt)}`,
     ];
 
