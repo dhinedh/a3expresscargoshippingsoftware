@@ -1059,7 +1059,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           {/* Card Header: Search & Select Product Item + Packing/Cost Inputs + Excel Actions */}
           <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 rounded-t-xl space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className={`flex items-center gap-2 flex-wrap ${addDetailsExpanded ? '' : 'hidden lg:flex'}`}>
+              <div className="flex items-center gap-2 flex-wrap">
                 {matchedPreview && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     Last Paid: ₹{matchedPreview.price.toFixed(2)} ({matchedPreview.vendor})
@@ -1159,6 +1159,14 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   </>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => setAddDetailsExpanded((v) => !v)}
+                className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+                title={addDetailsExpanded ? 'Collapse section' : 'Expand section'}
+              >
+                {addDetailsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
             </div>
 
             <div className={`grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end ${addDetailsExpanded ? '' : 'hidden lg:grid'}`}>
