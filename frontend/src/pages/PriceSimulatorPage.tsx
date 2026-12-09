@@ -1225,7 +1225,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-1 lg:col-span-2">
+              <div className="hidden md:block col-span-1 sm:col-span-1 lg:col-span-2">
                 <label className="block text-[10px] font-semibold text-purple-700 uppercase mb-1">
                   Duty / Pkt (LKR)
                 </label>
@@ -1353,7 +1353,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       <th className="py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
                       <th className="py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
                       <th className="py-2.5 px-3 w-28 text-right">Total Unit</th>
-                      <th className="py-2.5 px-3 w-36 text-right text-purple-900 bg-purple-50/70">Duty / Pkt (LKR)</th>
+                      <th className="hidden md:table-cell py-2.5 px-3 w-36 text-right text-purple-900 bg-purple-50/70">Duty / Pkt (LKR)</th>
                       <th className="py-2.5 px-3 w-32 text-right">Price / Pkt (LKR)</th>
                       <th className="py-2.5 px-4 w-40 text-right">Net Sell Amt (LKR)</th>
                       <th className="py-2.5 px-3 w-12 text-center"></th>
