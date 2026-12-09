@@ -61,6 +61,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [lkrInrRate, setLkrInrRate] = useState<number>(3.58);
   const [usdRate, setUsdRate] = useState<number>(332.95);
   const [freightPerKgLkr, setFreightPerKgLkr] = useState<number>(45);
+  const [containerMode, setContainerMode] = useState<'LCL' | 'FCL'>('LCL');
+  const [indiaExpenseInr, setIndiaExpenseInr] = useState<number>(50000);
+  const [slExpenseLkr, setSlExpenseLkr] = useState<number>(500000);
   const [quotationTitle, setQuotationTitle] = useState<string>('QUOTATION - AEC 17');
 
   // Items table
@@ -225,12 +228,13 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
       if (sim.customers && sim.customers.length > 0 && !selectedCustomer) {
         const primary = sim.customers[0];
-        const matched = customers.find((c) => c.id === primary.id) || {
+        const matched: Customer = customers.find((c) => c.id === primary.id) || {
           id: primary.id,
           name: primary.name,
           code: primary.code,
           country: primary.country || 'Sri Lanka',
-          phone: primary.phone
+          phone: primary.phone,
+          created_at: ''
         };
         setSelectedCustomer(matched);
         setCustomerSearchQuery(matched.name);

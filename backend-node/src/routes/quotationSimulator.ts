@@ -156,10 +156,12 @@ export function calculateProductDuty(opts: {
   productName?: string;
   baseCostLkr: number;
   weightKg: number;
+  mrpLkr?: number;
+  mrpPct?: number;
   overrideDutyPerPktLkr?: number;
   overrideDutyPct?: number;
 }): { dutyPerPktLkr: number; dutyPct: number } {
-  const { hsnCode, productName, baseCostLkr, weightKg, overrideDutyPerPktLkr, overrideDutyPct } = opts;
+  const { hsnCode, productName, baseCostLkr, weightKg, mrpLkr = 0, mrpPct = 0, overrideDutyPerPktLkr, overrideDutyPct } = opts;
 
   if (overrideDutyPerPktLkr !== undefined && overrideDutyPerPktLkr >= 0) {
     const pct = baseCostLkr > 0 ? Math.round((overrideDutyPerPktLkr / baseCostLkr) * 1000) / 10 : 0;
@@ -211,7 +213,8 @@ export function calculateProductDuty(opts: {
         const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
         const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
         const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
-        calculatedDuty = cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt;
+        const mrpDutyAmt = mrpLkr > 0 && mrpPct > 0 ? mrpLkr * (mrpPct / 100) : 0;
+        calculatedDuty = Math.max(cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt, mrpDutyAmt);
       }
 
       if (calculatedDuty > 0) {
@@ -1288,6 +1291,38 @@ quotationSimulatorRouter.post('/quotations/:id/convert-to-shipment', (req: Reque
 
     db.run(`UPDATE quotations SET status = 'CONVERTED', converted_shipment_id = ? WHERE id = ?`, shipmentId, id);
     res.json({ shipment_id: shipmentId, shipment_no: shipmentNo });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/quotation-simulator/duty-2025/bulk-upload
+quotationSimulatorRouter.post('/duty-2025/bulk-upload', (req: Request, res: Response) => {
+  try {
+    const { rows = [] } = req.body || {};
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return res.status(400).json({ error: 'rows array is required' });
+    }
+    let upserted = 0;
+    for (const r of rows) {
+      const hs = String(r.hs_code || r.hsn_code || '').trim();
+      if (!hs) continue;
+      db.run(
+        `INSERT OR REPLACE INTO tariff_rates (hsn_code, description, general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate, excise_rate, scl_rate)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        hs,
+        String(r.description || ''),
+        String(r.general_duty_rate || '0%'),
+        String(r.vat_rate || '18%'),
+        String(r.pal_rate || '0%'),
+        String(r.cess_rate || '0%'),
+        String(r.sscl_rate || '2.5%'),
+        String(r.excise_rate || '0%'),
+        String(r.scl_rate || '')
+      );
+      upserted++;
+    }
+    res.json({ message: `Uploaded ${upserted} DUTY_2025 rows`, upserted });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
