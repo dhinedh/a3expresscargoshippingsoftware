@@ -583,11 +583,29 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     };
   }, [items, usdRate]);
 
+  const autoSaveQuotation = async () => {
+    try {
+      await apiClient.saveQuotation({
+        customer_id: selectedCustomer?.id || null,
+        customer_name: selectedCustomer?.name || 'Walk-in / General',
+        margin_pct: marginPct,
+        lkr_inr_rate: lkrInrRate,
+        inr_usd_rate: lkrInrRate > 0 ? usdRate / lkrInrRate : 92.98,
+        total_freight_lkr: indiaExpenseInr * lkrInrRate,
+        total_misc_lkr: slExpenseLkr,
+        items,
+      });
+    } catch {
+      // Non-blocking auto-save
+    }
+  };
+
   // Export to Excel (Exact AEC_17.xlsx)
   const handleExportExcel = async () => {
     if (items.length === 0) return;
     setExporting(true);
     try {
+      autoSaveQuotation();
       const blob = await apiClient.exportRoughQuotationExcel({
         title: quotationTitle,
         items
@@ -614,6 +632,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
     if (items.length === 0) return;
     setExportingPdf(true);
     try {
+      autoSaveQuotation();
       const blob = await apiClient.exportRoughQuotationPdf({
         title: quotationTitle,
         customerName: selectedCustomer?.name,
@@ -641,6 +660,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   // Copy WhatsApp Quotation
   const handleCopyWhatsApp = () => {
     if (items.length === 0) return;
+    autoSaveQuotation();
 
     let text = `*${quotationTitle.toUpperCase()}*\n`;
     if (selectedCustomer) {
