@@ -963,9 +963,9 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           </div>
         )}
 
-        {/* Live Quote Summary KPIs (Visible cleanly once items exist, compact 2x2 on mobile) */}
+        {/* Live Quote Summary KPIs (Desktop only) */}
         {items.length > 0 && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
