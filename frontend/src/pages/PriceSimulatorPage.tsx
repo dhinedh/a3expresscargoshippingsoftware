@@ -413,6 +413,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
       setItems((prev) => [...prev, { ...simItem, s_no: prev.length + 1 }]);
       setNewProductName('');
+      setAddDetailsExpanded(false);
       setNewProductHsn('');
       setNewPktSizeG(1000);
       setNewBags(1);
@@ -466,6 +467,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       };
       setItems((prev) => [...prev, newItem]);
       setNewProductName('');
+      setAddDetailsExpanded(false);
       setNewProductHsn('');
       setNewBags(1);
       setNewUnitsPerBag(20);
