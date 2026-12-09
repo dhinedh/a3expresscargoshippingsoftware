@@ -1489,19 +1489,21 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
                   <tfoot>
                     <tr className="bg-slate-100/80 border-t-2 border-slate-800 font-bold text-slate-900 text-sm">
-                      <td colSpan={3} className="py-3 px-4 text-left">
-                        <span className="uppercase tracking-wider text-xs font-extrabold">Total Quotation</span>
-                        <span className="ml-3 text-xs font-medium text-slate-500">
+                      <td className="hidden md:table-cell"></td>
+                      <td className="py-3 px-2.5 md:px-4 text-left">
+                        <span className="uppercase tracking-wider text-xs font-extrabold">Total</span>
+                        <span className="hidden sm:inline ml-3 text-xs font-medium text-slate-500">
                           Est. Profit: Rs {totals.estProfitLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })} ({totals.realizedMarginPct.toFixed(1)}%)
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums">
+                      <td className="hidden md:table-cell"></td>
+                      <td className="hidden md:table-cell py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums">
                         {totals.totalBags.toLocaleString('en-US')}
                       </td>
                       <td className="py-3 px-3 text-right font-extrabold text-blue-700 tabular-nums">
                         {totals.totalUnits.toLocaleString('en-US')}
                       </td>
-                      <td className="py-3 px-3 text-right font-extrabold text-purple-900 bg-purple-100/50 text-xs tabular-nums">
+                      <td className="hidden md:table-cell py-3 px-3 text-right font-extrabold text-purple-900 bg-purple-100/50 text-xs tabular-nums">
                         Rs {totals.totalDutyLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
