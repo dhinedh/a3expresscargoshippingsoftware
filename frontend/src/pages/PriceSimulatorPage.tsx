@@ -1342,8 +1342,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                      <th className="py-2.5 px-3 w-12 text-center">#</th>
-                      <th className="py-2.5 px-4 min-w-[230px]">Product Name</th>
+                      <th className="hidden md:table-cell py-2.5 px-3 w-12 text-center">#</th>
+                      <th className="py-2.5 px-2.5 md:px-4 md:min-w-[230px]">Product</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
                       <th className="py-2.5 px-3 w-28 text-right">Total Unit</th>
@@ -1356,11 +1356,11 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {items.map((it, idx) => (
                       <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
-                        <td className="py-2.5 px-3 text-center text-xs font-medium text-slate-400">
+                        <td className="hidden md:table-cell py-2.5 px-3 text-center text-xs font-medium text-slate-400">
                           {it.s_no}
                         </td>
 
-                        <td className="py-2.5 px-4">
+                        <td className="py-2.5 px-2.5 md:px-4">
                           <div className="font-bold text-slate-900 text-sm">{it.product_name}</div>
                           <div className="flex items-center flex-wrap gap-2 mt-0.5 text-[11px] text-slate-500">
                             <span className="inline-flex items-center gap-1">
