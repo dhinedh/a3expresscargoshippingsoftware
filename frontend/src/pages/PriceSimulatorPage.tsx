@@ -885,8 +885,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         {notice && (
           <div
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs border ${notice.tone === 'emerald'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-blue-50 border-blue-200 text-blue-800'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-blue-50 border-blue-200 text-blue-800'
               }`}
           >
             <span className="flex items-center gap-2">
@@ -1036,11 +1036,23 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           {/* Card Header: Search & Select Product Item + Packing/Cost Inputs + Excel Actions */}
           <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 rounded-t-xl space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Search className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Search & Select Product Item</span>
-                </span>
+              <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Search className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Search &amp; Select Product Item</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddDetailsExpanded((v) => !v)}
+                  className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+                  title={addDetailsExpanded ? 'Collapse section' : 'Expand section'}
+                >
+                  {addDetailsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </button>
+              </div>
+              <div className={`flex items-center gap-2 flex-wrap ${addDetailsExpanded ? '' : 'hidden lg:flex'}`}>
                 {matchedPreview && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     Last Paid: ₹{matchedPreview.price.toFixed(2)} ({matchedPreview.vendor})
@@ -1059,8 +1071,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                   type="button"
                   onClick={() => setShowPriceDirectory(!showPriceDirectory)}
                   className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${showPriceDirectory
-                      ? 'bg-blue-50 border-blue-300 text-blue-700'
-                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-blue-50 border-blue-300 text-blue-700'
+                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                     }`}
                 >
                   <BookOpen className="w-3.5 h-3.5 text-blue-600" />
@@ -1142,7 +1154,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end">
+              <div className={`grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end ${addDetailsExpanded ? '' : 'hidden lg:grid'}`}>
               <div className="col-span-2 sm:col-span-6 lg:col-span-4">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1 flex items-center justify-between">
                   <span>Product Name</span>
@@ -1269,8 +1281,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 onDragLeave={() => setDragOverExcel(false)}
                 onDrop={handleDropExcel}
                 className={`hidden md:block border-2 border-dashed rounded-xl p-6 text-center transition-all ${dragOverExcel
-                    ? 'border-emerald-500 bg-emerald-50/70'
-                    : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
+                  ? 'border-emerald-500 bg-emerald-50/70'
+                  : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
                   }`}
               >
                 <UploadCloud className={`w-8 h-8 mx-auto mb-2 ${dragOverExcel ? 'text-emerald-600' : 'text-slate-400'}`} />
@@ -1446,10 +1458,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
                             title={`Landing: LKR ${Number(it.landed_cost_lkr || 0).toFixed(2)}`}
                             className={`w-28 text-right text-xs py-1.5 px-2 rounded border font-bold focus:bg-white focus:outline-none ${Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
-                                ? 'border-rose-400 text-rose-800 bg-rose-50'
-                                : Number(it.price_per_pkt_lkr) <= Number(it.landed_cost_lkr || 0) * 1.05
-                                  ? 'border-amber-400 text-amber-800 bg-amber-50'
-                                  : 'border-emerald-300 text-emerald-800 bg-emerald-50/40'
+                              ? 'border-rose-400 text-rose-800 bg-rose-50'
+                              : Number(it.price_per_pkt_lkr) <= Number(it.landed_cost_lkr || 0) * 1.05
+                                ? 'border-amber-400 text-amber-800 bg-amber-50'
+                                : 'border-emerald-300 text-emerald-800 bg-emerald-50/40'
                               }`}
                           />
                         </td>
