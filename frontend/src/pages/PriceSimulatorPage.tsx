@@ -65,6 +65,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [indiaExpenseInr, setIndiaExpenseInr] = useState<number>(50000);
   const [slExpenseLkr, setSlExpenseLkr] = useState<number>(500000);
   const [ratesExpanded, setRatesExpanded] = useState<boolean>(true);
+  const [addDetailsExpanded, setAddDetailsExpanded] = useState<boolean>(true);
   const [quotationTitle, setQuotationTitle] = useState<string>('QUOTATION - AEC 17');
 
   // Items table
@@ -1147,8 +1148,16 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end">
               <div className="col-span-2 sm:col-span-6 lg:col-span-4">
-                <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
-                  Product Name
+                <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1 flex items-center justify-between">
+                  <span>Product Name</span>
+                  <button
+                    type="button"
+                    onClick={() => setAddDetailsExpanded((v) => !v)}
+                    className="p-0.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                    title={addDetailsExpanded ? 'Hide item details' : 'Show item details'}
+                  >
+                    {addDetailsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
                 </label>
                 <ProductSearchSelect
                   value={newProductName}
@@ -1158,7 +1167,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
+              <div className={`col-span-1 sm:col-span-1 lg:col-span-1 ${addDetailsExpanded ? '' : 'hidden lg:block'}`}>
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Pkt (g)
                 </label>
@@ -1171,7 +1180,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
+              <div className={`col-span-1 sm:col-span-1 lg:col-span-1 ${addDetailsExpanded ? '' : 'hidden lg:block'}`}>
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Bags
                 </label>
@@ -1184,7 +1193,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-1 lg:col-span-1">
+              <div className={`col-span-1 sm:col-span-1 lg:col-span-1 ${addDetailsExpanded ? '' : 'hidden lg:block'}`}>
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Units/Bag
                 </label>
