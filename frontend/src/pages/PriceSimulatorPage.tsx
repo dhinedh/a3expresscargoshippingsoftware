@@ -1343,7 +1343,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
           ) : (
             <>
               {/* Desktop Spreadsheet Table (>= md) */}
-              <div className="hidden md:block overflow-x-auto">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
@@ -1514,7 +1514,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
 
               {/* Mobile Line Cards (< md) — Zero Horizontal Scrolling Needed */}
-              <div className="md:hidden divide-y divide-slate-200">
+              <div className="hidden">
                 {items.map((it, idx) => (
                   <div key={idx} className="p-3.5 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
