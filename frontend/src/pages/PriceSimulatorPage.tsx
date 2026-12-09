@@ -1090,7 +1090,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPriceDirectory(!showPriceDirectory)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${showPriceDirectory
+                  className={`hidden md:flex px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all items-center gap-1.5 cursor-pointer ${showPriceDirectory
                     ? 'bg-blue-50 border-blue-300 text-blue-700'
                     : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                     }`}
