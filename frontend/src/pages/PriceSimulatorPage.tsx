@@ -1060,7 +1060,6 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <Search className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Search &amp; Select Product Item</span>
                   </span>
                 </div>
                 <button
