@@ -1301,9 +1301,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD / LKR Rate
                           </label>
-                          {liveFxData && (
-                            
-                          )}
+                          
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
                         <input
@@ -1322,9 +1320,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             LKR → INR Rate
                           </label>
-                          {liveFxData && (
-                            
-                          )}
+                          
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
                         <input
@@ -1343,9 +1339,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD → INR Rate
                           </label>
-                          {liveFxData && (
-                            
-                          )}
+                          
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
                         <input
