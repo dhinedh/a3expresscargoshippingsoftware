@@ -1327,3 +1327,10 @@ quotationSimulatorRouter.post('/duty-2025/bulk-upload', (req: Request, res: Resp
     res.status(500).json({ error: err.message });
   }
 });
+
+// Ensure critical DUTY_2025 tariff_lines corrections are applied on startup (including Render)
+try {
+  db.run(
+    `UPDATE tariff_lines SET general_duty_rate = '20%', vat_rate = '0%', pal_rate = '10%', cess_rate = '0%', sscl_rate = '2.5%' WHERE hs_code = '11010010'`
+  );
+} catch { /* ignore */ }
