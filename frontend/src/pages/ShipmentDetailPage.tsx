@@ -1212,9 +1212,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     <div>
                       <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                         <span>Step 1: Overview, Rates &amp; Customer Consignees</span>
-                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                          {manageCustomerProfiles.filter(p => p.name && p.name.trim()).length} Consignees
-                        </span>
+                        
                       </h2>
                     </div>
                   </div>
