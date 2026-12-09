@@ -251,6 +251,7 @@ interface BuildSimInput {
   sumNetPriceInr?: number;
   sumTotalWeightKg?: number;
   gstPct?: number;
+  invoicePct?: number;
   b1g1?: boolean | number;
   requirementId?: number;
 }
@@ -322,12 +323,14 @@ export function buildSimulationItem(input: BuildSimInput) {
 
   const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
   const cifPerPktLkr = rawTotalUnits > 0 ? cifAmtLkr / rawTotalUnits : baseCostLkr;
+  const invoicePct = input.invoicePct !== undefined && input.invoicePct > 0 ? Number(input.invoicePct) : 100;
+  const dutyCifPerPktLkr = cifPerPktLkr * (invoicePct / 100);
 
-  // DUTY_2025 calculates duty on CIF value
+  // DUTY_2025 calculates duty on CIF value (scaled by Invoice % for undervaluation)
   const { dutyPerPktLkr, dutyPct } = calculateProductDuty({
     hsnCode,
     productName,
-    baseCostLkr: cifPerPktLkr,
+    baseCostLkr: dutyCifPerPktLkr,
     weightKg,
     overrideDutyPerPktLkr: input.overrideDutyPerPktLkr,
     overrideDutyPct: input.overrideDutyPct,
