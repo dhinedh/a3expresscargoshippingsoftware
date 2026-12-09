@@ -246,6 +246,7 @@ interface BuildSimInput {
   totalFreightLkr?: number;
   totalMiscLkr?: number;
   sumNetPriceInr?: number;
+  sumTotalWeightKg?: number;
   gstPct?: number;
   b1g1?: boolean | number;
   requirementId?: number;
@@ -298,28 +299,38 @@ export function buildSimulationItem(input: BuildSimInput) {
 
   // NET PRICE (LKR) = ROUND(GROSS_INR * LKR_INR_RATE, 0)
   const netPriceLkr = Math.round(grossInr * input.lkrInrRate);
-  const baseCostLkr = totalUnits > 0 ? netPriceLkr / totalUnits : 0;
+  const baseCostLkr = rawTotalUnits > 0 ? netPriceLkr / rawTotalUnits : 0;
 
   const weightKg = pktSizeG / 1000;
   const totalWeightKg = weightKg * rawTotalUnits;
+
+  // 50/50 Price + Weight allocation ratio when both totals are provided, else 100% price ratio
+  const hasPriceSum = Boolean(input.sumNetPriceInr && input.sumNetPriceInr > 0);
+  const hasWeightSum = Boolean(input.sumTotalWeightKg && input.sumTotalWeightKg > 0);
+  const allocRatio = (hasPriceSum && hasWeightSum)
+    ? (0.5 * (netPriceInr / input.sumNetPriceInr!) + 0.5 * (totalWeightKg / input.sumTotalWeightKg!))
+    : (hasPriceSum ? (netPriceInr / input.sumNetPriceInr!) : 0);
+
+  // Freight allocation: proportional if totalFreightLkr & allocRatio > 0, else per-kg fallback
+  const freightRate = input.freightPerKgLkr ?? 45.0;
+  const freightLkrTotal = (input.totalFreightLkr && input.totalFreightLkr > 0 && allocRatio > 0)
+    ? Math.round(input.totalFreightLkr * allocRatio)
+    : Math.round(totalWeightKg * freightRate);
+
+  const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
+  const cifPerPktLkr = rawTotalUnits > 0 ? cifAmtLkr / rawTotalUnits : baseCostLkr;
+
+  // DUTY_2025 calculates duty on CIF value
   const { dutyPerPktLkr, dutyPct } = calculateProductDuty({
     hsnCode,
     productName,
-    baseCostLkr,
+    baseCostLkr: cifPerPktLkr,
     weightKg,
     overrideDutyPerPktLkr: input.overrideDutyPerPktLkr,
     overrideDutyPct: input.overrideDutyPct,
   });
 
-  const totalDutyLkr = Math.round(dutyPerPktLkr * totalWeightKg / weightKg * 100) / 100;
-
-  // Freight allocation: proportional to netPriceInr if totalFreightLkr & sumNetPriceInr are provided, else per-kg fallback
-  const freightRate = input.freightPerKgLkr ?? 45.0;
-  const freightLkrTotal = (input.totalFreightLkr && input.totalFreightLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
-    ? Math.round(input.totalFreightLkr * (netPriceInr / input.sumNetPriceInr))
-    : Math.round(totalWeightKg * freightRate);
-
-  const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
+  const totalDutyLkr = Math.round(dutyPerPktLkr * rawTotalUnits * 100) / 100;
 
   // Bunker Adj (LKR) = ROUND(AMOUNT_IN_DLR * 10 * LKR_INR_RATE / 2, 0)
   const amountInDlr = (input.lkrInrRate > 0 && inrUsdRate > 0)
@@ -327,9 +338,9 @@ export function buildSimulationItem(input: BuildSimInput) {
     : 0;
   const bunkerAdjLkr = Math.round((amountInDlr * 10 * input.lkrInrRate) / 2);
 
-  // Misc (LKR) = ROUND(TOTAL_MISC_LKR * (netPriceInr / sumNetPriceInr), 0)
-  const miscLkr = (input.totalMiscLkr && input.totalMiscLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
-    ? Math.round(input.totalMiscLkr * (netPriceInr / input.sumNetPriceInr))
+  // Misc (LKR) = ROUND(TOTAL_MISC_LKR * allocRatio, 0)
+  const miscLkr = (input.totalMiscLkr && input.totalMiscLkr > 0 && allocRatio > 0)
+    ? Math.round(input.totalMiscLkr * allocRatio)
     : 0;
 
   const expensesLkr = totalDutyLkr + miscLkr + bunkerAdjLkr;
