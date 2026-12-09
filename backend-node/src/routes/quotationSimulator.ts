@@ -209,8 +209,8 @@ export function calculateProductDuty(opts: {
         const palAmt = parseTariffRateVal(rateRow.pal_rate, baseCostLkr, weightKg);
         const cessAmt = parseTariffRateVal(rateRow.cess_rate, baseCostLkr, weightKg);
         const exciseAmt = parseTariffRateVal(rateRow.excise_rate, baseCostLkr, weightKg);
-        // DUTY_2025 cascading base: (CIF * 1.1) + GenDuty + PAL + CESS
-        const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
+        // Cascading base: CIF + GenDuty + PAL + CESS (without 1.10 uplift)
+        const cascadingBase = baseCostLkr + cidAmt + palAmt + cessAmt;
         const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
         const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
         const mrpDutyAmt = mrpLkr > 0 && mrpPct > 0 ? mrpLkr * (mrpPct / 100) : 0;
