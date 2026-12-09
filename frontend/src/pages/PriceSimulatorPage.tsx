@@ -1492,7 +1492,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       <td className="hidden md:table-cell"></td>
                       <td className="py-3 px-2.5 md:px-4 text-left">
                         <span className="uppercase tracking-wider text-xs font-extrabold">Total</span>
-                        <span className="hidden sm:inline ml-3 text-xs font-medium text-slate-500">
+                        <span className="block sm:inline sm:ml-3 text-[11px] sm:text-xs font-medium text-slate-500">
                           Est. Profit: Rs {totals.estProfitLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })} ({totals.realizedMarginPct.toFixed(1)}%)
                         </span>
                       </td>
