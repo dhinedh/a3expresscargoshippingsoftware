@@ -1207,7 +1207,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-1 lg:col-span-2">
+              <div className={`col-span-1 sm:col-span-1 lg:col-span-2 ${addDetailsExpanded ? '' : 'hidden lg:block'}`}>
                 <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
                   Supplier Cost (₹)
                 </label>
