@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   FileText,
   UploadCloud,
+  ChevronUp,
   Users,
   X,
   ChevronDown,
