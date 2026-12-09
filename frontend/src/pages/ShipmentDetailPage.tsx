@@ -1064,7 +1064,158 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     {shipment.status || 'DRAFT'}
                   </span>
                 </div>
-                
+                <p className="text-[11px] font-medium text-slate-500 truncate">
+                  FY: {shipment.shipment_no?.split('/')?.[2] || '2026-27'} &bull; Currency: {shipment.currency || 'INR'}
+                </p>
+                <p className="text-[11px] font-medium text-slate-500 truncate">
+                  Port: {shipment.destination || 'Colombo Port, Sri Lanka'}
+                </p>
+              </div>
+
+              {/* Margins Row */}
+              <div className="flex items-center gap-1.5 text-[11px] pt-1">
+                <span className="text-slate-400 font-medium whitespace-nowrap">Margins (Cell B11):</span>
+                <div className="flex items-center gap-1 font-mono text-[11px] whitespace-nowrap">
+                  <span className="bg-[#FFC000] text-amber-950 px-1.5 py-0.5 rounded font-bold">
+                    IN: {Number(shipment.indian_invoice_margin_pct ?? 15).toFixed(4)}%
+                  </span>
+                  <span className="text-amber-400 font-bold">|</span>
+                  <span className="bg-[#FFC000] text-amber-950 px-1.5 py-0.5 rounded font-bold">
+                    LK: {Number(shipment.colombo_invoice_margin_pct ?? 15).toFixed(4)}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Pipeline Navigation */}
+        {isSidebarCollapsed ? (
+          <div className="p-2 space-y-2 flex-1 flex flex-col items-center">
+            {PIPELINE_STEPS.map((step) => {
+              const Icon = step.icon;
+              const isActive = activeTab === step.id;
+
+              return (
+                <button
+                  key={step.id}
+                  onClick={() => setActiveTab(step.id)}
+                  title={step.title}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer relative ${
+                    isActive
+                      ? 'bg-[#0C66E4] text-white font-bold shadow-md scale-105'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  {step.badge !== undefined && step.badge > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-2xs">
+                      {step.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-3 space-y-1 flex-1">
+            <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider px-2 py-1.5">
+              SHIPMENT PIPELINE
+            </div>
+
+            {PIPELINE_STEPS.map((step) => {
+              const Icon = step.icon;
+              const isActive = activeTab === step.id;
+
+              return (
+                <div key={step.id} className="space-y-1">
+                  <button
+                    onClick={() => setActiveTab(step.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-50/90 text-[#0C66E4] font-bold border-l-4 border-[#0C66E4] rounded-l-none'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0C66E4]' : 'text-slate-400'}`} />
+                      <span className="truncate">{step.title}</span>
+                    </div>
+                    {step.badge !== undefined && step.badge > 0 && (
+                      <span className="w-5 h-5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                        {step.badge}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Render Sub-Steps for Step 3 (Vendor Process) - Always open */}
+                  {step.id === 'customer_alloc' && (
+                    <div className="pl-6 space-y-0.5 border-l-2 border-blue-100 ml-5 my-1">
+                      {VENDOR_SUB_STEPS.map((sub) => {
+                        const isSubActive = activeTab === 'customer_alloc' && vendorSubTab === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            onClick={() => {
+                              setActiveTab('customer_alloc');
+                              setVendorSubTab(sub.id as any);
+                              localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, sub.id);
+                            }}
+                            className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                              isSubActive
+                                ? 'bg-blue-100/80 text-[#0C66E4] font-bold shadow-2xs'
+                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
+                            }`}
+                          >
+                            {sub.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </aside>
+
+      {/* Right Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#F4F5F7]">
+        {/* Floating Expand Sidebar toggle when sidebar is collapsed */}
+        {isSidebarCollapsed && (
+          <div className="px-6 pt-3">
+            <button
+              type="button"
+              onClick={() => toggleSidebar(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-blue-700 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              title="Expand Pipeline Sidebar"
+            >
+              <PanelLeft className="w-4 h-4 text-blue-600" />
+              <span>Show Pipeline Sidebar</span>
+            </button>
+          </div>
+        )}
+
+        {/* Main Workspace Body */}
+        <main className="p-6 space-y-6 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
+          {/* Step 1: Configuration & Assumptions */}
+          {activeTab === 'config' && (
+            <div className="space-y-6">
+              {/* Card 1: Overview, Assumptions & FX Rates */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
+                      <Settings className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span>Step 1: Overview, Rates &amp; Customer Consignees</span>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                          {manageCustomerProfiles.filter(p => p.name && p.name.trim()).length} Consignees
+                        </span>
+                      </h2>
                     </div>
                   </div>
 
