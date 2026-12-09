@@ -1358,10 +1358,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       <th className="py-2.5 px-2.5 md:px-4 md:min-w-[230px]">Product</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">Pkt Size (g)</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-24 text-right">No. Bag (Qty)</th>
-                      <th className="py-2.5 px-3 w-28 text-right">Total Unit</th>
+                      <th className="py-2.5 px-2 md:px-3 text-right">Unit</th>
                       <th className="hidden md:table-cell py-2.5 px-3 w-36 text-right text-purple-900 bg-purple-50/70">Duty / Pkt (LKR)</th>
-                      <th className="py-2.5 px-3 w-32 text-right">Price / Pkt (LKR)</th>
-                      <th className="py-2.5 px-4 w-40 text-right">Net Sell Amt (LKR)</th>
+                      <th className="py-2.5 px-2 md:px-3 text-right">Price</th>
+                      <th className="hidden sm:table-cell py-2.5 px-4 w-40 text-right">Net Sell Amt (LKR)</th>
                       <th className="py-2.5 px-3 w-12 text-center"></th>
                     </tr>
                   </thead>
@@ -1466,7 +1466,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                           />
                         </td>
 
-                        <td className="py-2.5 px-4 text-right font-bold text-slate-900 tabular-nums">
+                        <td className="hidden sm:table-cell py-2.5 px-4 text-right font-bold text-slate-900 tabular-nums">
                           {Number(it.net_sell_amt_lkr).toLocaleString('en-US', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2
@@ -1509,7 +1509,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
                         ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                       </td>
-                      <td className="py-3 px-4 text-right font-black text-emerald-800 text-base tabular-nums">
+                      <td className="hidden sm:table-cell py-3 px-4 text-right font-black text-emerald-800 text-base tabular-nums">
                         Rs {totals.totalSellAmtLkr.toLocaleString('en-US', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2
