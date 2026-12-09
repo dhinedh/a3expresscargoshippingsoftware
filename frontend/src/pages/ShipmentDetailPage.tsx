@@ -1296,7 +1296,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {/* USD / LKR */}
-                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                      <div className=" relative">
                         <div className="flex items-center justify-between mb-1">
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD / LKR Rate
@@ -1315,7 +1315,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </div>
 
                       {/* LKR -> INR */}
-                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                      <div className=" relative">
                         <div className="flex items-center justify-between mb-1">
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             LKR → INR Rate
@@ -1334,7 +1334,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </div>
 
                       {/* USD -> INR */}
-                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200 relative">
+                      <div className=" relative">
                         <div className="flex items-center justify-between mb-1">
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD → INR Rate
@@ -1353,7 +1353,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       </div>
 
                       {/* Freight / Expenses */}
-                      <div className="bg-blue-50/40 p-3.5 rounded-xl border border-blue-200">
+                      <div className="">
                         <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
                           Freight / Expenses
                         </label>
