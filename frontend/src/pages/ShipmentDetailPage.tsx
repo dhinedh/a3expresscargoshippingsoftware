@@ -1302,9 +1302,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             USD / LKR Rate
                           </label>
                           {liveFxData && (
-                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
-                              Range: {liveFxData.ranges?.usd_rate?.display || '332.10 – 334.50'}
-                            </span>
+                            
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
@@ -1325,9 +1323,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             LKR → INR Rate
                           </label>
                           {liveFxData && (
-                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
-                              Range: {liveFxData.ranges?.lkr_inr_rate?.display || '3.55 – 3.62'}
-                            </span>
+                            
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
@@ -1348,9 +1344,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                             USD → INR Rate
                           </label>
                           {liveFxData && (
-                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-bold">
-                              Range: {liveFxData.ranges?.usd_inr_rate?.display || '92.35 – 93.45'}
-                            </span>
+                            
                           )}
                         </div>
                         <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
