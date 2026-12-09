@@ -1154,7 +1154,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
 
-              <div className={`grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end ${addDetailsExpanded ? '' : 'hidden lg:grid'}`}>
+            <div className={`grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end ${addDetailsExpanded ? '' : 'hidden lg:grid'}`}>
               <div className="col-span-2 sm:col-span-6 lg:col-span-4">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1 flex items-center justify-between">
                   <span>Product Name</span>
@@ -1375,7 +1375,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                         <td className="py-2.5 px-2.5 md:px-4">
                           <div className="font-bold text-slate-900 text-sm">{it.product_name}</div>
                           <div className="flex items-center flex-wrap gap-2 mt-0.5 text-[11px] text-slate-500">
-                            <span className="inline-flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
                               Cost: ₹
                               <input
                                 type="number"
@@ -1419,7 +1419,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             min="0"
                             value={it.total_unit}
                             onChange={(e) => handleUpdateItem(idx, 'total_unit', parseFloat(e.target.value) || 0)}
-                            className="w-24 text-right text-xs py-1 px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-blue-700 focus:outline-none"
+                            className="w-14 sm:w-24 text-right text-xs py-1 px-1 sm:px-2 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-blue-700 focus:outline-none"
                           />
                           <div className="hidden text-[10px] text-slate-400 mt-0.5 items-center justify-end gap-0.5">
                             <span>(</span>
@@ -1457,7 +1457,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                             value={it.price_per_pkt_lkr}
                             onChange={(e) => handleUpdateItem(idx, 'price_per_pkt_lkr', parseFloat(e.target.value) || 0)}
                             title={`Landing: LKR ${Number(it.landed_cost_lkr || 0).toFixed(2)}`}
-                            className={`w-28 text-right text-xs py-1.5 px-2 rounded border font-bold focus:bg-white focus:outline-none ${Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
+                            className={`w-16 sm:w-28 text-right text-xs py-1.5 px-1.5 sm:px-2 rounded border font-bold focus:bg-white focus:outline-none ${Number(it.price_per_pkt_lkr) < Number(it.landed_cost_lkr || 0)
                               ? 'border-rose-400 text-rose-800 bg-rose-50'
                               : Number(it.price_per_pkt_lkr) <= Number(it.landed_cost_lkr || 0) * 1.05
                                 ? 'border-amber-400 text-amber-800 bg-amber-50'
