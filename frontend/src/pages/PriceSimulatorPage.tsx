@@ -497,11 +497,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
       setItems((prev) => [...prev, ...result.items].map((it, idx) => ({ ...it, s_no: idx + 1 })));
       showToastNotice(
-        `Added ${result.imported_count} product(s) from "${file.name}" (${result.matched_history_count} matched with historical vendor prices).`
-      );
-      setAddDetailsExpanded(false);
+        `Added ${result.imported_count} product(s) from "${file.name}" (${result.matched_history_count} matched with historical vendor prices).`,
         'emerald'
       );
+      setAddDetailsExpanded(false);
     } catch (err: any) {
       console.error('Excel upload failed:', err);
       alert('Failed to import Excel file: ' + (err.response?.data?.error || err.message || 'Unknown error'));
