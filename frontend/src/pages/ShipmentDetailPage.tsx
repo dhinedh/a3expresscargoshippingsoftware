@@ -1378,27 +1378,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   title="Assigned Customer Consignees"
                   subtitle="Manage recipient buyers receiving cargo in this shipment. Search existing directory or add inline."
                 />
-
-                {/* Footer Navigation */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-slate-100 mt-4">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveOverviewAndConsignees(undefined, false)}
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <Save className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Save Overview &amp; Consignees</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSaveOverviewAndConsignees(undefined, true)}
-                    className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
-                  >
-                    <span>Save &amp; Continue to Step 2: Customer Requirements</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
             </div>
           )}
