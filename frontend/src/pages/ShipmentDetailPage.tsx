@@ -1182,21 +1182,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
       {/* Right Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#F4F5F7]">
-        {/* Floating Expand Sidebar toggle when sidebar is collapsed */}
-        {isSidebarCollapsed && (
-          <div className="px-6 pt-3">
-            <button
-              type="button"
-              onClick={() => toggleSidebar(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-blue-700 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
-              title="Expand Pipeline Sidebar"
-            >
-              <PanelLeft className="w-4 h-4 text-blue-600" />
-              <span>Show Pipeline Sidebar</span>
-            </button>
-          </div>
-        )}
-
         {/* Main Workspace Body */}
         <main className="p-6 space-y-6 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
           {/* Step 1: Configuration & Assumptions */}
