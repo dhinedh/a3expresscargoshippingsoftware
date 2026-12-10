@@ -1301,7 +1301,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           </label>
                           
                         </div>
-                        <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per USD</span>
+                        
                         <input
                           type="number"
                           step="0.01"
@@ -1320,7 +1320,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           </label>
                           
                         </div>
-                        <span className="text-[10px] text-blue-600 mb-1.5 block">LKR per INR</span>
+                        
                         <input
                           type="number"
                           step="0.01"
@@ -1339,7 +1339,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           </label>
                           
                         </div>
-                        <span className="text-[10px] text-blue-600 mb-1.5 block">INR per USD</span>
+                        
                         <input
                           type="number"
                           step="0.01"
@@ -1355,7 +1355,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
                           Freight / Expenses
                         </label>
-                        <span className="text-[10px] text-blue-600 mb-1.5 block">Total in LKR</span>
+                        
                         <input
                           type="number"
                           step="1"
