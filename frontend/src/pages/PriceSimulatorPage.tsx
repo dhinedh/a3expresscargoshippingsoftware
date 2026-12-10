@@ -497,7 +497,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         return;
       }
 
-      setItems((prev) => [...prev, ...result.items].map((it, idx) => ({ ...it, s_no: idx + 1 })));
+      setItems(result.items.map((it: any, idx: number) => ({ ...it, s_no: idx + 1 })));
       showToastNotice(
         `Added ${result.imported_count} product(s) from "${file.name}" (${result.matched_history_count} matched with historical vendor prices).`,
         'emerald'
