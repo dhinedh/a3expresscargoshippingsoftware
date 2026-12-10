@@ -945,3 +945,49 @@ shipmentsRouter.delete('/:id', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// Ensure container & carton dimension columns exist
+try {
+  const cols = [
+    `ALTER TABLE shipments ADD COLUMN container_type TEXT DEFAULT '20FT'`,
+    `ALTER TABLE shipments ADD COLUMN container_overridden INTEGER DEFAULT 0`,
+    `ALTER TABLE shipment_products ADD COLUMN carton_length_cm REAL DEFAULT 0`,
+    `ALTER TABLE shipment_products ADD COLUMN carton_width_cm REAL DEFAULT 0`,
+    `ALTER TABLE shipment_products ADD COLUMN carton_height_cm REAL DEFAULT 0`,
+    `ALTER TABLE shipment_products ADD COLUMN carton_cbm REAL DEFAULT 0`,
+    `ALTER TABLE shipment_products ADD COLUMN hold_for_next INTEGER DEFAULT 0`,
+  ];
+  for (const sql of cols) {
+    try { db.run(sql); } catch { /* already exists */ }
+  }
+} catch { /* ignore */ }
+
+// PUT /api/v1/shipments/:id/container
+shipmentsRouter.put('/:id/container', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { container_type = '20FT', container_overridden = 0, items = [] } = req.body || {};
+    db.run(
+      `UPDATE shipments SET container_type = ?, container_overridden = ? WHERE id = ?`,
+      String(container_type),
+      container_overridden ? 1 : 0,
+      id
+    );
+    if (Array.isArray(items)) {
+      for (const it of items) {
+        if (!it.id) continue;
+        const l = Number(it.carton_length_cm || 0);
+        const w = Number(it.carton_width_cm || 0);
+        const h = Number(it.carton_height_cm || 0);
+        const cbm = (l > 0 && w > 0 && h > 0) ? (l * w * h) / 1_000_000 : Number(it.carton_cbm || 0);
+        db.run(
+          `UPDATE shipment_products SET carton_length_cm = ?, carton_width_cm = ?, carton_height_cm = ?, carton_cbm = ?, hold_for_next = ? WHERE id = ? AND shipment_id = ?`,
+          l, w, h, cbm, it.hold_for_next ? 1 : 0, it.id, id
+        );
+      }
+    }
+    res.json({ message: 'Container & carton fitment saved', container_type, container_overridden: Boolean(container_overridden) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
