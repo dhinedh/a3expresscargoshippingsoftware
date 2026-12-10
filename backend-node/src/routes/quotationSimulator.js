@@ -124,7 +124,7 @@ export function getLastVendorInfo(productName) {
 }
 // Calculate per-product customs duty in LKR using tariff.db / item_entries (or explicit overrides)
 export function calculateProductDuty(opts) {
-    const { hsnCode, productName, baseCostLkr, weightKg, overrideDutyPerPktLkr, overrideDutyPct } = opts;
+    const { hsnCode, productName, baseCostLkr, weightKg, mrpLkr = 0, mrpPct = 0, overrideDutyPerPktLkr, overrideDutyPct } = opts;
     if (overrideDutyPerPktLkr !== undefined && overrideDutyPerPktLkr >= 0) {
         const pct = baseCostLkr > 0 ? Math.round((overrideDutyPerPktLkr / baseCostLkr) * 1000) / 10 : 0;
         return { dutyPerPktLkr: Math.round(overrideDutyPerPktLkr * 100) / 100, dutyPct: pct };
@@ -164,7 +164,8 @@ export function calculateProductDuty(opts) {
                 const cascadingBase = (baseCostLkr * 1.10) + cidAmt + palAmt + cessAmt;
                 const ssclAmt = rateRow.sscl_rate ? parseTariffRateVal(rateRow.sscl_rate, cascadingBase, weightKg) : 0;
                 const vatAmt = parseTariffRateVal(rateRow.vat_rate, cascadingBase, weightKg);
-                calculatedDuty = cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt;
+                const mrpDutyAmt = mrpLkr > 0 && mrpPct > 0 ? mrpLkr * (mrpPct / 100) : 0;
+                calculatedDuty = Math.max(cidAmt + palAmt + cessAmt + exciseAmt + ssclAmt + vatAmt, mrpDutyAmt);
             }
             if (calculatedDuty > 0) {
                 const pct = baseCostLkr > 0 ? Math.round((calculatedDuty / baseCostLkr) * 1000) / 10 : 20;
@@ -191,10 +192,14 @@ export function buildSimulationItem(input) {
         : (vendorInfo?.units_per_carton && vendorInfo.units_per_carton > 0 ? vendorInfo.units_per_carton : defaultUnitsPerBag);
     const noBags = input.noBags && input.noBags > 0 ? Number(input.noBags) : 1;
     const isB1G1 = input.b1g1 === true || input.b1g1 === 1;
-    const rawTotalUnits = Math.round(noBags * unitsPerBag);
-    const totalUnits = input.totalUnit && input.totalUnit > 0
-        ? Math.round(input.totalUnit)
-        : (isB1G1 ? Math.round(rawTotalUnits / 2) : rawTotalUnits);
+    const hasExplicitTotalUnit = Boolean(input.totalUnit && input.totalUnit > 0);
+    const rawTotalUnits = hasExplicitTotalUnit
+        ? Math.round(Number(input.totalUnit))
+        : Math.round(noBags * unitsPerBag);
+    const effectiveUnitsPerBag = hasExplicitTotalUnit && noBags > 0
+        ? Math.max(1, Math.round(rawTotalUnits / noBags))
+        : unitsPerBag;
+    const totalUnits = isB1G1 ? Math.round(rawTotalUnits / 2) : rawTotalUnits;
     const hsnCode = input.hsnCode || vendorInfo?.hsn_code || '';
     const fallbackPrice = pktSizeG >= 1000 ? 55.0 : pktSizeG === 500 ? 35.0 : 15.0;
     const lastVendorPrice = input.lastVendorPrice && input.lastVendorPrice > 0
@@ -215,32 +220,42 @@ export function buildSimulationItem(input) {
         : Math.round(netPriceInr);
     // NET PRICE (LKR) = ROUND(GROSS_INR * LKR_INR_RATE, 0)
     const netPriceLkr = Math.round(grossInr * input.lkrInrRate);
-    const baseCostLkr = totalUnits > 0 ? netPriceLkr / totalUnits : 0;
+    const baseCostLkr = rawTotalUnits > 0 ? netPriceLkr / rawTotalUnits : 0;
     const weightKg = pktSizeG / 1000;
     const totalWeightKg = weightKg * rawTotalUnits;
+    // 50/50 Price + Weight allocation ratio when both totals are provided, else 100% price ratio
+    const hasPriceSum = Boolean(input.sumNetPriceInr && input.sumNetPriceInr > 0);
+    const hasWeightSum = Boolean(input.sumTotalWeightKg && input.sumTotalWeightKg > 0);
+    const allocRatio = (hasPriceSum && hasWeightSum)
+        ? (0.5 * (netPriceInr / input.sumNetPriceInr) + 0.5 * (totalWeightKg / input.sumTotalWeightKg))
+        : (hasPriceSum ? (netPriceInr / input.sumNetPriceInr) : 0);
+    // Freight allocation: proportional if totalFreightLkr & allocRatio > 0, else per-kg fallback
+    const freightRate = input.freightPerKgLkr ?? 45.0;
+    const freightLkrTotal = (input.totalFreightLkr && input.totalFreightLkr > 0 && allocRatio > 0)
+        ? Math.round(input.totalFreightLkr * allocRatio)
+        : Math.round(totalWeightKg * freightRate);
+    const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
+    const cifPerPktLkr = rawTotalUnits > 0 ? cifAmtLkr / rawTotalUnits : baseCostLkr;
+    const invoicePct = input.invoicePct !== undefined && input.invoicePct > 0 ? Number(input.invoicePct) : 100;
+    const dutyCifPerPktLkr = cifPerPktLkr * (invoicePct / 100);
+    // DUTY_2025 calculates duty on CIF value (scaled by Invoice % for undervaluation)
     const { dutyPerPktLkr, dutyPct } = calculateProductDuty({
         hsnCode,
         productName,
-        baseCostLkr,
+        baseCostLkr: dutyCifPerPktLkr,
         weightKg,
         overrideDutyPerPktLkr: input.overrideDutyPerPktLkr,
         overrideDutyPct: input.overrideDutyPct,
     });
-    const totalDutyLkr = Math.round(dutyPerPktLkr * totalWeightKg / weightKg * 100) / 100;
-    // Freight allocation: proportional to netPriceInr if totalFreightLkr & sumNetPriceInr are provided, else per-kg fallback
-    const freightRate = input.freightPerKgLkr ?? 45.0;
-    const freightLkrTotal = (input.totalFreightLkr && input.totalFreightLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
-        ? Math.round(input.totalFreightLkr * (netPriceInr / input.sumNetPriceInr))
-        : Math.round(totalWeightKg * freightRate);
-    const cifAmtLkr = Math.round(netPriceLkr + freightLkrTotal);
+    const totalDutyLkr = Math.round(dutyPerPktLkr * rawTotalUnits * 100) / 100;
     // Bunker Adj (LKR) = ROUND(AMOUNT_IN_DLR * 10 * LKR_INR_RATE / 2, 0)
     const amountInDlr = (input.lkrInrRate > 0 && inrUsdRate > 0)
         ? Math.round((netPriceLkr / (input.lkrInrRate * inrUsdRate)) * 100) / 100
         : 0;
     const bunkerAdjLkr = Math.round((amountInDlr * 10 * input.lkrInrRate) / 2);
-    // Misc (LKR) = ROUND(TOTAL_MISC_LKR * (netPriceInr / sumNetPriceInr), 0)
-    const miscLkr = (input.totalMiscLkr && input.totalMiscLkr > 0 && input.sumNetPriceInr && input.sumNetPriceInr > 0)
-        ? Math.round(input.totalMiscLkr * (netPriceInr / input.sumNetPriceInr))
+    // Misc (LKR) = ROUND(TOTAL_MISC_LKR * allocRatio, 0)
+    const miscLkr = (input.totalMiscLkr && input.totalMiscLkr > 0 && allocRatio > 0)
+        ? Math.round(input.totalMiscLkr * allocRatio)
         : 0;
     const expensesLkr = totalDutyLkr + miscLkr + bunkerAdjLkr;
     const expensesPerPktLkr = totalUnits > 0 ? Math.round(expensesLkr / totalUnits) : 0;
@@ -374,9 +389,6 @@ quotationSimulatorRouter.get('/excel-template', async (_req, res) => {
             { header: 'Pkt Size (G)', key: 'pkt_size_g', width: 15 },
             { header: 'No. Bag (Qty)', key: 'no_bags', width: 16 },
             { header: 'Units Per Bag', key: 'units_per_bag', width: 16 },
-            { header: 'Last Vendor Cost (INR)', key: 'last_vendor_price', width: 22 },
-            { header: 'Duty / Pkt (LKR)', key: 'duty_per_pkt_lkr', width: 18 },
-            { header: 'HSN Code', key: 'hsn_code', width: 16 },
         ];
         const headerRow = ws.getRow(1);
         headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -385,9 +397,9 @@ quotationSimulatorRouter.get('/excel-template', async (_req, res) => {
             cell.alignment = { vertical: 'middle', horizontal: 'center' };
         });
         headerRow.height = 24;
-        ws.addRow({ product_name: 'NAGA MAIDA 1KG', pkt_size_g: 1000, no_bags: 10, units_per_bag: 20, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
-        ws.addRow({ product_name: 'NAGA GRAM FLOUR 500G', pkt_size_g: 500, no_bags: 50, units_per_bag: 60, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
-        ws.addRow({ product_name: 'MADURAI MEENAKSHI APPALAM 100G', pkt_size_g: 100, no_bags: 25, units_per_bag: 200, last_vendor_price: '', duty_per_pkt_lkr: '', hsn_code: '' });
+        ws.addRow({ product_name: 'NAGA MAIDA 1KG', pkt_size_g: 1000, no_bags: 10, units_per_bag: 20 });
+        ws.addRow({ product_name: 'NAGA GRAM FLOUR 500G', pkt_size_g: 500, no_bags: 50, units_per_bag: 60 });
+        ws.addRow({ product_name: 'MADURAI MEENAKSHI APPALAM 100G', pkt_size_g: 100, no_bags: 25, units_per_bag: 200 });
         const buffer = await workbook.xlsx.writeBuffer();
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', 'attachment; filename="Price_Simulator_Products_Template.xlsx"');
@@ -752,7 +764,7 @@ quotationSimulatorRouter.post('/export-pdf', async (req, res) => {
             { label: 'NO.\nBAG (QTY)', width: 58, align: 'right' },
             { label: 'TOTAL\nUNIT', width: 60, align: 'right' },
             { label: 'PRICE/PKT\n(LKR)', width: 68, align: 'right' },
-            { label: 'NET SELL AMT\n(LKR)', width: 72, align: 'right' },
+            { label: 'NET SELL AMT\n(LKR)', width: 96, align: 'right' },
         ];
         const totalWidth = cols.reduce((s, c) => s + c.width, 0); // 523pt
         // Document Title Banner
@@ -844,7 +856,7 @@ quotationSimulatorRouter.post('/export-pdf', async (req, res) => {
             '',
             fmtInt(totalBags),
             fmtInt(totalUnits),
-            usdRate > 0 ? `$${fmtDec(totalSellAmt / Number(usdRate))}` : '',
+            '',
             `Rs ${fmtDec(totalSellAmt)}`,
         ];
         let tx = startX;
@@ -1004,3 +1016,30 @@ quotationSimulatorRouter.post('/quotations/:id/convert-to-shipment', (req, res) 
         res.status(500).json({ error: err.message });
     }
 });
+// POST /api/v1/quotation-simulator/duty-2025/bulk-upload
+quotationSimulatorRouter.post('/duty-2025/bulk-upload', (req, res) => {
+    try {
+        const { rows = [] } = req.body || {};
+        if (!Array.isArray(rows) || rows.length === 0) {
+            return res.status(400).json({ error: 'rows array is required' });
+        }
+        let upserted = 0;
+        for (const r of rows) {
+            const hs = String(r.hs_code || r.hsn_code || '').trim();
+            if (!hs)
+                continue;
+            db.run(`INSERT OR REPLACE INTO tariff_rates (hsn_code, description, general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate, excise_rate, scl_rate)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, hs, String(r.description || ''), String(r.general_duty_rate || '0%'), String(r.vat_rate || '18%'), String(r.pal_rate || '0%'), String(r.cess_rate || '0%'), String(r.sscl_rate || '2.5%'), String(r.excise_rate || '0%'), String(r.scl_rate || ''));
+            upserted++;
+        }
+        res.json({ message: `Uploaded ${upserted} DUTY_2025 rows`, upserted });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Ensure critical DUTY_2025 tariff_lines corrections are applied on startup (including Render)
+try {
+    db.run(`UPDATE tariff_lines SET general_duty_rate = '20%', vat_rate = '0%', pal_rate = '10%', cess_rate = '0%', sscl_rate = '2.5%' WHERE hs_code = '11010010'`);
+}
+catch { /* ignore */ }
