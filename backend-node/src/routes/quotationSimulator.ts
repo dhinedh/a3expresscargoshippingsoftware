@@ -273,10 +273,14 @@ export function buildSimulationItem(input: BuildSimInput) {
 
   const noBags = input.noBags && input.noBags > 0 ? Number(input.noBags) : 1;
   const isB1G1 = input.b1g1 === true || input.b1g1 === 1;
-  const rawTotalUnits = Math.round(noBags * unitsPerBag);
-  const totalUnits = input.totalUnit && input.totalUnit > 0
-    ? Math.round(input.totalUnit)
-    : (isB1G1 ? Math.round(rawTotalUnits / 2) : rawTotalUnits);
+  const hasExplicitTotalUnit = Boolean(input.totalUnit && input.totalUnit > 0);
+  const rawTotalUnits = hasExplicitTotalUnit
+    ? Math.round(Number(input.totalUnit))
+    : Math.round(noBags * unitsPerBag);
+  const effectiveUnitsPerBag = hasExplicitTotalUnit && noBags > 0
+    ? Math.max(1, Math.round(rawTotalUnits / noBags))
+    : unitsPerBag;
+  const totalUnits = isB1G1 ? Math.round(rawTotalUnits / 2) : rawTotalUnits;
 
   const hsnCode = input.hsnCode || vendorInfo?.hsn_code || '';
 
