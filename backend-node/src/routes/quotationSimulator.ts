@@ -950,7 +950,7 @@ quotationSimulatorRouter.post('/export-pdf', async (req: Request, res: Response)
       { label: 'NO.\nBAG (QTY)', width: 58, align: 'right' as const },
       { label: 'TOTAL\nUNIT', width: 60, align: 'right' as const },
       { label: 'PRICE/PKT\n(LKR)', width: 68, align: 'right' as const },
-      { label: 'NET SELL AMT\n(LKR)', width: 72, align: 'right' as const },
+      { label: 'NET SELL AMT\n(LKR)', width: 96, align: 'right' as const },
     ];
     const totalWidth = cols.reduce((s, c) => s + c.width, 0); // 523pt
 
