@@ -1217,7 +1217,19 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      value={configData.status}
+                      onChange={e => setConfigData({ ...configData, status: e.target.value })}
+                      className="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-blue-900 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      title="Shipment Status"
+                    >
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="CONFIGURED">CONFIGURED</option>
+                      <option value="SHIPPED">SHIPPED</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                      <option value="CANCELLED">CANCELLED</option>
+                    </select>
                     <button
                       type="button"
                       onClick={() => handleSaveOverviewAndConsignees(undefined, false)}
@@ -1239,7 +1251,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                 <form onSubmit={(e) => handleSaveOverviewAndConsignees(e, false)} className="space-y-5">
                   {/* Logistics & Currency Settings */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Date</label>
                       <input
@@ -1248,21 +1260,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         onChange={e => setConfigData({ ...configData, shipment_date: e.target.value })}
                         className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500"
                       />
-                    </div>
-
-                    <div className="">
-                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Status</label>
-                      <select
-                        value={configData.status}
-                        onChange={e => setConfigData({ ...configData, status: e.target.value })}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-blue-900 focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="DRAFT">DRAFT</option>
-                        <option value="CONFIGURED">CONFIGURED</option>
-                        <option value="SHIPPED">SHIPPED</option>
-                        <option value="COMPLETED">COMPLETED</option>
-                        <option value="CANCELLED">CANCELLED</option>
-                      </select>
                     </div>
 
                     <div className="">
