@@ -268,7 +268,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     try {
       const saved = localStorage.getItem(`a3_quot_ov_${shipmentId}`);
       if (saved) setQuotOverrides(JSON.parse(saved));
-    } catch {}
+    } catch { }
   }, [shipmentId]);
 
   const handleQuotFieldChange = (key: string, field: 'final_quotation_price' | 'discount_lkr' | 'short_qty', val: number, prodId?: number) => {
@@ -277,7 +277,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       const updated = { ...prev, [key]: { ...existing, [field]: val } };
       try {
         localStorage.setItem(`a3_quot_ov_${shipmentId}`, JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
 
@@ -416,7 +416,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
       apiClient.getShipmentRemovalHistory(shipmentId)
         .then(hist => setRemovalHistory(hist))
-        .catch(() => {});
+        .catch(() => { });
     } catch (err) {
       console.error('Failed to load shipment details:', err);
     } finally {
@@ -428,7 +428,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     if (activeTab === 'audit') {
       apiClient.getShipmentRemovalHistory(shipmentId)
         .then(hist => setRemovalHistory(hist))
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [activeTab, shipmentId]);
 
@@ -620,7 +620,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     if (!shipmentId) return;
     apiClient.getVendorProformaItems(shipmentId)
       .then(items => { if (Array.isArray(items)) setProformaItems(items); })
-      .catch(() => {});
+      .catch(() => { });
   }, [shipmentId, activeTab, isRightSidebarOpen]);
 
   // Save Configuration
@@ -1012,9 +1012,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     <div className="bg-[#F4F5F7] min-h-[calc(100vh-56px)] font-sans flex w-full">
       {/* Left Sidebar */}
       <aside
-        className={`bg-white border-r border-slate-200 flex flex-col shrink-0 transition-all duration-200 sticky top-14 h-[calc(100vh-56px)] overflow-y-auto custom-scrollbar z-20 ${
-          isSidebarCollapsed ? 'w-16' : 'w-72 sm:w-80'
-        }`}
+        className={`bg-white border-r border-slate-200 flex flex-col shrink-0 transition-all duration-200 sticky top-14 h-[calc(100vh-56px)] overflow-y-auto custom-scrollbar z-20 ${isSidebarCollapsed ? 'w-16' : 'w-72 sm:w-80'
+          }`}
       >
         {/* Sidebar Header */}
         <div className="p-3 border-b border-slate-200 overflow-hidden">
@@ -1101,11 +1100,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   key={step.id}
                   onClick={() => setActiveTab(step.id)}
                   title={step.title}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer relative ${
-                    isActive
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer relative ${isActive
                       ? 'bg-[#0C66E4] text-white font-bold shadow-md scale-105'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   <Icon className="w-5 h-5" />
                   {step.badge !== undefined && step.badge > 0 && (
@@ -1131,11 +1129,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 <div key={step.id} className="space-y-1">
                   <button
                     onClick={() => setActiveTab(step.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${
-                      isActive
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${isActive
                         ? 'bg-blue-50/90 text-[#0C66E4] font-bold border-l-4 border-[#0C66E4] rounded-l-none'
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0C66E4]' : 'text-slate-400'}`} />
@@ -1161,11 +1158,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                               setVendorSubTab(sub.id as any);
                               localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, sub.id);
                             }}
-                            className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
-                              isSubActive
+                            className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${isSubActive
                                 ? 'bg-blue-100/80 text-[#0C66E4] font-bold shadow-2xs'
                                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
-                            }`}
+                              }`}
                           >
                             {sub.label}
                           </button>
@@ -1197,7 +1193,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     <div>
                       <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                         <span>Step 1: Overview, Rates &amp; Customer Consignees</span>
-                        
+
                       </h2>
                     </div>
                   </div>
@@ -1236,7 +1232,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                 <form onSubmit={(e) => handleSaveOverviewAndConsignees(e, false)} className="space-y-5">
                   {/* Logistics & Currency Settings */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Date</label>
                       <input
@@ -1256,6 +1252,25 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         placeholder="e.g. Colombo Port, Sri Lanka"
                         className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500"
                       />
+                    </div>
+
+<div className="">
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Margin %
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={configData.profit_margin_pct}
+                          onChange={e => {
+                            const val = parseFloat(e.target.value) || 0;
+                            setConfigData({ ...configData, profit_margin_pct: val, colombo_invoice_margin_pct: val });
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 pr-8"
+                        />
+                        <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">%</span>
+                      </div>
                     </div>
 
                     <div className="">
@@ -1281,9 +1296,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD / LKR Rate
                           </label>
-                          
+
                         </div>
-                        
+
                         <input
                           type="number"
                           step="0.01"
@@ -1291,7 +1306,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, usd_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
-                        
+
                       </div>
 
                       {/* LKR -> INR */}
@@ -1300,9 +1315,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             LKR → INR Rate
                           </label>
-                          
+
                         </div>
-                        
+
                         <input
                           type="number"
                           step="0.01"
@@ -1310,7 +1325,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, lkr_inr_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
-                        
+
                       </div>
 
                       {/* USD -> INR */}
@@ -1319,9 +1334,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                             USD → INR Rate
                           </label>
-                          
+
                         </div>
-                        
+
                         <input
                           type="number"
                           step="0.01"
@@ -1329,7 +1344,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           onChange={e => setConfigData({ ...configData, usd_inr_rate: parseFloat(e.target.value) || 1 })}
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
-                        
+
                       </div>
 
                       {/* Freight / Expenses */}
@@ -1337,7 +1352,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
                           Freight / Expenses
                         </label>
-                        
+
                         <input
                           type="number"
                           step="1"
@@ -1350,26 +1365,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </div>
 
                   {/* Margins & Calculation Rules */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Margin %
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={configData.profit_margin_pct}
-                          onChange={e => {
-                            const val = parseFloat(e.target.value) || 0;
-                            setConfigData({ ...configData, profit_margin_pct: val, colombo_invoice_margin_pct: val });
-                          }}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 pr-8"
-                        />
-                        <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">%</span>
-                      </div>
-                    </div>
-                  </div>
+                  
                 </form>
               </div>
 
@@ -1419,1869 +1415,1866 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             </div>
           )}
 
-      {/* Tab 1: Products & Excel Upload */}
-      {activeTab === 'products' && (
-        <div className="space-y-6">
-          {/* Excel Upload Drag and Drop Zone */}
-          <div
-            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={e => {
-              e.preventDefault();
-              setDragOver(false);
-              if (e.dataTransfer.files?.[0]) handleFileUpload(e.dataTransfer.files[0]);
-            }}
-            className={`border-2 border-dashed rounded-xl p-6 transition-colors ${dragOver ? 'border-blue-500 bg-blue-50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100/80'
-              }`}
-          >
-            <div className="text-center">
-              <UploadCloud className="w-9 h-9 text-blue-600 mx-auto mb-2" />
-              <h3 className="font-bold text-slate-800 text-sm">Step 5: Products & Excel Bulk Upload (Bulk Import & Catalog)</h3>
-              <p className="text-xs text-slate-500 mt-1 mb-4">
-                Upload your Excel file (.xlsx / .csv) to automatically import items, match tariff codes, and calculate duty formulas.
-              </p>
+          {/* Tab 1: Products & Excel Upload */}
+          {activeTab === 'products' && (
+            <div className="space-y-6">
+              {/* Excel Upload Drag and Drop Zone */}
+              <div
+                onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={e => {
+                  e.preventDefault();
+                  setDragOver(false);
+                  if (e.dataTransfer.files?.[0]) handleFileUpload(e.dataTransfer.files[0]);
+                }}
+                className={`border-2 border-dashed rounded-xl p-6 transition-colors ${dragOver ? 'border-blue-500 bg-blue-50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100/80'
+                  }`}
+              >
+                <div className="text-center">
+                  <UploadCloud className="w-9 h-9 text-blue-600 mx-auto mb-2" />
+                  <h3 className="font-bold text-slate-800 text-sm">Step 5: Products & Excel Bulk Upload (Bulk Import & Catalog)</h3>
+                  <p className="text-xs text-slate-500 mt-1 mb-4">
+                    Upload your Excel file (.xlsx / .csv) to automatically import items, match tariff codes, and calculate duty formulas.
+                  </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+                  <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+                    <button
+                      type="button"
+                      onClick={downloadSampleExcelTemplate}
+                      className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download Sample Template (.csv)
+                    </button>
+
+                    <label className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer shadow-xs transition-colors">
+                      <FileSpreadsheet className="w-4 h-4" />
+                      {uploadingExcel ? 'Reading & Calculating Excel...' : 'Choose Excel File (.xlsx)'}
+                      <input
+                        type="file"
+                        accept=".xlsx, .xls, .csv"
+                        className="hidden"
+                        onChange={e => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowFormatGuide(!showFormatGuide)}
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 font-semibold hover:underline cursor-pointer px-2 py-1"
+                    >
+                      {showFormatGuide ? 'Hide Column Guide ▲' : 'View Excel Column Format Guide ▼'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Column Format Specifications Guide */}
+                {showFormatGuide && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 text-left bg-white p-4 rounded-xl shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-slate-800 flex items-center gap-2">
+                        <FileSearch className="w-4 h-4 text-blue-600" />
+                        <span>Excel Column Specifications & Required Header Format</span>
+                      </h4>
+                      <span className="text-[11px] font-mono text-slate-500">Case-insensitive headers supported</span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse font-mono">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                            <th className="p-2">Header Name</th>
+                            <th className="p-2">Status</th>
+                            <th className="p-2">Description</th>
+                            <th className="p-2">Sample Value</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-[11px]">
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Customer</td>
+                            <td className="p-2"><span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
+                            <td className="p-2 font-sans text-slate-600">Customer Name matching assigned customers</td>
+                            <td className="p-2 text-slate-800">Customer 1 Test</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Product Name</td>
+                            <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
+                            <td className="p-2 font-sans text-slate-600">Item description or product name</td>
+                            <td className="p-2 text-slate-800">Cotton Woven Fabrics</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Category</td>
+                            <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
+                            <td className="p-2 font-sans text-slate-600">Product category or tariff chapter name</td>
+                            <td className="p-2 text-slate-800">Textiles</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">HSN Code</td>
+                            <td className="p-2"><span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[10px]">Recommended</span></td>
+                            <td className="p-2 font-sans text-slate-600">4, 6 or 8-digit Customs HS Code</td>
+                            <td className="p-2 text-slate-800">5208.11</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Qty</td>
+                            <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
+                            <td className="p-2 font-sans text-slate-600">Quantity of goods imported</td>
+                            <td className="p-2 text-slate-800">100</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Unit</td>
+                            <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
+                            <td className="p-2 font-sans text-slate-600">Unit of measurement (KG, PCS, Units, Boxes)</td>
+                            <td className="p-2 text-slate-800">KG</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Price</td>
+                            <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
+                            <td className="p-2 font-sans text-slate-600">Purchase price per unit</td>
+                            <td className="p-2 text-slate-800">350.00</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Currency</td>
+                            <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
+                            <td className="p-2 font-sans text-slate-600">Purchase currency (INR, USD, LKR)</td>
+                            <td className="p-2 text-slate-800">INR</td>
+                          </tr>
+                          <tr>
+                            <td className="p-2 font-bold text-blue-700">Weight</td>
+                            <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
+                            <td className="p-2 font-sans text-slate-600">Total item weight value</td>
+                            <td className="p-2 text-slate-800">100.0</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Bar */}
+              <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex-wrap gap-2">
+                <div className="flex items-center gap-3">
+                  <h3 className="font-bold text-slate-800">
+                    Itemized Products ({shipment.products.filter(p => p.is_active !== false).length})
+                  </h3>
+                  <span className="px-2.5 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-full text-xs font-bold flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                    Dynamic Quotation: Rendering {shipment.products.filter(p => p.is_active !== false).length} Rows
+                  </span>
+                  {selectedProdIds.length > 0 && (
+                    <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded text-xs font-bold">
+                      {selectedProdIds.length} Selected
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {selectedProdIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleBulkSoftRemove}
+                      className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
+                      title="Soft-remove selected products from active requirement with audit history"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Remove Selected ({selectedProdIds.length})
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={openRemovalHistoryModal}
+                    className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all"
+                    title="View Product Removal Audit Log"
+                  >
+                    <History className="w-3.5 h-3.5 text-slate-500" />
+                    Removal Audit Log
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const approver = window.prompt('Approve Preliminary Quotation & Proceed to Purchase Stage?\nApproved By:', 'Customer Representative');
+                      if (approver) {
+                        const notes = window.prompt('Approval Notes / PO Remarks:', 'Customer approved quotation after product adjustments');
+                        try {
+                          const updated = await apiClient.approveQuotationAndCreatePo(shipmentId, approver, notes || undefined);
+                          setShipment(updated);
+                          alert('Quotation Approved! Shipment moved to Stage 9 (Purchase) and Vendor Purchase Orders generated.');
+                        } catch (err) {
+                          console.error('Failed to approve quotation:', err);
+                        }
+                      }
+                    }}
+                    className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
+                    title="Approve Preliminary Quotation and proceed to Purchase Stage"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Approve & Proceed to Purchase
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (shipment) {
+                        const updated = await apiClient.updateShipmentConfig(shipment.id, {});
+                        setShipment(updated);
+                        alert('Recalculated all pricing, margins, freight allocations & total quotations!');
+                      }
+                    }}
+                    className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
+                    title="Recalculate C&F, Duties, Margins & Totals across all products"
+                  >
+                    <Calculator className="w-3.5 h-3.5" />
+                    Recalculate Totals
+                  </button>
+
+                  <button
+                    onClick={openAddProductModal}
+                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Product Manually
+                  </button>
+                </div>
+              </div>
+
+              {/* Product Data Table */}
+              {shipment.products.filter(p => p.is_active !== false).length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
+                  No products added yet. Use Excel upload above or click <b>Add Product Manually</b>.
+                </div>
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse min-w-[1100px]">
+                    <thead>
+                      <tr className="bg-slate-800 text-white font-semibold">
+                        <th className="p-3 w-10 text-center">
+                          <input
+                            type="checkbox"
+                            checked={
+                              selectedProdIds.length > 0 &&
+                              selectedProdIds.length === shipment.products.filter(p => p.is_active !== false).length
+                            }
+                            onChange={toggleSelectAllProducts}
+                            className="rounded border-slate-400 cursor-pointer"
+                            title="Select All Products"
+                          />
+                        </th>
+                        <th className="p-3">Customer</th>
+                        <th className="p-3">Product Name</th>
+                        <th className="p-3">HSN Code</th>
+                        <th className="p-3">Classification</th>
+                        <th className="p-3 text-right">Qty</th>
+                        <th className="p-3 text-right">Purchase Price</th>
+                        <th className="p-3 text-right">Base LKR</th>
+                        <th className="p-3 text-right">C&F Price</th>
+                        <th className="p-3 text-right">Customs Duty</th>
+                        <th className="p-3 text-right">Total Cost</th>
+                        <th className="p-3 text-right">Suggested Price</th>
+                        <th className="p-3 text-center">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {shipment.products.filter(p => p.is_active !== false).map(p => {
+                        const isSelected = selectedProdIds.includes(p.id);
+                        return (
+                          <tr key={p.id} className={`hover:bg-blue-50/40 transition-colors ${isSelected ? 'bg-blue-50/70 font-medium' : ''}`}>
+                            <td className="p-3 text-center">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectProduct(p.id)}
+                                className="rounded border-slate-300 cursor-pointer"
+                              />
+                            </td>
+                            <td className="p-3 font-semibold text-slate-700">{p.customer_name}</td>
+                            <td className="p-3 font-bold text-slate-800">{p.product_name}</td>
+                            <td className="p-3 font-mono text-blue-700">{p.hsn_code || '-'}</td>
+                            <td className="p-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${p.item_classification === 'SCL'
+                                  ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                  : p.item_classification === 'LICENSED'
+                                    ? 'bg-purple-100 text-purple-900 border-purple-300'
+                                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                                }`}>
+                                {p.item_classification || 'NORMAL'}
+                              </span>
+                            </td>
+
+                            {/* In-Line Editable Quantity (Req 14) */}
+                            <td className="p-3 text-right font-semibold">
+                              <div className="flex items-center justify-end gap-1">
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={p.quantity}
+                                  onBlur={async e => {
+                                    const newQ = parseFloat(e.target.value);
+                                    if (!isNaN(newQ) && newQ !== p.quantity) {
+                                      const updated = await apiClient.updateProduct(shipmentId, p.id, { quantity: newQ });
+                                      setShipment(updated);
+                                    }
+                                  }}
+                                  className="w-20 px-1.5 py-0.5 text-right border border-slate-300 rounded font-semibold text-xs bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                />
+                                <span className="text-[11px] text-slate-500">{p.unit}</span>
+                              </div>
+                            </td>
+
+                            {/* In-Line Editable Purchase Price & Currency (Req 14) */}
+                            <td className="p-3 text-right font-mono">
+                              <div className="flex items-center justify-end gap-1">
+                                <select
+                                  value={p.currency || 'INR'}
+                                  onChange={async e => {
+                                    const updated = await apiClient.updateProduct(shipmentId, p.id, { currency: e.target.value });
+                                    setShipment(updated);
+                                  }}
+                                  className="px-1 py-0.5 text-[11px] border border-slate-300 rounded bg-white font-bold"
+                                >
+                                  <option value="INR">INR</option>
+                                  <option value="USD">USD</option>
+                                  <option value="LKR">LKR</option>
+                                </select>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={p.purchase_price}
+                                  onBlur={async e => {
+                                    const newP = parseFloat(e.target.value);
+                                    if (!isNaN(newP) && newP !== p.purchase_price) {
+                                      const updated = await apiClient.updateProduct(shipmentId, p.id, { purchase_price: newP });
+                                      setShipment(updated);
+                                    }
+                                  }}
+                                  className="w-20 px-1.5 py-0.5 text-right border border-slate-300 rounded font-mono text-xs bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                />
+                              </div>
+                            </td>
+
+                            <td className="p-3 text-right font-mono text-slate-600">LKR {p.base_price_lkr}</td>
+                            <td className="p-3 text-right font-mono text-slate-600">LKR {p.cnf_price}</td>
+                            <td className="p-3 text-right font-mono text-amber-700 font-semibold">LKR {p.calculated_duty_lkr}</td>
+                            <td className="p-3 text-right font-mono font-bold text-slate-800">LKR {p.total_cost_lkr}</td>
+
+                            {/* In-Line Editable Final Quotation Price (Req 14) */}
+                            <td className="p-3 text-right font-mono font-bold text-emerald-700">
+                              <div className="flex items-center justify-end gap-1">
+                                <span className="text-[11px] text-slate-500 font-normal">LKR</span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={p.suggested_price}
+                                  onBlur={async e => {
+                                    const newFP = parseFloat(e.target.value);
+                                    if (!isNaN(newFP) && newFP !== p.suggested_price) {
+                                      const updated = await apiClient.updateProduct(shipmentId, p.id, { final_quotation_price: newFP });
+                                      setShipment(updated);
+                                    }
+                                  }}
+                                  className="w-24 px-1.5 py-0.5 text-right border border-emerald-300 rounded font-mono text-xs font-bold text-emerald-800 bg-emerald-50/50 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                                />
+                              </div>
+                            </td>
+
+                            <td className="p-3 text-center">
+                              <div className="flex items-center justify-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const r = window.prompt(`Remove "${p.product_name}" from active shipment requirement?\nReason:`, 'Customer requested removal from quotation');
+                                    if (r !== null) {
+                                      apiClient.softRemoveProduct(shipmentId, p.id, r).then(updated => {
+                                        setShipment(updated);
+                                        alert(`"${p.product_name}" soft-removed and recorded in audit trail.`);
+                                      });
+                                    }
+                                  }}
+                                  className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-[11px] font-bold transition-all cursor-pointer"
+                                  title="Soft-remove product with audit history"
+                                >
+                                  Remove
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteProduct(p.id)}
+                                  className="p-1 text-slate-400 hover:text-red-600 rounded-md"
+                                  title="Permanent Delete"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Step 5 Footer Navigation */}
+              <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <button
                   type="button"
-                  onClick={downloadSampleExcelTemplate}
-                  className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                  onClick={() => setActiveTab('customer_alloc')}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  Download Sample Template (.csv)
+                  ← Step 4: Vendor Process
                 </button>
 
-                <label className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer shadow-xs transition-colors">
-                  <FileSpreadsheet className="w-4 h-4" />
-                  {uploadingExcel ? 'Reading & Calculating Excel...' : 'Choose Excel File (.xlsx)'}
-                  <input
-                    type="file"
-                    accept=".xlsx, .xls, .csv"
-                    className="hidden"
-                    onChange={e => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
-                  />
-                </label>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('quotations')}
+                  className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span>Proceed to Step 6: Duty & Quotations</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Vendor Process Breakdown */}
+          {activeTab === 'customer_alloc' && (
+            <VendorAllocationStep
+              shipmentId={shipment.id}
+              activeSubTab={vendorSubTab}
+              onSubTabChange={(tab) => {
+                setVendorSubTab(tab);
+                localStorage.setItem(`a3_shipment_${shipment.id}_sub_tab`, tab);
+              }}
+              onFinish={() => setActiveTab('quotations')}
+              onBack={() => setActiveTab('requirements')}
+            />
+          )}
+
+          {/* Tab: Customer Quotations (P_1, P_2 Sheets Breakdown) */}
+          {activeTab === 'quotations' && (
+            <div className="space-y-6">
+              {/* Customer Sub-Tabs Header */}
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Customer Quotation Sheet:</span>
+                  <div className="flex items-center gap-1.5">
+                    {shipment.customers.map((c, idx) => {
+                      const custId = c.id;
+                      const isSelected = (selectedQuotCustId || shipment.customers[0]?.id) === custId;
+                      return (
+                        <button
+                          key={c.id}
+                          onClick={() => setSelectedQuotCustId(custId)}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isSelected
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                            }`}
+                        >
+                          <span>Sheet P_{idx + 1} ({c.name})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={apiClient.getFullWorkbookExcelUrl(shipment.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Full 11-Sheet Workbook (.xlsx)</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Customer Specific Financial Summary Banner */}
+              {(() => {
+                const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));
+                const currentCustId = selectedQuotCustId || shipment.customers[0]?.id;
+                const lkrInrRate = num(configData.lkr_inr_rate) || 3.65;
+
+                // Build quotation rows from customer requirements + proforma prices
+                // (falls back to shipment.products if requirements are empty for backward compat)
+                const custReqs = (shipment.requirements || []).filter((r: any) => r.customer_id === currentCustId);
+                const custProdsFromProducts = shipment.products.filter((p: any) => p.customer_id === currentCustId);
+
+                // Map requirements to quotation-compatible rows
+                const custProds: any[] = custReqs.length > 0
+                  ? custReqs.map((r: any) => {
+                    const pi = proformaItems.find((piItem: any) => piItem.product_name && r.product_name && piItem.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+                    const purchasePrice = num(pi?.proforma_price) || num(pi?.price_per_kg) || 0;
+                    const existingProd = custProdsFromProducts.find((p: any) => p.product_name && r.product_name && p.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
+                    if (existingProd) {
+                      return {
+                        ...existingProd,
+                        quantity: r.required_quantity ?? existingProd.quantity,
+                        unit: r.unit ?? existingProd.unit,
+                        purchase_price: existingProd.purchase_price || purchasePrice,
+                      };
+                    }
+                    return {
+                      id: `req-${r.id}`,
+                      product_name: r.product_name,
+                      hsn_code: r.hsn_code,
+                      quantity: r.required_quantity,
+                      unit: r.unit,
+                      purchase_price: purchasePrice,
+                      total_cost_lkr: 0,
+                      final_quotation_price: 0,
+                      discount_lkr: 0,
+                      set_price_lkr: 0,
+                      short_qty: 0,
+                      short_amt_lkr: 0,
+                      net_settlement_lkr: 0,
+                      customer_id: r.customer_id,
+                    };
+                  })
+                  : custProdsFromProducts;
+
+                // Calculate live derived values with overrides
+                const computedRows = custProds.map((p) => {
+                  const prodKey = String(p.id);
+                  const ov = quotOverrides[prodKey] || quotOverrides[p.product_name] || {};
+                  const qty = num(p.quantity);
+                  const netBuyInr = num(p.purchase_price) * qty;
+
+                  // Landed Cost (LKR)
+                  const unitLandedCostLkr = num(p.total_cost_lkr) > 0
+                    ? num(p.total_cost_lkr)
+                    : (num(p.purchase_price) > 0 ? (num(p.purchase_price) / lkrInrRate) : 0);
+                  const totalLandedCostLkr = unitLandedCostLkr * qty;
+
+                  // Default Suggested / Quoted Price
+                  const defaultFinalPrice = num(p.final_quotation_price) > 0
+                    ? num(p.final_quotation_price)
+                    : (num(p.suggested_price) > 0
+                      ? num(p.suggested_price)
+                      : (unitLandedCostLkr > 0 ? Math.round(unitLandedCostLkr * 1.15 * 100) / 100 : 0));
+                  const finalPriceLkr = ov.final_quotation_price !== undefined ? ov.final_quotation_price : defaultFinalPrice;
+
+                  // Discount
+                  const discountLkr = ov.discount_lkr !== undefined ? ov.discount_lkr : num(p.discount_lkr);
+
+                  // Set Price = Price/Pkt - Discount
+                  const setPriceLkr = Math.max(0, finalPriceLkr - discountLkr);
+
+                  // Short Qty
+                  const shortQty = ov.short_qty !== undefined ? ov.short_qty : num(p.short_qty);
+
+                  // Net Settlement = (Qty - Short Qty) * Set Price
+                  const netSettlementLkr = Math.max(0, qty - shortQty) * setPriceLkr;
+
+                  // Profit %
+                  const profitPct = totalLandedCostLkr > 0 ? (((netSettlementLkr - totalLandedCostLkr) / totalLandedCostLkr) * 100) : 0;
+
+                  const realId = typeof p.id === 'number' ? p.id : (typeof p.id === 'string' && !p.id.startsWith('req-') ? parseInt(p.id, 10) : undefined);
+
+                  return {
+                    ...p,
+                    qty,
+                    netBuyInr,
+                    unitLandedCostLkr,
+                    totalLandedCostLkr,
+                    finalPriceLkr,
+                    discountLkr,
+                    setPriceLkr,
+                    shortQty,
+                    netSettlementLkr,
+                    profitPct,
+                    realId,
+                    prodKey
+                  };
+                });
+
+                const totalGrossSales = computedRows.reduce((sum, r) => sum + (r.qty * r.finalPriceLkr), 0);
+                const totalDiscounts = computedRows.reduce((sum, r) => sum + (r.qty * r.discountLkr), 0);
+                const totalShortages = computedRows.reduce((sum, r) => sum + (r.shortQty * r.setPriceLkr), 0);
+                const totalNetSettlement = computedRows.reduce((sum, r) => sum + r.netSettlementLkr, 0);
+                const totalCost = computedRows.reduce((sum, r) => sum + r.totalLandedCostLkr, 0);
+                const netProfit = totalNetSettlement - totalCost;
+                const profitMarginPct = totalNetSettlement > 0 ? (netProfit / totalNetSettlement) * 100 : 0;
+
+                return (
+                  <>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                      <div className="">
+                        <span className="text-[11px] font-semibold text-slate-400">Gross Sales</span>
+                        <div className="text-sm font-bold font-mono text-slate-800 mt-0.5">LKR {totalGrossSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                      </div>
+
+                      <div className="">
+                        <span className="text-[11px] font-semibold text-slate-400">Total Discounts</span>
+                        <div className="text-sm font-bold font-mono text-amber-600 mt-0.5">LKR {totalDiscounts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                      </div>
+
+                      <div className="">
+                        <span className="text-[11px] font-semibold text-slate-400">Shortage Deductions</span>
+                        <div className="text-sm font-bold font-mono text-rose-600 mt-0.5">LKR {totalShortages.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                      </div>
+
+                      <div className=" bg-blue-50/50 shadow-xs">
+                        <span className="text-[11px] font-semibold text-blue-700">Net Settlement</span>
+                        <div className="text-sm font-bold font-mono text-blue-900 mt-0.5">LKR {totalNetSettlement.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                      </div>
+
+                      <div className="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 shadow-xs">
+                        <span className="text-[11px] font-semibold text-emerald-700">Net Customer Profit</span>
+                        <div className="text-sm font-bold font-mono text-emerald-800 mt-0.5">
+                          LKR {netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({(Number(profitMarginPct) || 0).toFixed(1)}%)
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quotation Itemized Table */}
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                      <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                        <div>
+                          <h3 className="font-bold text-slate-800 text-sm">Customer Item Quotation & Settlement Matrix</h3>
+                          <p className="text-xs text-slate-500">Edit price per pkt, discounts, and shortage deductions directly inline. Live calculations auto-save.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSaveAllQuotationRows}
+                          disabled={savingQuot}
+                          className="px-3.5 py-1.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>{savingQuot ? 'Saving...' : 'Save All Changes'}</span>
+                        </button>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse font-mono">
+                          <thead>
+                            <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                              <th className="p-3">#</th>
+                              <th className="p-3">Product Name</th>
+                              <th className="p-3">HSN Code</th>
+                              <th className="p-3 text-right">Qty</th>
+                              <th className="p-3 text-right">NetBuy (INR)</th>
+                              <th className="p-3 text-right">Landed Cost (LKR)</th>
+                              <th className="p-3 text-right">Price/Pkt (LKR)</th>
+                              <th className="p-3 text-right">Discount (LKR)</th>
+                              <th className="p-3 text-right">Set Price (LKR)</th>
+                              <th className="p-3 text-right">Short Qty</th>
+                              <th className="p-3 text-right">Net Settlement (LKR)</th>
+                              <th className="p-3 text-right">Profit %</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {computedRows.length === 0 ? (
+                              <tr>
+                                <td colSpan={12} className="p-6 text-center text-slate-400 italic font-sans">
+                                  No products assigned to this customer yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              computedRows.map((r, idx) => (
+                                <tr key={r.id} className="hover:bg-slate-50">
+                                  <td className="p-3 font-semibold">{idx + 1}</td>
+                                  <td className="p-3 font-bold font-sans text-slate-800">
+                                    <div>{r.product_name}</div>
+                                    {r.unit && <div className="text-[10px] text-slate-400 font-normal">Unit: {r.unit}</div>}
+                                  </td>
+                                  <td className="p-3 font-mono text-slate-600">{r.hsn_code || '-'}</td>
+                                  <td className="p-3 text-right font-bold">{r.qty.toLocaleString('en-US')}</td>
+                                  <td className="p-3 text-right font-mono text-slate-600">Rs. {r.netBuyInr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                  <td className="p-3 text-right font-mono text-slate-700">
+                                    <div className="font-bold">LKR {r.totalLandedCostLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                    {r.unitLandedCostLkr > 0 && (
+                                      <div className="text-[10px] text-slate-400">Rs. {r.unitLandedCostLkr.toFixed(2)}/u</div>
+                                    )}
+                                  </td>
+                                  <td className="p-2 text-right">
+                                    <div className="flex items-center justify-end gap-1">
+                                      <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={r.finalPriceLkr === 0 ? '' : r.finalPriceLkr}
+                                        placeholder="0.00"
+                                        onChange={(e) => handleQuotFieldChange(r.prodKey, 'final_quotation_price', parseFloat(e.target.value) || 0, r.realId)}
+                                        className="w-24 text-right px-2 py-1 border border-blue-300 rounded font-bold text-blue-700 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                      />
+                                    </div>
+                                  </td>
+                                  <td className="p-2 text-right">
+                                    <div className="flex items-center justify-end gap-1">
+                                      <span className="text-[10px] text-slate-400 font-sans">LKR</span>
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={r.discountLkr === 0 ? '' : r.discountLkr}
+                                        placeholder="0.00"
+                                        onChange={(e) => handleQuotFieldChange(r.prodKey, 'discount_lkr', parseFloat(e.target.value) || 0, r.realId)}
+                                        className="w-20 text-right px-2 py-1 border border-amber-300 rounded font-semibold text-amber-700 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                      />
+                                    </div>
+                                  </td>
+                                  <td className="p-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
+                                    LKR {r.setPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="p-2 text-right">
+                                    <input
+                                      type="number"
+                                      step="1"
+                                      min="0"
+                                      value={r.shortQty === 0 ? '' : r.shortQty}
+                                      placeholder="0"
+                                      onChange={(e) => handleQuotFieldChange(r.prodKey, 'short_qty', parseInt(e.target.value, 10) || 0, r.realId)}
+                                      className="w-16 text-right px-2 py-1 border border-rose-300 rounded font-semibold text-rose-600 bg-rose-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                                    />
+                                  </td>
+                                  <td className="p-3 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
+                                    LKR {r.netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="p-3 text-right font-mono font-bold">
+                                    <span className={`px-1.5 py-0.5 rounded text-[11px] ${r.profitPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                      {r.profitPct >= 0 ? `+${r.profitPct.toFixed(1)}%` : `${r.profitPct.toFixed(1)}%`}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+
+              {/* Step 5 Footer Navigation */}
+              <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('customer_alloc'); setVendorSubTab('packing_lists' as any); localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, 'packing_lists'); }}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  ← Step 4.6: Continuous Packing Lists
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowFormatGuide(!showFormatGuide)}
-                  className="inline-flex items-center gap-1 text-xs text-blue-600 font-semibold hover:underline cursor-pointer px-2 py-1"
+                  onClick={() => setActiveTab('documents')}
+                  className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  {showFormatGuide ? 'Hide Column Guide ▲' : 'View Excel Column Format Guide ▼'}
+                  <span>Continue to Step 4: Invoices &amp; Export Studio</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
+          )}
 
-            {/* Column Format Specifications Guide */}
-            {showFormatGuide && (
-              <div className="mt-4 pt-4 border-t border-slate-200 text-left bg-white p-4 rounded-xl shadow-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-                    <FileSearch className="w-4 h-4 text-blue-600" />
-                    <span>Excel Column Specifications & Required Header Format</span>
-                  </h4>
-                  <span className="text-[11px] font-mono text-slate-500">Case-insensitive headers supported</span>
+          {/* Tab 4: Quotation & PDF Output Studio */}
+          {activeTab === 'documents' && (
+            <div className="space-y-6">
+              {/* Price Override Studio */}
+              <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+                <div className="flex justify-between items-center mb-4">
+                  <div>
+                    <h3 className="font-bold text-slate-800 text-lg">Interactive Suggested Price Adjustment</h3>
+                    <p className="text-xs text-slate-500">Modify quoted price per item before generating official Customer Quotations.</p>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse font-mono">
+                  <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                        <th className="p-2">Header Name</th>
-                        <th className="p-2">Status</th>
-                        <th className="p-2">Description</th>
-                        <th className="p-2">Sample Value</th>
+                      <tr className="bg-slate-100 text-slate-700 font-semibold">
+                        <th className="p-3">Customer</th>
+                        <th className="p-3">Product Name</th>
+                        <th className="p-3 text-right">Total Cost</th>
+                        <th className="p-3 text-right">System Suggested Price</th>
+                        <th className="p-3 text-right">Final Quoted Price</th>
+                        <th className="p-3 text-center">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[11px]">
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Customer</td>
-                        <td className="p-2"><span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
-                        <td className="p-2 font-sans text-slate-600">Customer Name matching assigned customers</td>
-                        <td className="p-2 text-slate-800">Customer 1 Test</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Product Name</td>
-                        <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
-                        <td className="p-2 font-sans text-slate-600">Item description or product name</td>
-                        <td className="p-2 text-slate-800">Cotton Woven Fabrics</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Category</td>
-                        <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
-                        <td className="p-2 font-sans text-slate-600">Product category or tariff chapter name</td>
-                        <td className="p-2 text-slate-800">Textiles</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">HSN Code</td>
-                        <td className="p-2"><span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[10px]">Recommended</span></td>
-                        <td className="p-2 font-sans text-slate-600">4, 6 or 8-digit Customs HS Code</td>
-                        <td className="p-2 text-slate-800">5208.11</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Qty</td>
-                        <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
-                        <td className="p-2 font-sans text-slate-600">Quantity of goods imported</td>
-                        <td className="p-2 text-slate-800">100</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Unit</td>
-                        <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
-                        <td className="p-2 font-sans text-slate-600">Unit of measurement (KG, PCS, Units, Boxes)</td>
-                        <td className="p-2 text-slate-800">KG</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Price</td>
-                        <td className="p-2"><span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Required</span></td>
-                        <td className="p-2 font-sans text-slate-600">Purchase price per unit</td>
-                        <td className="p-2 text-slate-800">350.00</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Currency</td>
-                        <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
-                        <td className="p-2 font-sans text-slate-600">Purchase currency (INR, USD, LKR)</td>
-                        <td className="p-2 text-slate-800">INR</td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 font-bold text-blue-700">Weight</td>
-                        <td className="p-2"><span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">Optional</span></td>
-                        <td className="p-2 font-sans text-slate-600">Total item weight value</td>
-                        <td className="p-2 text-slate-800">100.0</td>
-                      </tr>
+                    <tbody className="divide-y divide-slate-200">
+                      {shipment.products.map(p => (
+                        <tr key={p.id}>
+                          <td className="p-3 font-semibold">{p.customer_name}</td>
+                          <td className="p-3 font-bold">{p.product_name}</td>
+                          <td className="p-3 text-right font-mono">LKR {p.total_cost_lkr}</td>
+                          <td className="p-3 text-right font-mono text-blue-700 font-semibold">LKR {p.suggested_price}</td>
+                          <td className="p-3 text-right font-mono">
+                            {editingPriceId === p.id ? (
+                              <input
+                                type="number"
+                                step="0.01"
+                                value={overridePriceVal}
+                                onChange={e => setOverridePriceVal(parseFloat(e.target.value) || 0)}
+                                className="w-28 px-2 py-1 border border-blue-500 rounded-md text-right font-mono text-xs"
+                              />
+                            ) : (
+                              <span className="font-bold text-emerald-700">LKR {p.final_quotation_price}</span>
+                            )}
+                          </td>
+                          <td className="p-3 text-center">
+                            {editingPriceId === p.id ? (
+                              <button
+                                onClick={() => savePriceOverride(p.id)}
+                                className="px-2 py-1 bg-emerald-600 text-white rounded-md text-xs font-semibold cursor-pointer"
+                              >
+                                Save
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setEditingPriceId(p.id);
+                                  setOverridePriceVal(p.final_quotation_price || 0);
+                                }}
+                                className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs cursor-pointer"
+                              >
+                                Edit Price
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Action Bar */}
-          <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex-wrap gap-2">
-            <div className="flex items-center gap-3">
-              <h3 className="font-bold text-slate-800">
-                Itemized Products ({shipment.products.filter(p => p.is_active !== false).length})
-              </h3>
-              <span className="px-2.5 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-full text-xs font-bold flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                Dynamic Quotation: Rendering {shipment.products.filter(p => p.is_active !== false).length} Rows
-              </span>
-              {selectedProdIds.length > 0 && (
-                <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded text-xs font-bold">
-                  {selectedProdIds.length} Selected
-                </span>
-              )}
-            </div>
+              {/* Document Generator Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Customer Quotation PDF Downloads */}
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm">
+                    <FileText className="w-4 h-4" />
+                    <span>STEP 10 &bull; CUSTOMER QUOTATIONS (PDF)</span>
+                  </div>
+                  <p className="text-xs text-slate-500">Download customer-specific quotation documents with negotiated final prices.</p>
 
-            <div className="flex items-center gap-2">
-              {selectedProdIds.length > 0 && (
+                  <div className="space-y-2">
+                    {shipment.customers.map(c => (
+                      <a
+                        key={c.id}
+                        href={apiClient.getQuotationUrl(shipment.id, c.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors text-xs font-semibold text-blue-800"
+                      >
+                        <span>Quotation for {c.name} ({c.code})</span>
+                        <Download className="w-4 h-4" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Shipment-level Documents */}
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
+                    <Download className="w-4 h-4" />
+                    <span>STEPS 11 & 12 &bull; SHIPMENT INVOICES & REPORTS</span>
+                  </div>
+                  <p className="text-xs text-slate-500">Generate commercial export/import entry invoices and duty reports.</p>
+
+                  {/* Featured Document Downloads */}
+                  <div className="space-y-3">
+                    {/* Colombo Bank Document */}
+                    <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
+                          <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                          <span>Official Invoice &amp; Bank Document</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
+                            Margin: {shipment.colombo_invoice_margin_pct ?? 15}%
+                          </span>
+                          <span className="bg-emerald-200 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Bank Ready</span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-emerald-800">
+                        Exact format matching <b>A3 AEC 14 INVOICE BANK DOC</b> (C&amp;F USD Invoice + Packing List).
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <a
+                          href={apiClient.getCmbBankExcelUrl(shipment.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>Download Excel (.xlsx)</span>
+                        </a>
+                        <a
+                          href={apiClient.getCmbBankPdfUrl(shipment.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 bg-emerald-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        >
+                          <FileText className="w-4 h-4 text-emerald-300" />
+                          <span>Download Bank PDF</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Indian Export Invoice */}
+                    <div className="bg-blue-50/80 border border-blue-300 rounded-xl p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-xs text-blue-950 flex items-center gap-1.5">
+                          <FileSpreadsheet className="w-4 h-4 text-blue-700" />
+                          <span>Official AEC-10 Indian Export Invoice</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
+                            Margin: {shipment.indian_invoice_margin_pct ?? 15}%
+                          </span>
+                          <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Commercial Invoice</span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-blue-800">
+                        Exact format matching <b>AEC-10 CMB.xls</b> with FOB USD Invoice.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <a
+                          href={apiClient.getIndianExcelUrl(shipment.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>Download Excel (.xlsx)</span>
+                        </a>
+                        <a
+                          href={apiClient.getIndianExportPdfUrl(shipment.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 bg-blue-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        >
+                          <FileText className="w-4 h-4 text-blue-300" />
+                          <span>Download Export PDF</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <a
+                      href={apiClient.getIndianInvoiceUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
+                    >
+                      <span>Indian Invoice (INR)</span>
+                      <FileText className="w-4 h-4 text-blue-600" />
+                    </a>
+
+                    <a
+                      href={apiClient.getColomboInvoiceUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-800"
+                    >
+                      <span>Colombo Invoice (LKR)</span>
+                      <FileText className="w-4 h-4 text-indigo-600" />
+                    </a>
+
+                    <a
+                      href={apiClient.getPackingListPdfUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
+                    >
+                      <span>Packing List PDF</span>
+                      <FileText className="w-4 h-4 text-emerald-600" />
+                    </a>
+
+                    <a
+                      href={apiClient.getPackingListUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
+                    >
+                      <span>Packing List (.xlsx)</span>
+                      <Download className="w-4 h-4 text-slate-600" />
+                    </a>
+
+                    <a
+                      href={apiClient.getDutyReportUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200 text-xs font-semibold text-purple-800"
+                    >
+                      <span>Duty Report PDF</span>
+                      <FileText className="w-4 h-4 text-purple-600" />
+                    </a>
+
+                    <a
+                      href={apiClient.getFullSummaryPdfUrl(shipment.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between p-2.5 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 text-xs font-semibold text-amber-800"
+                    >
+                      <span>Master Dossier (PDF)</span>
+                      <FileText className="w-4 h-4 text-amber-600" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 6 Footer Navigation */}
+              <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <button
                   type="button"
-                  onClick={handleBulkSoftRemove}
-                  className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
-                  title="Soft-remove selected products from active requirement with audit history"
+                  onClick={() => setActiveTab('quotations')}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Remove Selected ({selectedProdIds.length})
+                  ← Step 3.6: Continuous Packing Lists
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={openRemovalHistoryModal}
-                className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all"
-                title="View Product Removal Audit Log"
-              >
-                <History className="w-3.5 h-3.5 text-slate-500" />
-                Removal Audit Log
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  const approver = window.prompt('Approve Preliminary Quotation & Proceed to Purchase Stage?\nApproved By:', 'Customer Representative');
-                  if (approver) {
-                    const notes = window.prompt('Approval Notes / PO Remarks:', 'Customer approved quotation after product adjustments');
-                    try {
-                      const updated = await apiClient.approveQuotationAndCreatePo(shipmentId, approver, notes || undefined);
-                      setShipment(updated);
-                      alert('Quotation Approved! Shipment moved to Stage 9 (Purchase) and Vendor Purchase Orders generated.');
-                    } catch (err) {
-                      console.error('Failed to approve quotation:', err);
-                    }
-                  }
-                }}
-                className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
-                title="Approve Preliminary Quotation and proceed to Purchase Stage"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Approve & Proceed to Purchase
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  if (shipment) {
-                    const updated = await apiClient.updateShipmentConfig(shipment.id, {});
-                    setShipment(updated);
-                    alert('Recalculated all pricing, margins, freight allocations & total quotations!');
-                  }
-                }}
-                className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs"
-                title="Recalculate C&F, Duties, Margins & Totals across all products"
-              >
-                <Calculator className="w-3.5 h-3.5" />
-                Recalculate Totals
-              </button>
-
-              <button
-                onClick={openAddProductModal}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shadow-xs"
-              >
-                <Plus className="w-4 h-4" />
-                Add Product Manually
-              </button>
-            </div>
-          </div>
-
-          {/* Product Data Table */}
-          {shipment.products.filter(p => p.is_active !== false).length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
-              No products added yet. Use Excel upload above or click <b>Add Product Manually</b>.
-            </div>
-          ) : (
-            <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse min-w-[1100px]">
-                <thead>
-                  <tr className="bg-slate-800 text-white font-semibold">
-                    <th className="p-3 w-10 text-center">
-                      <input
-                        type="checkbox"
-                        checked={
-                          selectedProdIds.length > 0 &&
-                          selectedProdIds.length === shipment.products.filter(p => p.is_active !== false).length
-                        }
-                        onChange={toggleSelectAllProducts}
-                        className="rounded border-slate-400 cursor-pointer"
-                        title="Select All Products"
-                      />
-                    </th>
-                    <th className="p-3">Customer</th>
-                    <th className="p-3">Product Name</th>
-                    <th className="p-3">HSN Code</th>
-                    <th className="p-3">Classification</th>
-                    <th className="p-3 text-right">Qty</th>
-                    <th className="p-3 text-right">Purchase Price</th>
-                    <th className="p-3 text-right">Base LKR</th>
-                    <th className="p-3 text-right">C&F Price</th>
-                    <th className="p-3 text-right">Customs Duty</th>
-                    <th className="p-3 text-right">Total Cost</th>
-                    <th className="p-3 text-right">Suggested Price</th>
-                    <th className="p-3 text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {shipment.products.filter(p => p.is_active !== false).map(p => {
-                    const isSelected = selectedProdIds.includes(p.id);
-                    return (
-                      <tr key={p.id} className={`hover:bg-blue-50/40 transition-colors ${isSelected ? 'bg-blue-50/70 font-medium' : ''}`}>
-                        <td className="p-3 text-center">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelectProduct(p.id)}
-                            className="rounded border-slate-300 cursor-pointer"
-                          />
-                        </td>
-                        <td className="p-3 font-semibold text-slate-700">{p.customer_name}</td>
-                        <td className="p-3 font-bold text-slate-800">{p.product_name}</td>
-                        <td className="p-3 font-mono text-blue-700">{p.hsn_code || '-'}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                            p.item_classification === 'SCL'
-                              ? 'bg-amber-100 text-amber-900 border-amber-300'
-                              : p.item_classification === 'LICENSED'
-                              ? 'bg-purple-100 text-purple-900 border-purple-300'
-                              : 'bg-slate-100 text-slate-700 border-slate-200'
-                          }`}>
-                            {p.item_classification || 'NORMAL'}
-                          </span>
-                        </td>
-
-                        {/* In-Line Editable Quantity (Req 14) */}
-                        <td className="p-3 text-right font-semibold">
-                          <div className="flex items-center justify-end gap-1">
-                            <input
-                              type="number"
-                              step="0.01"
-                              defaultValue={p.quantity}
-                              onBlur={async e => {
-                                const newQ = parseFloat(e.target.value);
-                                if (!isNaN(newQ) && newQ !== p.quantity) {
-                                  const updated = await apiClient.updateProduct(shipmentId, p.id, { quantity: newQ });
-                                  setShipment(updated);
-                                }
-                              }}
-                              className="w-20 px-1.5 py-0.5 text-right border border-slate-300 rounded font-semibold text-xs bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            />
-                            <span className="text-[11px] text-slate-500">{p.unit}</span>
-                          </div>
-                        </td>
-
-                        {/* In-Line Editable Purchase Price & Currency (Req 14) */}
-                        <td className="p-3 text-right font-mono">
-                          <div className="flex items-center justify-end gap-1">
-                            <select
-                              value={p.currency || 'INR'}
-                              onChange={async e => {
-                                const updated = await apiClient.updateProduct(shipmentId, p.id, { currency: e.target.value });
-                                setShipment(updated);
-                              }}
-                              className="px-1 py-0.5 text-[11px] border border-slate-300 rounded bg-white font-bold"
-                            >
-                              <option value="INR">INR</option>
-                              <option value="USD">USD</option>
-                              <option value="LKR">LKR</option>
-                            </select>
-                            <input
-                              type="number"
-                              step="0.01"
-                              defaultValue={p.purchase_price}
-                              onBlur={async e => {
-                                const newP = parseFloat(e.target.value);
-                                if (!isNaN(newP) && newP !== p.purchase_price) {
-                                  const updated = await apiClient.updateProduct(shipmentId, p.id, { purchase_price: newP });
-                                  setShipment(updated);
-                                }
-                              }}
-                              className="w-20 px-1.5 py-0.5 text-right border border-slate-300 rounded font-mono text-xs bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            />
-                          </div>
-                        </td>
-
-                        <td className="p-3 text-right font-mono text-slate-600">LKR {p.base_price_lkr}</td>
-                        <td className="p-3 text-right font-mono text-slate-600">LKR {p.cnf_price}</td>
-                        <td className="p-3 text-right font-mono text-amber-700 font-semibold">LKR {p.calculated_duty_lkr}</td>
-                        <td className="p-3 text-right font-mono font-bold text-slate-800">LKR {p.total_cost_lkr}</td>
-
-                        {/* In-Line Editable Final Quotation Price (Req 14) */}
-                        <td className="p-3 text-right font-mono font-bold text-emerald-700">
-                          <div className="flex items-center justify-end gap-1">
-                            <span className="text-[11px] text-slate-500 font-normal">LKR</span>
-                            <input
-                              type="number"
-                              step="0.01"
-                              defaultValue={p.suggested_price}
-                              onBlur={async e => {
-                                const newFP = parseFloat(e.target.value);
-                                if (!isNaN(newFP) && newFP !== p.suggested_price) {
-                                  const updated = await apiClient.updateProduct(shipmentId, p.id, { final_quotation_price: newFP });
-                                  setShipment(updated);
-                                }
-                              }}
-                              className="w-24 px-1.5 py-0.5 text-right border border-emerald-300 rounded font-mono text-xs font-bold text-emerald-800 bg-emerald-50/50 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-                            />
-                          </div>
-                        </td>
-
-                        <td className="p-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const r = window.prompt(`Remove "${p.product_name}" from active shipment requirement?\nReason:`, 'Customer requested removal from quotation');
-                                if (r !== null) {
-                                  apiClient.softRemoveProduct(shipmentId, p.id, r).then(updated => {
-                                    setShipment(updated);
-                                    alert(`"${p.product_name}" soft-removed and recorded in audit trail.`);
-                                  });
-                                }
-                              }}
-                              className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-[11px] font-bold transition-all cursor-pointer"
-                              title="Soft-remove product with audit history"
-                            >
-                              Remove
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(p.id)}
-                              className="p-1 text-slate-400 hover:text-red-600 rounded-md"
-                              title="Permanent Delete"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('actuals')}
+                  className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span>Continue to Step 5: Actuals & Settlement</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Step 5 Footer Navigation */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('customer_alloc')}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              ← Step 4: Vendor Process
-            </button>
+          {/* Tab 5: Predicted vs Actual & OCR */}
+          {activeTab === 'actuals' && (
+            <div className="space-y-5">
+              {/* Settlement Overview & 1-Click Pre-fill Banner */}
+              {(() => {
+                const actDuty = Number(shipment.actuals?.actual_duty_lkr) || 0;
+                const actCost = Number(shipment.actuals?.actual_cost_lkr) || 0;
+                const actRev = Number(shipment.actuals?.actual_revenue_lkr) || 0;
+                const actProfit = Number(shipment.actuals?.actual_profit_lkr) || 0;
+                const hasRecorded = actDuty > 0 || actCost > 0 || actRev > 0;
+                const settlementStatus = actRev > 0 && actCost > 0 ? 'SETTLED' : hasRecorded ? 'PARTIAL' : 'PENDING';
+                const realizedMarginPct = actRev > 0 ? ((actProfit / actRev) * 100).toFixed(1) : '0.0';
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('quotations')}
-              className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <span>Proceed to Step 6: Duty & Quotations</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-
-          </div>
-        </div>
-      )}
-
-      {/* Step 4: Vendor Process Breakdown */}
-      {activeTab === 'customer_alloc' && (
-        <VendorAllocationStep
-          shipmentId={shipment.id}
-          activeSubTab={vendorSubTab}
-          onSubTabChange={(tab) => {
-            setVendorSubTab(tab);
-            localStorage.setItem(`a3_shipment_${shipment.id}_sub_tab`, tab);
-          }}
-          onFinish={() => setActiveTab('quotations')}
-          onBack={() => setActiveTab('requirements')}
-        />
-      )}
-
-      {/* Tab: Customer Quotations (P_1, P_2 Sheets Breakdown) */}
-      {activeTab === 'quotations' && (
-        <div className="space-y-6">
-          {/* Customer Sub-Tabs Header */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Customer Quotation Sheet:</span>
-              <div className="flex items-center gap-1.5">
-                {shipment.customers.map((c, idx) => {
-                  const custId = c.id;
-                  const isSelected = (selectedQuotCustId || shipment.customers[0]?.id) === custId;
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => setSelectedQuotCustId(custId)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isSelected
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        }`}
-                    >
-                      <span>Sheet P_{idx + 1} ({c.name})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <a
-                href={apiClient.getFullWorkbookExcelUrl(shipment.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export Full 11-Sheet Workbook (.xlsx)</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Customer Specific Financial Summary Banner */}
-          {(() => {
-            const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));
-            const currentCustId = selectedQuotCustId || shipment.customers[0]?.id;
-            const lkrInrRate = num(configData.lkr_inr_rate) || 3.65;
-
-            // Build quotation rows from customer requirements + proforma prices
-            // (falls back to shipment.products if requirements are empty for backward compat)
-            const custReqs = (shipment.requirements || []).filter((r: any) => r.customer_id === currentCustId);
-            const custProdsFromProducts = shipment.products.filter((p: any) => p.customer_id === currentCustId);
-
-            // Map requirements to quotation-compatible rows
-            const custProds: any[] = custReqs.length > 0
-              ? custReqs.map((r: any) => {
-                  const pi = proformaItems.find((piItem: any) => piItem.product_name && r.product_name && piItem.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
-                  const purchasePrice = num(pi?.proforma_price) || num(pi?.price_per_kg) || 0;
-                  const existingProd = custProdsFromProducts.find((p: any) => p.product_name && r.product_name && p.product_name.trim().toLowerCase() === r.product_name.trim().toLowerCase());
-                  if (existingProd) {
-                    return {
-                      ...existingProd,
-                      quantity: r.required_quantity ?? existingProd.quantity,
-                      unit: r.unit ?? existingProd.unit,
-                      purchase_price: existingProd.purchase_price || purchasePrice,
-                    };
-                  }
-                  return {
-                    id: `req-${r.id}`,
-                    product_name: r.product_name,
-                    hsn_code: r.hsn_code,
-                    quantity: r.required_quantity,
-                    unit: r.unit,
-                    purchase_price: purchasePrice,
-                    total_cost_lkr: 0,
-                    final_quotation_price: 0,
-                    discount_lkr: 0,
-                    set_price_lkr: 0,
-                    short_qty: 0,
-                    short_amt_lkr: 0,
-                    net_settlement_lkr: 0,
-                    customer_id: r.customer_id,
-                  };
-                })
-              : custProdsFromProducts;
-
-            // Calculate live derived values with overrides
-            const computedRows = custProds.map((p) => {
-              const prodKey = String(p.id);
-              const ov = quotOverrides[prodKey] || quotOverrides[p.product_name] || {};
-              const qty = num(p.quantity);
-              const netBuyInr = num(p.purchase_price) * qty;
-
-              // Landed Cost (LKR)
-              const unitLandedCostLkr = num(p.total_cost_lkr) > 0 
-                ? num(p.total_cost_lkr) 
-                : (num(p.purchase_price) > 0 ? (num(p.purchase_price) / lkrInrRate) : 0);
-              const totalLandedCostLkr = unitLandedCostLkr * qty;
-
-              // Default Suggested / Quoted Price
-              const defaultFinalPrice = num(p.final_quotation_price) > 0
-                ? num(p.final_quotation_price)
-                : (num(p.suggested_price) > 0
-                    ? num(p.suggested_price)
-                    : (unitLandedCostLkr > 0 ? Math.round(unitLandedCostLkr * 1.15 * 100) / 100 : 0));
-              const finalPriceLkr = ov.final_quotation_price !== undefined ? ov.final_quotation_price : defaultFinalPrice;
-
-              // Discount
-              const discountLkr = ov.discount_lkr !== undefined ? ov.discount_lkr : num(p.discount_lkr);
-
-              // Set Price = Price/Pkt - Discount
-              const setPriceLkr = Math.max(0, finalPriceLkr - discountLkr);
-
-              // Short Qty
-              const shortQty = ov.short_qty !== undefined ? ov.short_qty : num(p.short_qty);
-
-              // Net Settlement = (Qty - Short Qty) * Set Price
-              const netSettlementLkr = Math.max(0, qty - shortQty) * setPriceLkr;
-
-              // Profit %
-              const profitPct = totalLandedCostLkr > 0 ? (((netSettlementLkr - totalLandedCostLkr) / totalLandedCostLkr) * 100) : 0;
-
-              const realId = typeof p.id === 'number' ? p.id : (typeof p.id === 'string' && !p.id.startsWith('req-') ? parseInt(p.id, 10) : undefined);
-
-              return {
-                ...p,
-                qty,
-                netBuyInr,
-                unitLandedCostLkr,
-                totalLandedCostLkr,
-                finalPriceLkr,
-                discountLkr,
-                setPriceLkr,
-                shortQty,
-                netSettlementLkr,
-                profitPct,
-                realId,
-                prodKey
-              };
-            });
-
-            const totalGrossSales = computedRows.reduce((sum, r) => sum + (r.qty * r.finalPriceLkr), 0);
-            const totalDiscounts = computedRows.reduce((sum, r) => sum + (r.qty * r.discountLkr), 0);
-            const totalShortages = computedRows.reduce((sum, r) => sum + (r.shortQty * r.setPriceLkr), 0);
-            const totalNetSettlement = computedRows.reduce((sum, r) => sum + r.netSettlementLkr, 0);
-            const totalCost = computedRows.reduce((sum, r) => sum + r.totalLandedCostLkr, 0);
-            const netProfit = totalNetSettlement - totalCost;
-            const profitMarginPct = totalNetSettlement > 0 ? (netProfit / totalNetSettlement) * 100 : 0;
-
-            return (
-              <>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                  <div className="">
-                    <span className="text-[11px] font-semibold text-slate-400">Gross Sales</span>
-                    <div className="text-sm font-bold font-mono text-slate-800 mt-0.5">LKR {totalGrossSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                  </div>
-
-                  <div className="">
-                    <span className="text-[11px] font-semibold text-slate-400">Total Discounts</span>
-                    <div className="text-sm font-bold font-mono text-amber-600 mt-0.5">LKR {totalDiscounts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                  </div>
-
-                  <div className="">
-                    <span className="text-[11px] font-semibold text-slate-400">Shortage Deductions</span>
-                    <div className="text-sm font-bold font-mono text-rose-600 mt-0.5">LKR {totalShortages.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                  </div>
-
-                  <div className=" bg-blue-50/50 shadow-xs">
-                    <span className="text-[11px] font-semibold text-blue-700">Net Settlement</span>
-                    <div className="text-sm font-bold font-mono text-blue-900 mt-0.5">LKR {totalNetSettlement.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                  </div>
-
-                  <div className="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 shadow-xs">
-                    <span className="text-[11px] font-semibold text-emerald-700">Net Customer Profit</span>
-                    <div className="text-sm font-bold font-mono text-emerald-800 mt-0.5">
-                      LKR {netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({(Number(profitMarginPct) || 0).toFixed(1)}%)
+                return (
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-bold text-slate-800">Actuals &amp; Financial Settlement</h2>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${settlementStatus === 'SETTLED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : settlementStatus === 'PARTIAL'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}>
+                          {settlementStatus === 'SETTLED' ? '✓ SETTLED' : settlementStatus === 'PARTIAL' ? 'PARTIAL ACTUALS' : 'PENDING SETTLEMENT'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Reconcile predicted customs duty &amp; landed cost against actual clearing bills and realized revenue ({realizedMarginPct}% realized margin).
+                      </p>
                     </div>
-                  </div>
-                </div>
 
-                {/* Quotation Itemized Table */}
-                <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                  <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-                    <div>
-                      <h3 className="font-bold text-slate-800 text-sm">Customer Item Quotation & Settlement Matrix</h3>
-                      <p className="text-xs text-slate-500">Edit price per pkt, discounts, and shortage deductions directly inline. Live calculations auto-save.</p>
-                    </div>
                     <button
                       type="button"
-                      onClick={handleSaveAllQuotationRows}
-                      disabled={savingQuot}
-                      className="px-3.5 py-1.5 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      onClick={() => {
+                        const predRev = Math.round((totalPredictedCost + totalPredictedProfit) * 100) / 100;
+                        const predDuty = Math.round(totalPredictedDuty * 100) / 100;
+                        const predCost = Math.round(totalPredictedCost * 100) / 100;
+                        const predProfit = Math.round((predRev - predCost) * 100) / 100;
+                        setActualsForm(prev => ({
+                          ...prev,
+                          actual_duty_lkr: predDuty,
+                          actual_cost_lkr: predCost,
+                          actual_revenue_lkr: predRev,
+                          actual_profit_lkr: predProfit,
+                        }));
+                      }}
+                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>{savingQuot ? 'Saving...' : 'Save All Changes'}</span>
+                      ⚡ Pre-fill from Predicted
                     </button>
                   </div>
+                );
+              })()}
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs border-collapse font-mono">
-                      <thead>
-                        <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                          <th className="p-3">#</th>
-                          <th className="p-3">Product Name</th>
-                          <th className="p-3">HSN Code</th>
-                          <th className="p-3 text-right">Qty</th>
-                          <th className="p-3 text-right">NetBuy (INR)</th>
-                          <th className="p-3 text-right">Landed Cost (LKR)</th>
-                          <th className="p-3 text-right">Price/Pkt (LKR)</th>
-                          <th className="p-3 text-right">Discount (LKR)</th>
-                          <th className="p-3 text-right">Set Price (LKR)</th>
-                          <th className="p-3 text-right">Short Qty</th>
-                          <th className="p-3 text-right">Net Settlement (LKR)</th>
-                          <th className="p-3 text-right">Profit %</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {computedRows.length === 0 ? (
-                          <tr>
-                            <td colSpan={12} className="p-6 text-center text-slate-400 italic font-sans">
-                              No products assigned to this customer yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          computedRows.map((r, idx) => (
-                            <tr key={r.id} className="hover:bg-slate-50">
-                              <td className="p-3 font-semibold">{idx + 1}</td>
-                              <td className="p-3 font-bold font-sans text-slate-800">
-                                <div>{r.product_name}</div>
-                                {r.unit && <div className="text-[10px] text-slate-400 font-normal">Unit: {r.unit}</div>}
-                              </td>
-                              <td className="p-3 font-mono text-slate-600">{r.hsn_code || '-'}</td>
-                              <td className="p-3 text-right font-bold">{r.qty.toLocaleString('en-US')}</td>
-                              <td className="p-3 text-right font-mono text-slate-600">Rs. {r.netBuyInr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                              <td className="p-3 text-right font-mono text-slate-700">
-                                <div className="font-bold">LKR {r.totalLandedCostLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                                {r.unitLandedCostLkr > 0 && (
-                                  <div className="text-[10px] text-slate-400">Rs. {r.unitLandedCostLkr.toFixed(2)}/u</div>
-                                )}
-                              </td>
-                              <td className="p-2 text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={r.finalPriceLkr === 0 ? '' : r.finalPriceLkr}
-                                    placeholder="0.00"
-                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'final_quotation_price', parseFloat(e.target.value) || 0, r.realId)}
-                                    className="w-24 text-right px-2 py-1 border border-blue-300 rounded font-bold text-blue-700 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                  />
-                                </div>
-                              </td>
-                              <td className="p-2 text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                  <span className="text-[10px] text-slate-400 font-sans">LKR</span>
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={r.discountLkr === 0 ? '' : r.discountLkr}
-                                    placeholder="0.00"
-                                    onChange={(e) => handleQuotFieldChange(r.prodKey, 'discount_lkr', parseFloat(e.target.value) || 0, r.realId)}
-                                    className="w-20 text-right px-2 py-1 border border-amber-300 rounded font-semibold text-amber-700 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-                                  />
-                                </div>
-                              </td>
-                              <td className="p-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
-                                LKR {r.setPriceLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </td>
-                              <td className="p-2 text-right">
-                                <input
-                                  type="number"
-                                  step="1"
-                                  min="0"
-                                  value={r.shortQty === 0 ? '' : r.shortQty}
-                                  placeholder="0"
-                                  onChange={(e) => handleQuotFieldChange(r.prodKey, 'short_qty', parseInt(e.target.value, 10) || 0, r.realId)}
-                                  className="w-16 text-right px-2 py-1 border border-rose-300 rounded font-semibold text-rose-600 bg-rose-50/30 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-500"
-                                />
-                              </td>
-                              <td className="p-3 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
-                                LKR {r.netSettlementLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </td>
-                              <td className="p-3 text-right font-mono font-bold">
-                                <span className={`px-1.5 py-0.5 rounded text-[11px] ${r.profitPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                                  {r.profitPct >= 0 ? `+${r.profitPct.toFixed(1)}%` : `${r.profitPct.toFixed(1)}%`}
-                                </span>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            );
-          })()}
-
-          {/* Step 5 Footer Navigation */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => { setActiveTab('customer_alloc'); setVendorSubTab('packing_lists' as any); localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, 'packing_lists'); }}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              ← Step 4.6: Continuous Packing Lists
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('documents')}
-              className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <span>Continue to Step 4: Invoices &amp; Export Studio</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 4: Quotation & PDF Output Studio */}
-      {activeTab === 'documents' && (
-        <div className="space-y-6">
-          {/* Price Override Studio */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex justify-between items-center mb-4">
-              <div>
-                <h3 className="font-bold text-slate-800 text-lg">Interactive Suggested Price Adjustment</h3>
-                <p className="text-xs text-slate-500">Modify quoted price per item before generating official Customer Quotations.</p>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-100 text-slate-700 font-semibold">
-                    <th className="p-3">Customer</th>
-                    <th className="p-3">Product Name</th>
-                    <th className="p-3 text-right">Total Cost</th>
-                    <th className="p-3 text-right">System Suggested Price</th>
-                    <th className="p-3 text-right">Final Quoted Price</th>
-                    <th className="p-3 text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {shipment.products.map(p => (
-                    <tr key={p.id}>
-                      <td className="p-3 font-semibold">{p.customer_name}</td>
-                      <td className="p-3 font-bold">{p.product_name}</td>
-                      <td className="p-3 text-right font-mono">LKR {p.total_cost_lkr}</td>
-                      <td className="p-3 text-right font-mono text-blue-700 font-semibold">LKR {p.suggested_price}</td>
-                      <td className="p-3 text-right font-mono">
-                        {editingPriceId === p.id ? (
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={overridePriceVal}
-                            onChange={e => setOverridePriceVal(parseFloat(e.target.value) || 0)}
-                            className="w-28 px-2 py-1 border border-blue-500 rounded-md text-right font-mono text-xs"
-                          />
-                        ) : (
-                          <span className="font-bold text-emerald-700">LKR {p.final_quotation_price}</span>
-                        )}
-                      </td>
-                      <td className="p-3 text-center">
-                        {editingPriceId === p.id ? (
-                          <button
-                            onClick={() => savePriceOverride(p.id)}
-                            className="px-2 py-1 bg-emerald-600 text-white rounded-md text-xs font-semibold cursor-pointer"
-                          >
-                            Save
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setEditingPriceId(p.id);
-                              setOverridePriceVal(p.final_quotation_price || 0);
-                            }}
-                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs cursor-pointer"
-                          >
-                            Edit Price
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Document Generator Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Customer Quotation PDF Downloads */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm">
-                <FileText className="w-4 h-4" />
-                <span>STEP 10 &bull; CUSTOMER QUOTATIONS (PDF)</span>
-              </div>
-              <p className="text-xs text-slate-500">Download customer-specific quotation documents with negotiated final prices.</p>
-
-              <div className="space-y-2">
-                {shipment.customers.map(c => (
-                  <a
-                    key={c.id}
-                    href={apiClient.getQuotationUrl(shipment.id, c.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors text-xs font-semibold text-blue-800"
-                  >
-                    <span>Quotation for {c.name} ({c.code})</span>
-                    <Download className="w-4 h-4" />
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* Shipment-level Documents */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
-                <Download className="w-4 h-4" />
-                <span>STEPS 11 & 12 &bull; SHIPMENT INVOICES & REPORTS</span>
-              </div>
-              <p className="text-xs text-slate-500">Generate commercial export/import entry invoices and duty reports.</p>
-
-              {/* Featured Document Downloads */}
-              <div className="space-y-3">
-                {/* Colombo Bank Document */}
-                <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                      <span>Official Invoice &amp; Bank Document</span>
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
-                        Margin: {shipment.colombo_invoice_margin_pct ?? 15}%
+              {/* Comparison Cards */}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Customs Duty Comparison</span>
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Predicted Duty:</span>
+                      <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedDuty.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Actual Duty Paid:</span>
+                      <span className="font-mono font-bold text-amber-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_duty_lkr || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
+                      <span className="font-semibold">Variance:</span>
+                      <span className={`font-mono font-bold whitespace-nowrap ${(shipment.actuals?.actual_duty_lkr || 0) <= totalPredictedDuty ? 'text-emerald-600' : 'text-red-600'}`}>
+                        LKR {((shipment.actuals?.actual_duty_lkr || 0) - totalPredictedDuty).toLocaleString()}
                       </span>
-                      <span className="bg-emerald-200 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Bank Ready</span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-emerald-800">
-                    Exact format matching <b>A3 AEC 14 INVOICE BANK DOC</b> (C&amp;F USD Invoice + Packing List).
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <a
-                      href={apiClient.getCmbBankExcelUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download Excel (.xlsx)</span>
-                    </a>
-                    <a
-                      href={apiClient.getCmbBankPdfUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 bg-emerald-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                    >
-                      <FileText className="w-4 h-4 text-emerald-300" />
-                      <span>Download Bank PDF</span>
-                    </a>
-                  </div>
                 </div>
 
-                {/* Indian Export Invoice */}
-                <div className="bg-blue-50/80 border border-blue-300 rounded-xl p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-blue-950 flex items-center gap-1.5">
-                      <FileSpreadsheet className="w-4 h-4 text-blue-700" />
-                      <span>Official AEC-10 Indian Export Invoice</span>
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
-                        Margin: {shipment.indian_invoice_margin_pct ?? 15}%
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Total Shipment Cost</span>
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Predicted Cost:</span>
+                      <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedCost.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Actual Total Cost:</span>
+                      <span className="font-mono font-bold text-blue-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_cost_lkr || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
+                      <span className="font-semibold">Variance:</span>
+                      <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
+                        LKR {((shipment.actuals?.actual_cost_lkr || 0) - totalPredictedCost).toLocaleString()}
                       </span>
-                      <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Commercial Invoice</span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-blue-800">
-                    Exact format matching <b>AEC-10 CMB.xls</b> with FOB USD Invoice.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <a
-                      href={apiClient.getIndianExcelUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download Excel (.xlsx)</span>
-                    </a>
-                    <a
-                      href={apiClient.getIndianExportPdfUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 bg-blue-900 hover:bg-black text-white p-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                    >
-                      <FileText className="w-4 h-4 text-blue-300" />
-                      <span>Download Export PDF</span>
-                    </a>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Profit Realization</span>
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Predicted Profit:</span>
+                      <span className="font-mono font-bold text-emerald-600 whitespace-nowrap">LKR {totalPredictedProfit.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-slate-500">Actual Realized Profit:</span>
+                      <span className="font-mono font-bold text-emerald-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_profit_lkr || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
+                      <span className="font-semibold">Variance:</span>
+                      <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
+                        LKR {((shipment.actuals?.actual_profit_lkr || 0) - totalPredictedProfit).toLocaleString()}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <a
-                  href={apiClient.getIndianInvoiceUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
-                >
-                  <span>Indian Invoice (INR)</span>
-                  <FileText className="w-4 h-4 text-blue-600" />
-                </a>
-
-                <a
-                  href={apiClient.getColomboInvoiceUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-800"
-                >
-                  <span>Colombo Invoice (LKR)</span>
-                  <FileText className="w-4 h-4 text-indigo-600" />
-                </a>
-
-                <a
-                  href={apiClient.getPackingListPdfUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
-                >
-                  <span>Packing List PDF</span>
-                  <FileText className="w-4 h-4 text-emerald-600" />
-                </a>
-
-                <a
-                  href={apiClient.getPackingListUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
-                >
-                  <span>Packing List (.xlsx)</span>
-                  <Download className="w-4 h-4 text-slate-600" />
-                </a>
-
-                <a
-                  href={apiClient.getDutyReportUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200 text-xs font-semibold text-purple-800"
-                >
-                  <span>Duty Report PDF</span>
-                  <FileText className="w-4 h-4 text-purple-600" />
-                </a>
-
-                <a
-                  href={apiClient.getFullSummaryPdfUrl(shipment.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-2.5 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 text-xs font-semibold text-amber-800"
-                >
-                  <span>Master Dossier (PDF)</span>
-                  <FileText className="w-4 h-4 text-amber-600" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 6 Footer Navigation */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('quotations')}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              ← Step 3.6: Continuous Packing Lists
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('actuals')}
-              className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <span>Continue to Step 5: Actuals & Settlement</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 5: Predicted vs Actual & OCR */}
-      {activeTab === 'actuals' && (
-        <div className="space-y-5">
-          {/* Settlement Overview & 1-Click Pre-fill Banner */}
-          {(() => {
-            const actDuty = Number(shipment.actuals?.actual_duty_lkr) || 0;
-            const actCost = Number(shipment.actuals?.actual_cost_lkr) || 0;
-            const actRev = Number(shipment.actuals?.actual_revenue_lkr) || 0;
-            const actProfit = Number(shipment.actuals?.actual_profit_lkr) || 0;
-            const hasRecorded = actDuty > 0 || actCost > 0 || actRev > 0;
-            const settlementStatus = actRev > 0 && actCost > 0 ? 'SETTLED' : hasRecorded ? 'PARTIAL' : 'PENDING';
-            const realizedMarginPct = actRev > 0 ? ((actProfit / actRev) * 100).toFixed(1) : '0.0';
-
-            return (
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-slate-800">Actuals &amp; Financial Settlement</h2>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                      settlementStatus === 'SETTLED'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : settlementStatus === 'PARTIAL'
-                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-slate-100 text-slate-600 border-slate-200'
-                    }`}>
-                      {settlementStatus === 'SETTLED' ? '✓ SETTLED' : settlementStatus === 'PARTIAL' ? 'PARTIAL ACTUALS' : 'PENDING SETTLEMENT'}
-                    </span>
+              {/* OCR Upload & Manual Form Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Step 15 PDF OCR Reader */}
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2 text-purple-600 font-semibold text-sm">
+                    <Sparkles className="w-4 h-4" />
+                    <span>STEP 15 &bull; AUTOMATED PDF INVOICE READER / OCR</span>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Reconcile predicted customs duty &amp; landed cost against actual clearing bills and realized revenue ({realizedMarginPct}% realized margin).
+                    Upload vendor duty bills or customs clearing invoices (PDF) to auto-extract actual duty & cost figures.
+                  </p>
+
+                  <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/50 hover:bg-purple-50 cursor-pointer transition-colors">
+                    <FileSearch className="w-8 h-8 text-purple-600 mb-2" />
+                    <span className="text-xs font-bold text-purple-900">
+                      {ocrUploading ? 'Extracting text with PDF OCR...' : 'Click to Upload Vendor Duty Invoice PDF'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf"
+                      className="hidden"
+                      onChange={e => e.target.files?.[0] && handleOcrUpload(e.target.files[0])}
+                    />
+                  </label>
+
+                  {shipment.actuals?.ocr_source_file && (
+                    <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                      Last OCR Source File: <b>{shipment.actuals.ocr_source_file}</b>
+                    </div>
+                  )}
+                </div>
+
+                {/* Manual Actuals Form */}
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+                  <h3 className="font-bold text-slate-800 text-sm mb-3">Record Actual Financial Figures</h3>
+                  <form onSubmit={handleSaveActuals} className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Duty Paid (LKR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={actualsForm.actual_duty_lkr}
+                          onChange={e => setActualsForm({ ...actualsForm, actual_duty_lkr: parseFloat(e.target.value) || 0 })}
+                          className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Total Cost (LKR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={actualsForm.actual_cost_lkr}
+                          onChange={e => {
+                            const cost = parseFloat(e.target.value) || 0;
+                            setActualsForm(prev => ({
+                              ...prev,
+                              actual_cost_lkr: cost,
+                              actual_profit_lkr: Math.round(((prev.actual_revenue_lkr || 0) - cost) * 100) / 100
+                            }));
+                          }}
+                          className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Revenue (LKR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={actualsForm.actual_revenue_lkr}
+                          onChange={e => {
+                            const rev = parseFloat(e.target.value) || 0;
+                            setActualsForm(prev => ({
+                              ...prev,
+                              actual_revenue_lkr: rev,
+                              actual_profit_lkr: Math.round((rev - (prev.actual_cost_lkr || 0)) * 100) / 100
+                            }));
+                          }}
+                          className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Realized Profit (LKR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={actualsForm.actual_profit_lkr}
+                          onChange={e => setActualsForm({ ...actualsForm, actual_profit_lkr: parseFloat(e.target.value) || 0 })}
+                          className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Settlement Notes / Clearing Remarks</label>
+                      <input
+                        type="text"
+                        value={actualsForm.notes}
+                        onChange={e => setActualsForm({ ...actualsForm, notes: e.target.value })}
+                        placeholder="e.g. Customs BoE #48120 cleared, customer balance received via bank transfer"
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Save Actual Figures
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              {/* Step 8 Footer Navigation */}
+              <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('documents')}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  ← Step 4: Invoices & Export Studio
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('audit')}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span>View Step 9: Product Removal Audit Trail</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 9: Product Removal Audit Trail (Req 15) */}
+          {activeTab === 'audit' && (
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <History className="w-5 h-5 text-amber-600" />
+                    <span>Step 9: Product Removal Audit Trail (Req 15)</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Complete historical trail of items removed from active purchase requirements for Shipment {shipment.shipment_no}.
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
-                    const predRev = Math.round((totalPredictedCost + totalPredictedProfit) * 100) / 100;
-                    const predDuty = Math.round(totalPredictedDuty * 100) / 100;
-                    const predCost = Math.round(totalPredictedCost * 100) / 100;
-                    const predProfit = Math.round((predRev - predCost) * 100) / 100;
-                    setActualsForm(prev => ({
-                      ...prev,
-                      actual_duty_lkr: predDuty,
-                      actual_cost_lkr: predCost,
-                      actual_revenue_lkr: predRev,
-                      actual_profit_lkr: predProfit,
-                    }));
+                    apiClient.getShipmentRemovalHistory(shipmentId)
+                      .then(hist => setRemovalHistory(hist))
+                      .catch(() => { });
                   }}
-                  className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
                 >
-                  ⚡ Pre-fill from Predicted
+                  Refresh History
                 </button>
               </div>
-            );
-          })()}
 
-          {/* Comparison Cards */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Customs Duty Comparison</span>
-              <div className="mt-2.5 space-y-1.5">
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Predicted Duty:</span>
-                  <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedDuty.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Actual Duty Paid:</span>
-                  <span className="font-mono font-bold text-amber-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_duty_lkr || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
-                  <span className="font-semibold">Variance:</span>
-                  <span className={`font-mono font-bold whitespace-nowrap ${(shipment.actuals?.actual_duty_lkr || 0) <= totalPredictedDuty ? 'text-emerald-600' : 'text-red-600'}`}>
-                    LKR {((shipment.actuals?.actual_duty_lkr || 0) - totalPredictedDuty).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Total Shipment Cost</span>
-              <div className="mt-2.5 space-y-1.5">
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Predicted Cost:</span>
-                  <span className="font-mono font-bold whitespace-nowrap">LKR {totalPredictedCost.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Actual Total Cost:</span>
-                  <span className="font-mono font-bold text-blue-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_cost_lkr || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
-                  <span className="font-semibold">Variance:</span>
-                  <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
-                    LKR {((shipment.actuals?.actual_cost_lkr || 0) - totalPredictedCost).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Profit Realization</span>
-              <div className="mt-2.5 space-y-1.5">
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Predicted Profit:</span>
-                  <span className="font-mono font-bold text-emerald-600 whitespace-nowrap">LKR {totalPredictedProfit.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs">
-                  <span className="text-slate-500">Actual Realized Profit:</span>
-                  <span className="font-mono font-bold text-emerald-700 whitespace-nowrap">LKR {(shipment.actuals?.actual_profit_lkr || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center gap-2 text-xs border-t pt-1.5">
-                  <span className="font-semibold">Variance:</span>
-                  <span className="font-mono font-bold text-slate-700 whitespace-nowrap">
-                    LKR {((shipment.actuals?.actual_profit_lkr || 0) - totalPredictedProfit).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* OCR Upload & Manual Form Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Step 15 PDF OCR Reader */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center gap-2 text-purple-600 font-semibold text-sm">
-                <Sparkles className="w-4 h-4" />
-                <span>STEP 15 &bull; AUTOMATED PDF INVOICE READER / OCR</span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Upload vendor duty bills or customs clearing invoices (PDF) to auto-extract actual duty & cost figures.
-              </p>
-
-              <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/50 hover:bg-purple-50 cursor-pointer transition-colors">
-                <FileSearch className="w-8 h-8 text-purple-600 mb-2" />
-                <span className="text-xs font-bold text-purple-900">
-                  {ocrUploading ? 'Extracting text with PDF OCR...' : 'Click to Upload Vendor Duty Invoice PDF'}
-                </span>
-                <input
-                  type="file"
-                  accept=".pdf"
-                  className="hidden"
-                  onChange={e => e.target.files?.[0] && handleOcrUpload(e.target.files[0])}
-                />
-              </label>
-
-              {shipment.actuals?.ocr_source_file && (
-                <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                  Last OCR Source File: <b>{shipment.actuals.ocr_source_file}</b>
-                </div>
-              )}
-            </div>
-
-            {/* Manual Actuals Form */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-              <h3 className="font-bold text-slate-800 text-sm mb-3">Record Actual Financial Figures</h3>
-              <form onSubmit={handleSaveActuals} className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Duty Paid (LKR)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={actualsForm.actual_duty_lkr}
-                      onChange={e => setActualsForm({ ...actualsForm, actual_duty_lkr: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
-                    />
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                {removalHistory.length === 0 ? (
+                  <div className="p-12 text-center text-slate-400 italic text-sm">
+                    No items have been removed from this shipment yet.
                   </div>
+                ) : (
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                        <th className="p-3">Date / Time</th>
+                        <th className="p-3">Product Removed</th>
+                        <th className="p-3 text-right">Quantity</th>
+                        <th className="p-3">Removed By</th>
+                        <th className="p-3">Reason</th>
+                        <th className="p-3">Previous State</th>
+                        <th className="p-3">New State</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {removalHistory.map((item: any) => (
+                        <tr key={item.id} className="hover:bg-slate-50">
+                          <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
+                            {new Date(item.removed_at).toLocaleString()}
+                          </td>
+                          <td className="p-3 font-bold text-slate-800">{item.product_name}</td>
+                          <td className="p-3 text-right font-semibold text-amber-900">{item.quantity}</td>
+                          <td className="p-3 font-semibold text-slate-700">{item.removed_by || 'Sales Agent'}</td>
+                          <td className="p-3 text-slate-600">{item.reason || 'Customer requested removal'}</td>
+                          <td className="p-3 font-mono text-[10px] text-slate-500 max-w-xs truncate" title={JSON.stringify(item.previous_state)}>
+                            {JSON.stringify(item.previous_state)}
+                          </td>
+                          <td className="p-3 font-mono text-[10px] text-rose-600 max-w-xs truncate" title={JSON.stringify(item.new_state)}>
+                            {JSON.stringify(item.new_state)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Total Cost (LKR)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={actualsForm.actual_cost_lkr}
-                      onChange={e => {
-                        const cost = parseFloat(e.target.value) || 0;
-                        setActualsForm(prev => ({
-                          ...prev,
-                          actual_cost_lkr: cost,
-                          actual_profit_lkr: Math.round(((prev.actual_revenue_lkr || 0) - cost) * 100) / 100
-                        }));
-                      }}
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Revenue (LKR)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={actualsForm.actual_revenue_lkr}
-                      onChange={e => {
-                        const rev = parseFloat(e.target.value) || 0;
-                        setActualsForm(prev => ({
-                          ...prev,
-                          actual_revenue_lkr: rev,
-                          actual_profit_lkr: Math.round((rev - (prev.actual_cost_lkr || 0)) * 100) / 100
-                        }));
-                      }}
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Realized Profit (LKR)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={actualsForm.actual_profit_lkr}
-                      onChange={e => setActualsForm({ ...actualsForm, actual_profit_lkr: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Settlement Notes / Clearing Remarks</label>
-                  <input
-                    type="text"
-                    value={actualsForm.notes}
-                    onChange={e => setActualsForm({ ...actualsForm, notes: e.target.value })}
-                    placeholder="e.g. Customs BoE #48120 cleared, customer balance received via bank transfer"
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
+              <div className="flex justify-between items-center pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('actuals')}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  ← Step 5: Actuals & Settlement
+                </button>
 
                 <button
-                  type="submit"
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  type="button"
+                  onClick={() => setActiveTab('tracking')}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  Save Actual Figures
+                  <span>Next: Step 7 Operational Tracking</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
-              </form>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Step 8 Footer Navigation */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('documents')}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              ← Step 4: Invoices & Export Studio
-            </button>
+          {/* Step 10: Operational Tracking */}
+          {activeTab === 'tracking' && (
+            <ShipmentTrackingTimeline shipmentId={shipment.id} />
+          )}
+        </main>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('audit')}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <span>View Step 9: Product Removal Audit Trail</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step 9: Product Removal Audit Trail (Req 15) */}
-      {activeTab === 'audit' && (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <History className="w-5 h-5 text-amber-600" />
-                <span>Step 9: Product Removal Audit Trail (Req 15)</span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Complete historical trail of items removed from active purchase requirements for Shipment {shipment.shipment_no}.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                apiClient.getShipmentRemovalHistory(shipmentId)
-                  .then(hist => setRemovalHistory(hist))
-                  .catch(() => {});
-              }}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
-            >
-              Refresh History
-            </button>
-          </div>
-
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            {removalHistory.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 italic text-sm">
-                No items have been removed from this shipment yet.
-              </div>
-            ) : (
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                    <th className="p-3">Date / Time</th>
-                    <th className="p-3">Product Removed</th>
-                    <th className="p-3 text-right">Quantity</th>
-                    <th className="p-3">Removed By</th>
-                    <th className="p-3">Reason</th>
-                    <th className="p-3">Previous State</th>
-                    <th className="p-3">New State</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {removalHistory.map((item: any) => (
-                    <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
-                        {new Date(item.removed_at).toLocaleString()}
-                      </td>
-                      <td className="p-3 font-bold text-slate-800">{item.product_name}</td>
-                      <td className="p-3 text-right font-semibold text-amber-900">{item.quantity}</td>
-                      <td className="p-3 font-semibold text-slate-700">{item.removed_by || 'Sales Agent'}</td>
-                      <td className="p-3 text-slate-600">{item.reason || 'Customer requested removal'}</td>
-                      <td className="p-3 font-mono text-[10px] text-slate-500 max-w-xs truncate" title={JSON.stringify(item.previous_state)}>
-                        {JSON.stringify(item.previous_state)}
-                      </td>
-                      <td className="p-3 font-mono text-[10px] text-rose-600 max-w-xs truncate" title={JSON.stringify(item.new_state)}>
-                        {JSON.stringify(item.new_state)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setActiveTab('actuals')}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              ← Step 5: Actuals & Settlement
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('tracking')}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <span>Next: Step 7 Operational Tracking</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step 10: Operational Tracking */}
-      {activeTab === 'tracking' && (
-        <ShipmentTrackingTimeline shipmentId={shipment.id} />
-      )}
-      </main>
-
-      {/* Manual Product Add/Edit Modal */}
-      {showProductModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">Add Product to Shipment</h2>
-                <p className="text-xs text-slate-500">Search Tariff DB by HS code/description or load from Item Master.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowProductModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Required Products from Step 3 (Auto-shown for 1-click fill) */}
-            {(shipment?.requirements?.length || 0) > 0 && (
-              <div className="mb-3 bg-blue-50/80 border border-blue-200 rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                    <Package className="w-3.5 h-3.5 text-blue-600" />
-                    Required Products ({shipment.requirements!.length}) — Click to fill:
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {shipment.requirements!.map((req) => {
-                    const isAdded = (shipment.products || []).some(
-                      p => (p.product_name || '').trim().toLowerCase() === (req.product_name || '').trim().toLowerCase()
-                    );
-                    const isSelected =
-                      productForm.product_name.trim().toLowerCase() === (req.product_name || '').trim().toLowerCase();
-                    return (
-                      <button
-                        key={req.id}
-                        type="button"
-                        onClick={() => selectFromRequirement(req)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                          isSelected
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : isAdded
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                            : 'bg-white text-slate-800 border-blue-200 hover:bg-blue-100'
-                        }`}
-                      >
-                        <span>{req.product_name}</span>
-                        <span className={`font-mono text-[10px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
-                          ({req.required_quantity} {req.unit})
-                        </span>
-                        {isAdded && (
-                          <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-200' : 'text-emerald-700'}`}>
-                            ✓
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Quick Fill from Item Master */}
-            {savedItems.length > 0 && (
-              <div className="mb-4 bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900">
-                  <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>Item Master:</span>
-                </div>
-                <select
-                  defaultValue=""
-                  onChange={e => {
-                    if (e.target.value) selectFromItemMaster(parseInt(e.target.value));
-                  }}
-                  className="px-2.5 py-1.5 text-xs border border-indigo-300 rounded-lg bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-                >
-                  <option value="">-- Pick from Item Master ({savedItems.length} saved) --</option>
-                  {savedItems.map(item => (
-                    <option key={item.id} value={item.id}>
-                      {item.item_name} ({item.hs_code || 'No HSN'}) - ₹{item.price_per_kg || 0}/kg
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveProduct} className="space-y-4">
-              {shipment.customers.length === 0 ? (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-slate-700">Customer *</label>
-                    <button
-                      type="button"
-                      onClick={() => setShowQuickNewCustomer(v => !v)}
-                      className="text-[11px] font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
-                    >
-                      {showQuickNewCustomer ? '← Select existing customer' : '+ New Customer'}
-                    </button>
-                  </div>
-                  {!showQuickNewCustomer && allCustomers.length > 0 ? (
-                    <select
-                      value={productForm.customer_id}
-                      onChange={e => setProductForm({ ...productForm, customer_id: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-semibold text-slate-800"
-                    >
-                      {allCustomers.map(c => (
-                        <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <CustomerSearchInput
-                      label="Customer"
-                      customerData={quickAddCustomer}
-                      onChange={setQuickAddCustomer}
-                      allCustomers={allCustomers}
-                    />
-                  )}
-                </div>
-              ) : (
+        {/* Manual Product Add/Edit Modal */}
+        {showProductModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Assign to Customer *</label>
+                  <h2 className="text-xl font-bold text-slate-800">Add Product to Shipment</h2>
+                  <p className="text-xs text-slate-500">Search Tariff DB by HS code/description or load from Item Master.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowProductModal(false)}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Required Products from Step 3 (Auto-shown for 1-click fill) */}
+              {(shipment?.requirements?.length || 0) > 0 && (
+                <div className="mb-3 bg-blue-50/80 border border-blue-200 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-blue-600" />
+                      Required Products ({shipment.requirements!.length}) — Click to fill:
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {shipment.requirements!.map((req) => {
+                      const isAdded = (shipment.products || []).some(
+                        p => (p.product_name || '').trim().toLowerCase() === (req.product_name || '').trim().toLowerCase()
+                      );
+                      const isSelected =
+                        productForm.product_name.trim().toLowerCase() === (req.product_name || '').trim().toLowerCase();
+                      return (
+                        <button
+                          key={req.id}
+                          type="button"
+                          onClick={() => selectFromRequirement(req)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${isSelected
+                              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                              : isAdded
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-white text-slate-800 border-blue-200 hover:bg-blue-100'
+                            }`}
+                        >
+                          <span>{req.product_name}</span>
+                          <span className={`font-mono text-[10px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
+                            ({req.required_quantity} {req.unit})
+                          </span>
+                          {isAdded && (
+                            <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-200' : 'text-emerald-700'}`}>
+                              ✓
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Fill from Item Master */}
+              {savedItems.length > 0 && (
+                <div className="mb-4 bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900">
+                    <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Item Master:</span>
+                  </div>
                   <select
-                    required
-                    value={productForm.customer_id}
-                    onChange={e => setProductForm({ ...productForm, customer_id: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium"
+                    defaultValue=""
+                    onChange={e => {
+                      if (e.target.value) selectFromItemMaster(parseInt(e.target.value));
+                    }}
+                    className="px-2.5 py-1.5 text-xs border border-indigo-300 rounded-lg bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                   >
-                    {shipment.customers.map(c => (
-                      <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
+                    <option value="">-- Pick from Item Master ({savedItems.length} saved) --</option>
+                    {savedItems.map(item => (
+                      <option key={item.id} value={item.id}>
+                        {item.item_name} ({item.hs_code || 'No HSN'}) - ₹{item.price_per_kg || 0}/kg
+                      </option>
                     ))}
                   </select>
                 </div>
               )}
 
-              {/* Product Name & Category Section with Tokenized Typeahead Search */}
-              <div ref={typeaheadWrapperRef} className="relative space-y-4">
-                {/* Field 1: Product Name */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                    <span>Product Name / Brand *</span>
-                    <span className="text-[11px] text-blue-600 font-normal">Auto-detects weight & searches Tariff DB</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      required
-                      value={productForm.product_name}
-                      onChange={e => handleProductNameSearchChange(e.target.value)}
-                      placeholder="Type brand/item name e.g. 50-50 BISCUIT 140.6 G..."
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold bg-white focus:ring-2 focus:ring-blue-500 pr-9"
-                    />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                      {searchLoading ? <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> : <Package className="w-4 h-4 text-slate-400" />}
+              <form onSubmit={handleSaveProduct} className="space-y-4">
+                {shipment.customers.length === 0 ? (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-slate-700">Customer *</label>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickNewCustomer(v => !v)}
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                      >
+                        {showQuickNewCustomer ? '← Select existing customer' : '+ New Customer'}
+                      </button>
                     </div>
+                    {!showQuickNewCustomer && allCustomers.length > 0 ? (
+                      <select
+                        value={productForm.customer_id}
+                        onChange={e => setProductForm({ ...productForm, customer_id: parseInt(e.target.value) })}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white font-semibold text-slate-800"
+                      >
+                        {allCustomers.map(c => (
+                          <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <CustomerSearchInput
+                        label="Customer"
+                        customerData={quickAddCustomer}
+                        onChange={setQuickAddCustomer}
+                        allCustomers={allCustomers}
+                      />
+                    )}
                   </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Assign to Customer *</label>
+                    <select
+                      required
+                      value={productForm.customer_id}
+                      onChange={e => setProductForm({ ...productForm, customer_id: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium"
+                    >
+                      {shipment.customers.map(c => (
+                        <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
-                  {/* Parsed Product Info Badge */}
-                  {parsedNotice && (
-                    <div className="mt-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg text-[11px] font-semibold text-amber-900 flex items-center gap-1.5 animate-fadeIn">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>{parsedNotice}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Product Category / Tariff Line Description & HSN Code Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2 relative">
+                {/* Product Name & Category Section with Tokenized Typeahead Search */}
+                <div ref={typeaheadWrapperRef} className="relative space-y-4">
+                  {/* Field 1: Product Name */}
+                  <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>Product Category / Tariff Line Description *</span>
-                      <span className="text-[11px] text-blue-600 font-normal">Searches Tariff DB & Favorites</span>
+                      <span>Product Name / Brand *</span>
+                      <span className="text-[11px] text-blue-600 font-normal">Auto-detects weight & searches Tariff DB</span>
                     </label>
                     <div className="relative">
                       <input
                         type="text"
                         required
-                        value={productForm.product_category}
-                        onChange={e => handleCategorySearchChange(e.target.value)}
-                        placeholder="Search Tariff DB e.g. Sweet biscuits..."
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium bg-white focus:ring-2 focus:ring-blue-500 pr-9"
+                        value={productForm.product_name}
+                        onChange={e => handleProductNameSearchChange(e.target.value)}
+                        placeholder="Type brand/item name e.g. 50-50 BISCUIT 140.6 G..."
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold bg-white focus:ring-2 focus:ring-blue-500 pr-9"
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                        {searchLoading ? <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> : <Search className="w-4 h-4" />}
+                        {searchLoading ? <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> : <Package className="w-4 h-4 text-slate-400" />}
                       </div>
+                    </div>
+
+                    {/* Parsed Product Info Badge */}
+                    {parsedNotice && (
+                      <div className="mt-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg text-[11px] font-semibold text-amber-900 flex items-center gap-1.5 animate-fadeIn">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>{parsedNotice}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Product Category / Tariff Line Description & HSN Code Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2 relative">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                        <span>Product Category / Tariff Line Description *</span>
+                        <span className="text-[11px] text-blue-600 font-normal">Searches Tariff DB & Favorites</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          required
+                          value={productForm.product_category}
+                          onChange={e => handleCategorySearchChange(e.target.value)}
+                          placeholder="Search Tariff DB e.g. Sweet biscuits..."
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium bg-white focus:ring-2 focus:ring-blue-500 pr-9"
+                        />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                          {searchLoading ? <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> : <Search className="w-4 h-4" />}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code</label>
+                      <input
+                        type="text"
+                        value={productForm.hsn_code}
+                        onChange={e => setProductForm({ ...productForm, hsn_code: e.target.value })}
+                        placeholder="e.g. 1905.31.10"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold text-blue-700"
+                      />
                     </div>
                   </div>
 
+                  {/* Unified Suggestions Overlay */}
+                  {tariffDropdownOpen && (
+                    <div className="absolute left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-100">
+                      {unifiedSuggestions.length === 0 ? (
+                        <div className="p-3 text-xs text-slate-500 italic">
+                          No matches found. You can type a custom category or tariff description.
+                        </div>
+                      ) : (
+                        unifiedSuggestions.map(s => (
+                          <div
+                            key={`${s.source}_${s.id || s.item_name}`}
+                            onClick={() => selectProductSuggestion(s)}
+                            className="p-3 hover:bg-blue-50/80 cursor-pointer transition-colors space-y-1 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 overflow-hidden">
+                                {s.source === 'FAVORITE' ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                    <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> Favorite
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 shrink-0">
+                                    Tariff DB
+                                  </span>
+                                )}
+                                <span className="font-bold text-slate-800 truncate">{s.item_name}</span>
+                              </div>
+
+                              {s.hs_code && (
+                                <span className="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
+                                  {s.hs_code}
+                                </span>
+                              )}
+                            </div>
+
+                            {s.description && s.description !== s.item_name && (
+                              <div className="text-[11px] text-slate-500 line-clamp-1">
+                                {s.description}
+                              </div>
+                            )}
+
+                            {/* Duty & Price Badges */}
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                              {s.purchase_price ? (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                                  Price: ₹{s.purchase_price}
+                                </span>
+                              ) : null}
+
+                              {s.weight_val ? (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                                  Weight: {s.weight_val} {s.weight_unit || 'KG'}
+                                </span>
+                              ) : null}
+
+                              {s.general_duty_rate && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                                  Duty: {s.general_duty_rate}
+                                </span>
+                              )}
+                              {s.vat_rate && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200">
+                                  VAT: {s.vat_rate}
+                                </span>
+                              )}
+                              {s.pal_rate && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  PAL: {s.pal_rate}
+                                </span>
+                              )}
+                              {s.cess_rate && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-amber-50 text-amber-700 border border-amber-200">
+                                  CESS: {s.cess_rate}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Selected Tariff Duty Rate Banner */}
+                {selectedTariff && (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
+                    <div className="flex items-center gap-2 text-emerald-900 font-bold">
+                      <Tag className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Selected Tariff Line ({selectedTariff.hs_code}):</span>
+                    </div>
+                    <div className="text-slate-600">{selectedTariff.description}</div>
+                    <div className="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
+                      <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
+                        Gen Duty: <b>{selectedTariff.general_duty_rate || '0%'}</b>
+                      </span>
+                      <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
+                        VAT: <b>{selectedTariff.vat_rate || '0%'}</b>
+                      </span>
+                      <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
+                        PAL: <b>{selectedTariff.pal_rate || '0%'}</b>
+                      </span>
+                      <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
+                        CESS: <b>{selectedTariff.cess_rate || '0%'}</b>
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Unit of Measurement Section */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span>Unit of Measurement</span>
+                    <span className="text-[11px] text-slate-400">Select preset or type custom unit</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {['KG', 'Units', 'Pcs', 'Liters', 'Meters', 'Boxes'].map(u => (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() => setProductForm({ ...productForm, unit: u })}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${productForm.unit.toUpperCase() === u.toUpperCase()
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs scale-102'
+                          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                          }`}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={productForm.unit}
+                    onChange={e => setProductForm({ ...productForm, unit: e.target.value.toUpperCase() })}
+                    placeholder="Custom unit (e.g. KG, BUNDLES)..."
+                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold bg-white"
+                  />
+                </div>
+
+                {/* Price, Currency & Quantity Fields */}
+                <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Price per {productForm.unit || 'Unit'}
+                    </label>
                     <input
-                      type="text"
-                      value={productForm.hsn_code}
-                      onChange={e => setProductForm({ ...productForm, hsn_code: e.target.value })}
-                      placeholder="e.g. 1905.31.10"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold text-blue-700"
+                      type="number"
+                      step="0.01"
+                      value={productForm.purchase_price}
+                      onChange={e => setProductForm({ ...productForm, purchase_price: parseFloat(e.target.value) || 0 })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Currency</label>
+                    <select
+                      value={productForm.currency}
+                      onChange={e => setProductForm({ ...productForm, currency: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold"
+                    >
+                      <option value="INR">INR (₹)</option>
+                      <option value="USD">USD ($)</option>
+                      <option value="LKR">LKR (Rs)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Total Qty ({productForm.unit || 'Units'})
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={productForm.quantity}
+                      onChange={e => setProductForm({ ...productForm, quantity: parseFloat(e.target.value) || 1 })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold"
                     />
                   </div>
                 </div>
 
-                {/* Unified Suggestions Overlay */}
-                {tariffDropdownOpen && (
-                  <div className="absolute left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-100">
-                    {unifiedSuggestions.length === 0 ? (
-                      <div className="p-3 text-xs text-slate-500 italic">
-                        No matches found. You can type a custom category or tariff description.
-                      </div>
-                    ) : (
-                      unifiedSuggestions.map(s => (
-                        <div
-                          key={`${s.source}_${s.id || s.item_name}`}
-                          onClick={() => selectProductSuggestion(s)}
-                          className="p-3 hover:bg-blue-50/80 cursor-pointer transition-colors space-y-1 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 overflow-hidden">
-                              {s.source === 'FAVORITE' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
-                                  <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> Favorite
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 shrink-0">
-                                  Tariff DB
-                                </span>
-                              )}
-                              <span className="font-bold text-slate-800 truncate">{s.item_name}</span>
-                            </div>
-
-                            {s.hs_code && (
-                              <span className="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
-                                {s.hs_code}
-                              </span>
-                            )}
-                          </div>
-
-                          {s.description && s.description !== s.item_name && (
-                            <div className="text-[11px] text-slate-500 line-clamp-1">
-                              {s.description}
-                            </div>
-                          )}
-
-                          {/* Duty & Price Badges */}
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            {s.purchase_price ? (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                                Price: ₹{s.purchase_price}
-                              </span>
-                            ) : null}
-
-                            {s.weight_val ? (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200">
-                                Weight: {s.weight_val} {s.weight_unit || 'KG'}
-                              </span>
-                            ) : null}
-
-                            {s.general_duty_rate && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200">
-                                Duty: {s.general_duty_rate}
-                              </span>
-                            )}
-                            {s.vat_rate && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200">
-                                VAT: {s.vat_rate}
-                              </span>
-                            )}
-                            {s.pal_rate && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                PAL: {s.pal_rate}
-                              </span>
-                            )}
-                            {s.cess_rate && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-amber-50 text-amber-700 border border-amber-200">
-                                CESS: {s.cess_rate}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    )}
+                {/* Weight Breakdown (Optional) */}
+                <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Unit Weight Value</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={productForm.weight_val || 0}
+                      onChange={e => setProductForm({ ...productForm, weight_val: parseFloat(e.target.value) || 0 })}
+                      placeholder="e.g. 10.5"
+                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono bg-white"
+                    />
                   </div>
-                )}
-              </div>
-
-              {/* Selected Tariff Duty Rate Banner */}
-              {selectedTariff && (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
-                  <div className="flex items-center gap-2 text-emerald-900 font-bold">
-                    <Tag className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Selected Tariff Line ({selectedTariff.hs_code}):</span>
-                  </div>
-                  <div className="text-slate-600">{selectedTariff.description}</div>
-                  <div className="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
-                      Gen Duty: <b>{selectedTariff.general_duty_rate || '0%'}</b>
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
-                      VAT: <b>{selectedTariff.vat_rate || '0%'}</b>
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
-                      PAL: <b>{selectedTariff.pal_rate || '0%'}</b>
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
-                      CESS: <b>{selectedTariff.cess_rate || '0%'}</b>
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Unit of Measurement Section */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-                  <span>Unit of Measurement</span>
-                  <span className="text-[11px] text-slate-400">Select preset or type custom unit</span>
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {['KG', 'Units', 'Pcs', 'Liters', 'Meters', 'Boxes'].map(u => (
-                    <button
-                      key={u}
-                      type="button"
-                      onClick={() => setProductForm({ ...productForm, unit: u })}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${productForm.unit.toUpperCase() === u.toUpperCase()
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs scale-102'
-                        : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-                        }`}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Weight Unit</label>
+                    <select
+                      value={productForm.weight_unit || 'KG'}
+                      onChange={e => setProductForm({ ...productForm, weight_unit: e.target.value })}
+                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white font-medium"
                     >
-                      {u}
-                    </button>
-                  ))}
+                      <option value="KG">KG</option>
+                      <option value="Grams">Grams</option>
+                      <option value="TONS">Tons</option>
+                      <option value="LB">Pounds (LB)</option>
+                    </select>
+                  </div>
                 </div>
-                <input
-                  type="text"
-                  value={productForm.unit}
-                  onChange={e => setProductForm({ ...productForm, unit: e.target.value.toUpperCase() })}
-                  placeholder="Custom unit (e.g. KG, BUNDLES)..."
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold bg-white"
-                />
-              </div>
 
-              {/* Price, Currency & Quantity Fields */}
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Price per {productForm.unit || 'Unit'}
+                {/* Save to Favorites Checkbox */}
+                <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-900">
+                    <input
+                      type="checkbox"
+                      checked={productForm.save_to_favorite}
+                      onChange={e => setProductForm({ ...productForm, save_to_favorite: e.target.checked })}
+                      className="w-4 h-4 text-amber-600 rounded-md border-amber-300 focus:ring-amber-500 cursor-pointer"
+                    />
+                    <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+                    <span>Save / Update this product in Item Master Favorites</span>
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={productForm.purchase_price}
-                    onChange={e => setProductForm({ ...productForm, purchase_price: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold"
-                  />
+                  <span className="text-[10px] text-amber-700 font-medium">Auto-fills next time!</span>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Currency</label>
-                  <select
-                    value={productForm.currency}
-                    onChange={e => setProductForm({ ...productForm, currency: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold"
+                {/* Calculated Total Banner */}
+                <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-blue-900">Total Purchase Value:</span>
+                  <span className="font-mono font-bold text-sm text-blue-900">
+                    {productForm.currency === 'INR' ? '₹' : productForm.currency === 'USD' ? '$' : 'Rs.'}{' '}
+                    {(productForm.quantity * productForm.purchase_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowProductModal(false)}
+                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 cursor-pointer"
                   >
-                    <option value="INR">INR (₹)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="LKR">LKR (Rs)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Total Qty ({productForm.unit || 'Units'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={productForm.quantity}
-                    onChange={e => setProductForm({ ...productForm, quantity: parseFloat(e.target.value) || 1 })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white font-semibold"
-                  />
-                </div>
-              </div>
-
-              {/* Weight Breakdown (Optional) */}
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Unit Weight Value</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={productForm.weight_val || 0}
-                    onChange={e => setProductForm({ ...productForm, weight_val: parseFloat(e.target.value) || 0 })}
-                    placeholder="e.g. 10.5"
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Weight Unit</label>
-                  <select
-                    value={productForm.weight_unit || 'KG'}
-                    onChange={e => setProductForm({ ...productForm, weight_unit: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white font-medium"
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 cursor-pointer shadow-xs"
                   >
-                    <option value="KG">KG</option>
-                    <option value="Grams">Grams</option>
-                    <option value="TONS">Tons</option>
-                    <option value="LB">Pounds (LB)</option>
-                  </select>
+                    Save & Calculate
+                  </button>
                 </div>
-              </div>
+              </form>
+            </div>
+          </div>
+        )}
 
-              {/* Save to Favorites Checkbox */}
-              <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-900">
-                  <input
-                    type="checkbox"
-                    checked={productForm.save_to_favorite}
-                    onChange={e => setProductForm({ ...productForm, save_to_favorite: e.target.checked })}
-                    className="w-4 h-4 text-amber-600 rounded-md border-amber-300 focus:ring-amber-500 cursor-pointer"
-                  />
-                  <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
-                  <span>Save / Update this product in Item Master Favorites</span>
-                </label>
-                <span className="text-[10px] text-amber-700 font-medium">Auto-fills next time!</span>
-              </div>
-
-              {/* Calculated Total Banner */}
-              <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3 flex items-center justify-between text-xs">
-                <span className="font-semibold text-blue-900">Total Purchase Value:</span>
-                <span className="font-mono font-bold text-sm text-blue-900">
-                  {productForm.currency === 'INR' ? '₹' : productForm.currency === 'USD' ? '$' : 'Rs.'}{' '}
-                  {(productForm.quantity * productForm.purchase_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+        {/* Customer Manage Modal */}
+        {showCustomerManageModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Add & Edit Shipment Customers</h2>
+                  <p className="text-xs text-slate-500">Configure customer details for Shipment {shipment.shipment_no}.</p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowProductModal(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 cursor-pointer"
+                  onClick={() => setShowCustomerManageModal(false)}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 cursor-pointer shadow-xs"
-                >
-                  Save & Calculate
+                  ✕
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {/* Customer Manage Modal */}
-      {showCustomerManageModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">Add & Edit Shipment Customers</h2>
-                <p className="text-xs text-slate-500">Configure customer details for Shipment {shipment.shipment_no}.</p>
+              <div className="space-y-4">
+                <CustomerSelectionTable
+                  customers={manageCustomerProfiles}
+                  onChange={setManageCustomerProfiles}
+                  allCustomers={allCustomers}
+                  title="Shipment Customers"
+                  subtitle="Add, remove, or edit customer consignee records"
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCustomerManageModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <CustomerSelectionTable
-                customers={manageCustomerProfiles}
-                onChange={setManageCustomerProfiles}
-                allCustomers={allCustomers}
-                title="Shipment Customers"
-                subtitle="Add, remove, or edit customer consignee records"
-              />
-            </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
@@ -3303,76 +3296,76 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           </div>
         )}
 
-      {/* Requirement 15: Product Removal History Audit Log Modal */}
-      {showRemovalModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                  <History className="w-5 h-5 text-amber-600" />
-                  Product Removal Audit History Log (Req 15)
-                </h3>
-                <p className="text-xs text-slate-500">Historical trail of products removed from active shipment requirements.</p>
-              </div>
-              <button onClick={() => setShowRemovalModal(false)} className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
-                ✕
-              </button>
-            </div>
-
-            <div className="overflow-y-auto flex-1 border border-slate-200 rounded-xl">
-              {removalHistory.length === 0 ? (
-                <div className="p-8 text-center text-slate-500 text-sm">
-                  No products have been removed from this shipment yet.
+        {/* Requirement 15: Product Removal History Audit Log Modal */}
+        {showRemovalModal && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[85vh] flex flex-col">
+              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
+                    <History className="w-5 h-5 text-amber-600" />
+                    Product Removal Audit History Log (Req 15)
+                  </h3>
+                  <p className="text-xs text-slate-500">Historical trail of products removed from active shipment requirements.</p>
                 </div>
-              ) : (
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                      <th className="p-3">Date / Time</th>
-                      <th className="p-3">Product Removed</th>
-                      <th className="p-3 text-right">Quantity</th>
-                      <th className="p-3">Removed By</th>
-                      <th className="p-3">Reason</th>
-                      <th className="p-3">Previous State</th>
-                      <th className="p-3">New State</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {removalHistory.map((item: any) => (
-                      <tr key={item.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
-                          {new Date(item.removed_at).toLocaleString()}
-                        </td>
-                        <td className="p-3 font-bold text-slate-800">{item.product_name}</td>
-                        <td className="p-3 text-right font-semibold text-amber-900">{item.quantity}</td>
-                        <td className="p-3 font-semibold text-slate-700">{item.removed_by || 'Sales Agent'}</td>
-                        <td className="p-3 text-slate-600">{item.reason || 'Customer requested removal'}</td>
-                        <td className="p-3 font-mono text-[10px] text-slate-500">
-                          {JSON.stringify(item.previous_state)}
-                        </td>
-                        <td className="p-3 font-mono text-[10px] text-red-600">
-                          {JSON.stringify(item.new_state)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+                <button onClick={() => setShowRemovalModal(false)} className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
+                  ✕
+                </button>
+              </div>
 
-            <div className="flex justify-end pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowRemovalModal(false)}
-                className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900 cursor-pointer"
-              >
-                Close Audit Log
-              </button>
+              <div className="overflow-y-auto flex-1 border border-slate-200 rounded-xl">
+                {removalHistory.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500 text-sm">
+                    No products have been removed from this shipment yet.
+                  </div>
+                ) : (
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                        <th className="p-3">Date / Time</th>
+                        <th className="p-3">Product Removed</th>
+                        <th className="p-3 text-right">Quantity</th>
+                        <th className="p-3">Removed By</th>
+                        <th className="p-3">Reason</th>
+                        <th className="p-3">Previous State</th>
+                        <th className="p-3">New State</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {removalHistory.map((item: any) => (
+                        <tr key={item.id} className="hover:bg-slate-50">
+                          <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
+                            {new Date(item.removed_at).toLocaleString()}
+                          </td>
+                          <td className="p-3 font-bold text-slate-800">{item.product_name}</td>
+                          <td className="p-3 text-right font-semibold text-amber-900">{item.quantity}</td>
+                          <td className="p-3 font-semibold text-slate-700">{item.removed_by || 'Sales Agent'}</td>
+                          <td className="p-3 text-slate-600">{item.reason || 'Customer requested removal'}</td>
+                          <td className="p-3 font-mono text-[10px] text-slate-500">
+                            {JSON.stringify(item.previous_state)}
+                          </td>
+                          <td className="p-3 font-mono text-[10px] text-red-600">
+                            {JSON.stringify(item.new_state)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowRemovalModal(false)}
+                  className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900 cursor-pointer"
+                >
+                  Close Audit Log
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       </div>
 
