@@ -1,8 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db/sqlite.js';
-
 export const vendorsRouter = Router();
-
 // GET /api/v1/vendors
 vendorsRouter.get('', (req: Request, res: Response) => {
   try {
@@ -53,7 +51,7 @@ vendorsRouter.get('/products/all', (req: Request, res: Response) => {
         if (Array.isArray(prods)) {
           prods.forEach((p) => { if (p && String(p).trim()) productSet.add(String(p).trim()); });
         }
-      } catch {}
+      } catch { }
     }
 
     const reqProducts = db.all<any>(`SELECT product_name FROM shipment_customer_requirements WHERE product_name IS NOT NULL`);
