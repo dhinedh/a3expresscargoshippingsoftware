@@ -178,14 +178,40 @@ export const ContainerFitmentPanel: React.FC<ContainerFitmentPanelProps> = ({
               <th className="py-2 px-2 text-right">L (cm)</th>
               <th className="py-2 px-2 text-right">W (cm)</th>
               <th className="py-2 px-2 text-right">H (cm)</th>
-              <th className="py-2 px-2 text-center">Hold</th>
+              <th className="py-2 px-2 text-center">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r, idx) => (
               <tr key={r.id} className={r.hold_for_next ? 'opacity-50 bg-slate-50' : ''}>
                 <td className="py-1.5 px-2 font-medium text-slate-800">{r.product_name}</td>
-                <td className="py-1.5 px-2 text-right font-mono">{r.no_bags}</td>
+                <td className="py-1.5 px-2 text-right">
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => updateRow(idx, 'no_bags', Math.max(0, (Number(r.no_bags) || 0) - 1))}
+                      className="w-5 h-5 flex items-center justify-center rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                      title="Reduce quantity"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      value={r.no_bags ?? 0}
+                      onChange={(e) => updateRow(idx, 'no_bags', Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-12 text-center px-1 py-0.5 border border-slate-300 rounded text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateRow(idx, 'no_bags', (Number(r.no_bags) || 0) + 1)}
+                      className="w-5 h-5 flex items-center justify-center rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                      title="Add quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+                </td>
                 <td className="py-1.5 px-2 text-right">
                   <input
                     type="number"
@@ -217,12 +243,18 @@ export const ContainerFitmentPanel: React.FC<ContainerFitmentPanelProps> = ({
                   />
                 </td>
                 <td className="py-1.5 px-2 text-center">
-                  <input
-                    type="checkbox"
-                    checked={r.hold_for_next}
-                    onChange={(e) => updateRow(idx, 'hold_for_next', e.target.checked)}
-                    className="cursor-pointer"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => updateRow(idx, 'hold_for_next', !r.hold_for_next)}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                      r.hold_for_next
+                        ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-200'
+                        : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200'
+                    }`}
+                    title={r.hold_for_next ? 'Click to Select for this shipment' : 'Click to Reject / Hold for next shipment'}
+                  >
+                    {r.hold_for_next ? 'Rejected' : 'Selected'}
+                  </button>
                 </td>
               </tr>
             ))}
