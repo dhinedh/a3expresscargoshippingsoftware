@@ -14,6 +14,7 @@ import { VendorAllocationStep } from '../components/VendorAllocationStep';
 import { CustomerRequirementsStep } from '../components/CustomerRequirementsStep';
 import { RightCalculationReportSidebar } from '../components/RightCalculationReportSidebar';
 import { ShipmentTrackingTimeline } from '../components/ShipmentTrackingTimeline';
+import { ContainerFitmentPanel } from '../components/ContainerFitmentPanel';
 
 interface ShipmentDetailPageProps {
   shipmentId: number;
@@ -2346,6 +2347,14 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <span>Indian Invoice (INR)</span>
                       <FileText className="w-4 h-4 text-blue-600" />
                     </a>
+
+                    <ContainerFitmentPanel
+                      shipmentId={shipment.id}
+                      initialContainerType={(shipment as any).container_type || '20FT'}
+                      initialOverridden={Boolean((shipment as any).container_overridden)}
+                      products={shipment.products || []}
+                      onSaved={loadShipment}
+                    />
 
                     <a
                       href={apiClient.getColomboInvoiceUrl(shipment.id)}
