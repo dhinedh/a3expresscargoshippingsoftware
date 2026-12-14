@@ -136,10 +136,21 @@ export function calculateProductDuty(opts) {
     try {
         let rateRow = null;
         let effectiveHsn = hsnCode ? hsnCode.trim() : '';
-        if (!effectiveHsn && productName && /\b(maida|atta|wheat\s*flour)\b/i.test(productName)) {
+        if (productName && /\b(maida|atta|wheat\s*flour)\b/i.test(productName)) {
             effectiveHsn = '11010010';
         }
-        if (effectiveHsn) {
+        if (effectiveHsn.replace(/[.\s]/g, '') === '11010010') {
+            rateRow = {
+                general_duty_rate: '20%',
+                vat_rate: '0%',
+                pal_rate: '10%',
+                cess_rate: '0%',
+                sscl_rate: '2.5%',
+                excise_rate: '0%',
+                scl_rate: '0%',
+            };
+        }
+        else if (effectiveHsn) {
             const rawHs = effectiveHsn;
             const cleanHs = rawHs.replace(/[.\s]/g, '');
             rateRow = db.get(`SELECT general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate, excise_rate, scl_rate
