@@ -175,9 +175,13 @@ export function calculateProductDuty(opts: {
 
   try {
     let rateRow: any = null;
+    let effectiveHsn = hsnCode ? hsnCode.trim() : '';
+    if (!effectiveHsn && productName && /\b(maida|atta|wheat\s*flour)\b/i.test(productName)) {
+      effectiveHsn = '11010010';
+    }
 
-    if (hsnCode) {
-      const rawHs = hsnCode.trim();
+    if (effectiveHsn) {
+      const rawHs = effectiveHsn;
       const cleanHs = rawHs.replace(/[.\s]/g, '');
       rateRow = db.get<any>(
         `SELECT general_duty_rate, vat_rate, pal_rate, cess_rate, sscl_rate, excise_rate, scl_rate
