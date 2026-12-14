@@ -465,8 +465,12 @@ quotationSimulatorRouter.post('/upload-excel', upload.single('file'), (req, res)
                 continue;
             const pktSizeG = cleanNum(r.pkt_size_g ?? r.pkt_size ?? r.pack_size_g ?? r.packet_size);
             const noBags = cleanNum(r.no_bag_qty ?? r.no_bags ?? r.no_bag ?? r.bags ?? r.required_quantity ?? r.required_qty ?? r.qty ?? r.quantity);
-            const unitsPerBag = cleanNum(r.units_per_bag ?? r.units_bag ?? r.units_per_carton ?? r.units_ctn);
-            const totalUnit = cleanNum(r.total_unit ?? r.total_units ?? r.total_qty);
+            const rawUnitsPerBag = cleanNum(r.units_per_bag ?? r.units_bag ?? r.units_per_carton ?? r.units_ctn);
+            const rawTotalUnit = cleanNum(r.total_unit ?? r.total_units ?? r.total_qty);
+            // If user put total units in "Units Per Bag" column (e.g. 4000 for 200 bags, 600 for 10 bags)
+            const isTotalInUnitsPerBag = noBags > 1 && rawTotalUnit <= 0 && rawUnitsPerBag >= 180 && rawUnitsPerBag % noBags === 0;
+            const unitsPerBag = isTotalInUnitsPerBag ? 0 : rawUnitsPerBag;
+            const totalUnit = isTotalInUnitsPerBag ? rawUnitsPerBag : rawTotalUnit;
             const lastVendorPrice = cleanNum(r.last_vendor_cost_inr ?? r.last_vendor_price ?? r.vendor_cost ?? r.purchase_price ?? r.cost);
             const overrideDutyLkr = cleanNum(r.duty_pkt_lkr ?? r.duty_per_pkt_lkr ?? r.duty_lkr ?? r.duty);
             const overridePriceLkr = cleanNum(r.price_pkt_lkr ?? r.price_per_pkt_lkr ?? r.rate_lkr ?? r.selling_price_lkr);
