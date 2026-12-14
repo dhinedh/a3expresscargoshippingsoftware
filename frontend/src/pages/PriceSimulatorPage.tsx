@@ -1524,10 +1524,10 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                       <td className="hidden md:table-cell py-3 px-3 text-right font-extrabold text-purple-900 bg-purple-100/50 text-xs tabular-nums">
                         Rs {totals.totalDutyLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold">
+                      <td className="py-3 px-3 text-right text-xs text-slate-500 font-semibold whitespace-nowrap">
                         ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                       </td>
-                      <td className="hidden sm:table-cell py-3 px-4 text-right font-black text-emerald-800 text-base tabular-nums">
+                      <td className="hidden sm:table-cell py-3 px-4 text-right font-black text-emerald-800 text-base tabular-nums whitespace-nowrap">
                         Rs {totals.totalSellAmtLkr.toLocaleString('en-US', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2
