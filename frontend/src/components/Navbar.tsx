@@ -267,6 +267,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden 2xl:inline-block text-[9px] bg-emerald-600 text-white px-1 rounded-full ml-0.5">AEC</span>
             </button>
 
+            {/* 7b. QUOTATIONS */}
+            <button
+              onClick={() => setActiveTab('quotations')}
+              className={`px-1.5 xl:px-2.5 py-1.5 rounded-md text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                activeTab === 'quotations'
+                  ? 'bg-[#172B4D] text-[#4C9AFF]'
+                  : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
+              }`}
+            >
+              <Calculator className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>Quotations</span>
+            </button>
+
             {/* 8. ANALYTICS */}
             <button
               onClick={() => setActiveTab('dashboard')}
