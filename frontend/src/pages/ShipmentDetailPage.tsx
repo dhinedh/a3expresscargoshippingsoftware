@@ -1180,7 +1180,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
       {/* Right Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#F4F5F7]">
         {/* Main Workspace Body */}
-        <main className="p-6 space-y-6 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
+        <main className="p-3 sm:p-5 space-y-4 flex-1 max-w-7xl w-full mx-auto overflow-y-auto">
           {/* Step 1: Configuration & Assumptions */}
           {activeTab === 'config' && (
             <div className="space-y-6">
