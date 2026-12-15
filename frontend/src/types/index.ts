@@ -278,6 +278,7 @@ export interface ShipmentCustomerRequirement {
 }
 
 export interface ShipmentVendorProformaItem {
+  unit_type: string;
   id: number;
   shipment_id: number;
   allocation_id?: number;
@@ -338,6 +339,7 @@ export interface QuotationHistoryLog {
 }
 
 export interface ShipmentVendorAllocation {
+  product_name: string;
   unit?: string;
   id: number;
   shipment_id: number;

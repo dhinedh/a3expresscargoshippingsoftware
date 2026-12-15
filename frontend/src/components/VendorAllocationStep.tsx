@@ -2250,7 +2250,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
               <button
                 type="button"
-                onClick={handleGenerateNextPackingList}
+                onClick={() => handleGenerateNextPackingList()}
                 className="flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
