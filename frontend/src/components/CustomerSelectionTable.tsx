@@ -228,19 +228,6 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Quick Count Adjuster (Directly set number of customers, e.g. 18) */}
-          <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-600">Count:</span>
-            <input
-              type="number"
-              min="1"
-              max="50"
-              value={customers.length}
-              onChange={e => handleCountChange(parseInt(e.target.value) || 1)}
-              className="w-11 text-center text-xs font-bold text-blue-700 focus:outline-hidden"
-              title="Set total customer count (e.g. 18)"
-            />
-          </div>
 
           {/* Quick Filter */}
           {customers.length > 5 && (
@@ -296,7 +283,6 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
               <tr>
                 <th className="py-2.5 px-3 w-12 text-center">#</th>
                 <th className="py-2.5 px-3 min-w-[220px]">Customer Name *</th>
-                <th className="py-2.5 px-2 w-28">Code</th>
                 <th className="py-2.5 px-2 w-32">Country</th>
                 <th className="py-2.5 px-2 w-36">Phone / Mobile</th>
                 <th className="py-2.5 px-3 min-w-[200px]">Address & Tax Details</th>
@@ -434,17 +420,6 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
                       </div>
                     </td>
 
-                    {/* Code */}
-                    <td className="py-2 px-2">
-                      <input
-                        type="text"
-                        value={customer.code || ''}
-                        onChange={e => updateRow(originalIndex, { code: e.target.value })}
-                        placeholder="Auto"
-                        className="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-mono text-slate-700 bg-slate-50/50 focus:bg-white focus:ring-1 focus:ring-blue-500"
-                      />
-                    </td>
-
                     {/* Country */}
                     <td className="py-2 px-2">
                       <input
@@ -525,16 +500,7 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
         </div>
 
         {/* Table Bottom Action Bar */}
-        <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-          <button
-            type="button"
-            onClick={() => handleAddRow()}
-            className="px-3 py-1.5 text-blue-700 hover:bg-blue-100/60 font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Another Customer</span>
-          </button>
-
+        <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end text-xs text-slate-600">
           <span className="text-[11px] text-slate-500 font-medium">
             {customers.filter(c => c.name.trim()).length} of {customers.length} customers ready
           </span>
