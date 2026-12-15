@@ -1001,7 +1001,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
   const subTabLabels: Record<TabType, string> = {
     allocation: '4.1 Requirement Allocation',
-    proforma: '4.2 Vendor Proforma Invoice (PI)',
+    proforma: '3.2 Vendor Proforma Invoice (PI)',
     quotation: '4.3 Preliminary Quotation & Approval',
     payments: '4.4 Advance & TT Payments',
     audit: '4.5 Actual Invoice Comparison',
@@ -1055,7 +1055,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <div className="p-8 text-center text-xs text-slate-500">Matching requirements to vendor catalogs...</div>
             ) : requirements.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-100">
-                No customer requirements found for this shipment. Please add requirements in Stage 1 first.
+                No customer requirements found for this shipment. Please add requirements in Step 2 first.
               </div>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -3536,7 +3536,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           className="px-4 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-slate-500" />
-          <span>{currentSubIndex === 0 ? '← Step 2: Customer Requirements' : `Prev: ${subTabLabels[subTabs[currentSubIndex - 1]]}`}</span>
+          <span>{currentSubIndex === 0 ? 'Step 2: Customer Requirements' : `Prev: ${subTabLabels[subTabs[currentSubIndex - 1]]}`}</span>
         </button>
 
         <button

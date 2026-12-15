@@ -1074,7 +1074,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
               {/* Margins Row */}
               <div className="flex items-center gap-1.5 text-[11px] pt-1">
-                <span className="text-slate-400 font-medium whitespace-nowrap">Margins (Cell B11):</span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">Margins:</span>
                 <div className="flex items-center gap-1 font-mono text-[11px] whitespace-nowrap">
                   <span className="bg-[#FFC000] text-amber-950 px-1.5 py-0.5 rounded font-bold">
                     IN: {Number(shipment.indian_invoice_margin_pct ?? 15).toFixed(4)}%
