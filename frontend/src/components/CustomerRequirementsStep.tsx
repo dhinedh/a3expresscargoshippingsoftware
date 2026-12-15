@@ -516,7 +516,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
   return (
     <div className="space-y-6">
       {/* Header & Primary Actions */}
-      <div className="bg-white py-3 px-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+      <div className="bg-white py-3 px-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="p-2 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 shrink-0">
             <Package className="w-4 h-4" />
@@ -530,7 +530,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
         </div>
 
         {/* Unified Action Controls - Single Horizontal Row */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Template & Upload Segmented Pill */}
           <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-0.5 shadow-2xs">
             <button
