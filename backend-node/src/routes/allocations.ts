@@ -3,6 +3,7 @@ import multer from 'multer';
 import * as XLSX from 'xlsx';
 import { db } from '../db/sqlite.js';
 import { recalculateShipment } from '../services/calculationEngine.js';
+import { calculateProductDuty } from './quotationSimulator.js';
 
 export const allocationsRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -405,7 +406,18 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
       }
 
       const sp = spMap.get(r.product_name?.trim().toLowerCase());
-      const calculatedDutyLkr = Number(sp?.calculated_duty_lkr) || 0;
+      let calculatedDutyLkr = Number(sp?.calculated_duty_lkr) || 0;
+      if (calculatedDutyLkr === 0 && price > 0) {
+        const lkrInrRate = Number((shipment as any)?.inr_to_lkr_rate) || 3.59;
+        const perUnitWeightKg = qty > 0 && netWt > 0 ? netWt / qty : 1;
+        const dutyRes = calculateProductDuty({
+          productName: r.product_name || '',
+          hsnCode: sp?.hsn_code || '',
+          baseCostLkr: price * lkrInrRate,
+          weightKg: perUnitWeightKg,
+        });
+        calculatedDutyLkr = dutyRes.dutyPerPktLkr;
+      }
       const totalDutyLkr = Number((calculatedDutyLkr * qty).toFixed(2));
 
       return {
