@@ -1062,13 +1062,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase text-[10px] tracking-wider">
-                      <th className="py-2.5 px-3 w-10">#</th>
-                      <th className="py-2.5 px-3">Product / SKU</th>
-                      <th className="py-2.5 px-3 text-right">Required Qty</th>
-                      <th className="py-2.5 px-3">Status / Allocated To</th>
-                      <th className="py-2.5 px-3">Top Match (1-Click)</th>
-                      <th className="py-2.5 px-3">Quick Allocate</th>
-                      <th className="py-2.5 px-3 text-right">Multi-Vendor</th>
+                      <th className="py-2 px-2 w-8">#</th>
+                      <th className="py-2 px-2">Product / SKU</th>
+                      <th className="py-2 px-2 text-right whitespace-nowrap">Required Qty</th>
+                      <th className="py-2 px-2 whitespace-nowrap">Status</th>
+                      <th className="py-2 px-2">Allocate Vendor</th>
+                      <th className="py-2 px-2 text-right whitespace-nowrap">Multi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1112,35 +1111,33 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3">
-                            {favVendor ? (
-                              <button
-                                type="button"
-                                onClick={() => handleQuickAllocate(req, favVendor.id)}
-                                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                                title={`1-Click allocate to ${favVendor.name}`}
+                          <td className="py-2 px-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {favVendor && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickAllocate(req, favVendor.id)}
+                                  className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                  title={`1-Click allocate to ${favVendor.name}`}
+                                >
+                                  <Zap className="w-3 h-3 text-amber-600 shrink-0" />
+                                  <span className="truncate max-w-[130px]">{favVendor.name}</span>
+                                </button>
+                              )}
+                              <select
+                                value={reqAllocations[0]?.vendor_id || ''}
+                                onChange={e => {
+                                  const vId = Number(e.target.value);
+                                  if (vId) handleQuickAllocate(req, vId);
+                                }}
+                                className="px-2 py-1 border border-slate-300 rounded-lg text-[11px] font-semibold bg-white text-slate-800 max-w-[140px] cursor-pointer"
                               >
-                                <Zap className="w-3 h-3 text-amber-600" />
-                                <span>{favVendor.name}</span>
-                              </button>
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <select
-                              value={reqAllocations[0]?.vendor_id || ''}
-                              onChange={e => {
-                                const vId = Number(e.target.value);
-                                if (vId) handleQuickAllocate(req, vId);
-                              }}
-                              className="px-2 py-1 border border-slate-300 rounded-lg text-[11px] font-semibold bg-white text-slate-800 max-w-[170px] cursor-pointer"
-                            >
-                              <option value="">-- Pick Vendor --</option>
-                              {vendors.map(v => (
-                                <option key={v.id} value={v.id}>{v.name}</option>
-                              ))}
-                            </select>
+                                <option value="">-- Pick Vendor --</option>
+                                {vendors.map(v => (
+                                  <option key={v.id} value={v.id}>{v.name}</option>
+                                ))}
+                              </select>
+                            </div>
                           </td>
                           <td className="py-2.5 px-3 text-right">
                             <button
