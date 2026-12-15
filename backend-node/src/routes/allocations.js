@@ -323,8 +323,13 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
                         unitWt = 1.0;
                 }
             }
-            let netWt = Number(r.net_weight_kg) || 0;
-            let grossWt = Number(r.gross_weight_kg) || 0;
+            const hadDefaultOneCtn = unitsPerCtn <= 1 && cartons > 1 && (qty === cartons || qty === 0);
+            if (hadDefaultOneCtn) {
+                unitsPerCtn = unitWt >= 1 ? 20 : unitWt === 0.5 ? 60 : 100;
+                qty = cartons * unitsPerCtn;
+            }
+            let netWt = hadDefaultOneCtn ? Number((qty * unitWt).toFixed(2)) : (Number(r.net_weight_kg) || 0);
+            let grossWt = hadDefaultOneCtn ? Number((netWt * 1.05).toFixed(2)) : (Number(r.gross_weight_kg) || 0);
             let totalPayable = Number(r.total_payable) || 0;
             let price = Number(r.proforma_price) || 0;
             // Normalize legacy Bags rows where cartons was saved as 1 and qty held bag count
@@ -370,11 +375,12 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
             return {
                 ...r,
                 cartons_count: cartons,
+                units_per_carton: unitsPerCtn,
                 proforma_qty: qty,
                 unit_weight_val: unitWt,
                 net_weight_kg: netWt,
                 gross_weight_kg: grossWt,
-                proforma_price: price,
+                proforma_price: hadDefaultOneCtn && totalPayable > 0 && qty > 0 ? Number((totalPayable / qty).toFixed(2)) : price,
                 total_payable: totalPayable,
                 calculated_duty_lkr: calculatedDutyLkr,
                 total_duty_lkr: totalDutyLkr,
