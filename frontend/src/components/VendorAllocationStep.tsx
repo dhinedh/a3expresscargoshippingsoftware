@@ -1259,7 +1259,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             <div className="flex items-center gap-2">
               <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
               <div>
-                <h3 className="text-sm font-bold text-slate-800">Proforma Invoice Ingestion Actions</h3>
+                <h3 className="text-sm font-bold text-slate-800">Proforma Invoice (PI)</h3>
                 <p className="text-xs text-slate-500">Upload vendor excel, run AI OCR on PDF/images, or manually add packing items.</p>
               </div>
             </div>
@@ -1289,7 +1289,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
               <label className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5">
                 <Upload className="w-4 h-4 text-emerald-600" />
-                <span>{uploadingPI ? 'Uploading...' : 'Option 1: Upload PI Excel'}</span>
+                <span>{uploadingPI ? 'Uploading...' : 'Upload PI Excel'}</span>
                 <input
                   type="file"
                   accept=".xlsx, .xls, .csv"
@@ -1323,7 +1323,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
               <label className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Option 3: Upload PDF / Image (OCR)</span>
+                <span>Upload PDF / Image (OCR)</span>
                 <input
                   type="file"
                   accept=".pdf, .png, .jpg, .jpeg"
@@ -1364,24 +1364,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <PackageCheck className="w-10 h-10 text-slate-300 mx-auto" />
                 <div className="font-bold text-slate-700 text-sm">No Proforma Invoice Items Recorded Yet</div>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Upload a Vendor PI Excel/CSV file or click <strong>Add Proforma Item</strong> to manually record vendor-specific packing configurations (e.g. Vendor A: 12/ctn, Vendor B: 24/ctn, Vendor C: 5/ctn, Vendor D: 30kg bag).
+                  Upload a Vendor PI Excel/CSV file or click <strong>Add Proforma Item</strong> above to record vendor-specific packing configurations.
                 </p>
-                <div className="pt-2 flex justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={downloadSampleVendorPiExcel}
-                    className="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-                  >
-                    Download Pre-filled Excel Template
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openPiModal()}
-                    className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 cursor-pointer"
-                  >
-                    Add Manual Proforma Item
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
