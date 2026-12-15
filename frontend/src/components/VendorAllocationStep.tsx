@@ -1000,12 +1000,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const currentSubIndex = subTabs.indexOf(activeTab);
 
   const subTabLabels: Record<TabType, string> = {
-    allocation: '4.1 Requirement Allocation',
+    allocation: '3.1 Requirement Allocation',
     proforma: '3.2 Vendor Proforma Invoice (PI)',
-    quotation: '4.3 Preliminary Quotation & Approval',
-    payments: '4.4 Advance & TT Payments',
-    audit: '4.5 Actual Invoice Comparison',
-    packing_lists: '4.6 Continuous Packing Lists',
+    quotation: '3.3 Preliminary Quotation & Approval',
+    payments: '3.4 Advance & TT Payments',
+    audit: '3.5 Actual Invoice Comparison',
+    packing_lists: '3.6 Continuous Packing Lists',
   };
 
   const goToNextSubStep = () => {
@@ -1897,7 +1897,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-purple-600" />
-                Vendor Payment Studio (Req 18: Advance vs Balance Tracking)
+                Vendor Payment Studio (Advance vs Balance Tracking)
               </h3>
               <p className="text-xs text-slate-500">Track total purchase amount, advance paid, and balance pending per vendor.</p>
             </div>
@@ -2021,7 +2021,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <FileCheck className="w-5 h-5 text-indigo-600" />
-                Actual Vendor Invoice Audit Studio (Req 19: Proforma vs Actual Mismatch Audit)
+                Actual Vendor Invoice Audit Studio (Proforma vs Actual Mismatch Audit)
               </h3>
               <p className="text-xs text-slate-500">Automated 5-point comparison: Price, Quantity, Weight, Missing Products, and Additional Products.</p>
             </div>
