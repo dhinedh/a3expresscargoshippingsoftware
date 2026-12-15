@@ -408,7 +408,7 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
       const sp = spMap.get(r.product_name?.trim().toLowerCase());
       let calculatedDutyLkr = Number(sp?.calculated_duty_lkr) || 0;
       if (calculatedDutyLkr === 0 && price > 0) {
-        const lkrInrRate = Number((shipment as any)?.inr_to_lkr_rate) || 3.59;
+        const lkrInrRate = 3.59;
         const perUnitWeightKg = qty > 0 && netWt > 0 ? netWt / qty : 1;
         const dutyRes = calculateProductDuty({
           productName: r.product_name || '',
