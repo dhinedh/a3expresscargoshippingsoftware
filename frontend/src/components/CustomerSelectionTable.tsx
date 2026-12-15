@@ -227,7 +227,7 @@ export const CustomerSelectionTable: React.FC<CustomerSelectionTableProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 shrink-0">
 
           {/* Quick Filter */}
           {customers.length > 5 && (
