@@ -359,14 +359,15 @@ allocationsRouter.get('/:id/proforma-items', (req, res) => {
                 }
             }
             const sp = spMap.get(r.product_name?.trim().toLowerCase());
+            const effectiveUnitPrice = hadDefaultOneCtn && totalPayable > 0 && qty > 0 ? Number((totalPayable / qty).toFixed(2)) : price;
             let calculatedDutyLkr = Number(sp?.calculated_duty_lkr) || 0;
-            if (calculatedDutyLkr === 0 && price > 0) {
+            if (effectiveUnitPrice > 0) {
                 const lkrInrRate = 3.59;
-                const perUnitWeightKg = qty > 0 && netWt > 0 ? netWt / qty : 1;
+                const perUnitWeightKg = qty > 0 && netWt > 0 ? netWt / qty : unitWt || 1;
                 const dutyRes = calculateProductDuty({
                     productName: r.product_name || '',
                     hsnCode: sp?.hsn_code || '',
-                    baseCostLkr: price * lkrInrRate,
+                    baseCostLkr: effectiveUnitPrice * lkrInrRate,
                     weightKg: perUnitWeightKg,
                 });
                 calculatedDutyLkr = dutyRes.dutyPerPktLkr;
