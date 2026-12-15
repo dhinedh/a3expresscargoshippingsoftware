@@ -426,6 +426,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => handleMenuClick(() => setActiveTab('quotations'))}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
+                activeTab === 'quotations' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
+              }`}
+            >
+              <Calculator className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>Quotations</span>
+            </button>
+            <button
+              type="button"
               onClick={() => handleMenuClick(() => setActiveTab('customers'))}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${
                 activeTab === 'customers' ? 'bg-[#172B4D] text-[#4C9AFF]' : 'text-[#DEEBFF] hover:bg-[#172B4D]/60'
