@@ -1313,6 +1313,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
               <a
                 href={apiClient.getStage2ProformaExportPdfUrl(shipmentId)}
+                download
                 target="_blank"
                 rel="noreferrer"
                 className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shadow-xs"
