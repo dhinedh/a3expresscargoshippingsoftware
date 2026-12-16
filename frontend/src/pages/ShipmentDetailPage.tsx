@@ -15,6 +15,7 @@ import { CustomerRequirementsStep } from '../components/CustomerRequirementsStep
 import { RightCalculationReportSidebar } from '../components/RightCalculationReportSidebar';
 import { ShipmentTrackingTimeline } from '../components/ShipmentTrackingTimeline';
 import { ContainerFitmentPanel } from '../components/ContainerFitmentPanel';
+import { ShipmentSettlementPanel } from '../components/ShipmentSettlementPanel';
 
 interface ShipmentDetailPageProps {
   shipmentId: number;
@@ -2435,6 +2436,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {/* Tab 5: Predicted vs Actual & OCR */}
           {activeTab === 'actuals' && (
             <div className="space-y-5">
+              <ShipmentSettlementPanel shipmentId={shipment.id} />
               {/* Settlement Overview & 1-Click Pre-fill Banner */}
               {(() => {
                 const actDuty = Number(shipment.actuals?.actual_duty_lkr) || 0;
