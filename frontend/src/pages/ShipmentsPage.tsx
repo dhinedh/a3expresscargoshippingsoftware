@@ -200,7 +200,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/shipments/bulk-import-template`}
+            href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/bulk-import-template`}
             target="_blank"
             rel="noreferrer"
             className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
@@ -224,7 +224,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
                   const fd = new FormData();
                   fd.append('file', file);
                   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
-                  const res = await axios.post(`${baseUrl}/api/shipments/bulk-import`, fd);
+                  const res = await axios.post(`${baseUrl}/api/v1/shipments/bulk-import`, fd);
                   if (res.data?.shipment_id) {
                     onSelectShipment(res.data.shipment_id);
                   }
