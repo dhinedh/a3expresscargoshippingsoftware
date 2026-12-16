@@ -971,3 +971,47 @@ shipmentsRouter.post('/:id/settlements', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// ── Incremental Clearing Expense / Duty Log & Manual Promote ──
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_clearing_expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    expense_date TEXT NOT NULL,
+    category TEXT NOT NULL,
+    amount_lkr REAL NOT NULL DEFAULT 0,
+    notes TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+shipmentsRouter.get('/:id/clearing-expenses', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const rows = db.all(`SELECT * FROM shipment_clearing_expenses WHERE shipment_id = ? ORDER BY expense_date DESC, id DESC`, id);
+        res.json({ expenses: rows });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+shipmentsRouter.post('/:id/clearing-expenses', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { expense_date = new Date().toISOString().slice(0, 10), category = 'Duty Assessment', amount_lkr = 0, notes = '', } = req.body || {};
+        const info = db.run(`INSERT INTO shipment_clearing_expenses (shipment_id, expense_date, category, amount_lkr, notes)
+       VALUES (?, ?, ?, ?, ?)`, id, String(expense_date), String(category), Number(amount_lkr) || 0, String(notes || ''));
+        res.json({ id: Number(info.lastInsertRowid) });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+shipmentsRouter.post('/:id/promote-delivery', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        db.run(`UPDATE shipments SET status = 'DELIVERED' WHERE id = ?`, id);
+        res.json({ message: 'Promoted to Delivered / Settlement', status: 'DELIVERED' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
