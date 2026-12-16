@@ -997,7 +997,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   void applyPackingPreset;
   void openModalForRequirement;
 
-  const subTabs: TabType[] = ['allocation', 'proforma', 'quotation', 'payments', 'audit', 'packing_lists'];
+  const subTabs: TabType[] = ['allocation', 'proforma', 'quotation', 'payments', 'packing_lists'];
   const currentSubIndex = subTabs.indexOf(activeTab);
 
   const subTabLabels: Record<TabType, string> = {
@@ -1005,8 +1005,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     proforma: '3.2 Vendor Proforma Invoice (PI)',
     quotation: '3.3 Preliminary Quotation & Approval',
     payments: '3.4 Advance & TT Payments',
-    audit: '3.5 Actual Invoice Comparison',
-    packing_lists: '3.6 Continuous Packing Lists',
+    packing_lists: '3.5 Continuous Packing Lists',
   };
 
   const goToNextSubStep = () => {

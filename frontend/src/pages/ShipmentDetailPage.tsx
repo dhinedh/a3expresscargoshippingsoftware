@@ -961,8 +961,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     { id: 'proforma' as const, subNo: '3.2', label: '3.2 Vendor Proforma Invoice (PI)' },
     { id: 'quotation' as const, subNo: '3.3', label: '3.3 Preliminary Quotation' },
     { id: 'payments' as const, subNo: '3.4', label: '3.4 Advance & TT Payments' },
-    { id: 'audit' as const, subNo: '3.5', label: '3.5 Actual Invoice Comparison' },
-    { id: 'packing_lists' as const, subNo: '3.6', label: '3.6 Continuous Packing Lists' },
+    { id: 'packing_lists' as const, subNo: '3.5', label: '3.5 Continuous Packing Lists' },
   ];
 
   const flatSteps = [
