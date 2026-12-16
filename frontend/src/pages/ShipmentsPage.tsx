@@ -198,7 +198,7 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/shipments/bulk-import-template`}
             target="_blank"
