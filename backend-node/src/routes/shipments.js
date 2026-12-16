@@ -909,3 +909,25 @@ shipmentsRouter.post('/bulk-import', upload.single('file'), (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// ── Phase 4: Invoice Item Grouping (e.g. "Assorted Coffee") ──
+try {
+    db.exec(`ALTER TABLE shipment_products ADD COLUMN invoice_group_name TEXT`);
+}
+catch { /* column already exists */ }
+shipmentsRouter.post('/:id/group-items', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { product_ids = [], group_name = '' } = req.body || {};
+        if (!Array.isArray(product_ids) || product_ids.length === 0) {
+            return res.status(400).json({ error: 'product_ids array is required' });
+        }
+        const cleanGroup = String(group_name || '').trim() || null;
+        for (const pid of product_ids) {
+            db.run(`UPDATE shipment_products SET invoice_group_name = ? WHERE id = ? AND shipment_id = ?`, cleanGroup, Number(pid), id);
+        }
+        res.json({ message: 'Invoice group updated', group_name: cleanGroup, count: product_ids.length });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
