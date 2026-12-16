@@ -991,3 +991,129 @@ shipmentsRouter.put('/:id/container', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ── Phase 2: Skip-Stage Bulk Excel Import (Creates Shipment + Stage 1-3 in one upload) ──
+shipmentsRouter.get('/bulk-import-template', (_req: Request, res: Response) => {
+  const wb = XLSX.utils.book_new();
+  const sample = [
+    {
+      'Customer Name': 'A3',
+      'Product Name': 'NAGA MAIDA 1KG',
+      'Pkt Size (G)': 1000,
+      'Cartons': 200,
+      'Units Per Ctn': 20,
+      'Vendor Name': 'Naga Limited - Foods Division',
+      'Unit Price (INR)': 58.91,
+      'Gross Wt (KG)': 4200,
+    },
+  ];
+  const ws = XLSX.utils.json_to_sheet(sample);
+  XLSX.utils.book_append_sheet(wb, ws, 'Bulk_Shipment_Import');
+  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  res.setHeader('Content-Disposition', 'attachment; filename="Bulk_Shipment_Skip_Stage_Template.xlsx"');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.send(buf);
+});
+
+shipmentsRouter.post('/bulk-import', upload.single('file'), (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No Excel file uploaded' });
+    }
+    const wb = XLSX.read(req.file.buffer, { type: 'buffer' });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+    const cleanNum = (v: any, fallback = 0): number => {
+      if (v === null || v === undefined || v === '') return fallback;
+      const n = parseFloat(String(v).replace(/,/g, '').trim());
+      return isNaN(n) ? fallback : n;
+    };
+
+    const validRows = rawRows.filter((raw) => {
+      const keys = Object.keys(raw);
+      const pKey = keys.find((k) => /product|item|description|sku/i.test(k));
+      return pKey && String(raw[pKey] || '').trim().length > 0;
+    });
+
+    if (validRows.length === 0) {
+      return res.status(400).json({ error: 'No valid product rows found. Ensure a "Product Name" column is present.' });
+    }
+
+    const fy = getCurrentFinancialYear();
+    const lastShip = db.get<any>(`SELECT id FROM shipments ORDER BY id DESC LIMIT 1`);
+    const nextNum = (lastShip?.id || 0) + 1;
+    const shipmentNo = `AEC/${nextNum}/${fy}`;
+
+    const shipRes = db.run(
+      `INSERT INTO shipments (shipment_no, financial_year, status, currency, inr_to_lkr_rate, usd_to_inr_rate, port_of_loading)
+       VALUES (?, ?, 'DRAFT', 'INR', 3.59, 92.27, 'Colombo Port, Sri Lanka')`,
+      shipmentNo, fy
+    );
+    const shipmentId = Number(shipRes.lastInsertRowid);
+
+    let importedCount = 0;
+    for (const raw of validRows) {
+      const r: Record<string, any> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        r[String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')] = v;
+      }
+      const productName = String(r.product_name || r.product || r.item_name || r.description || r.sku || '').trim();
+      if (!productName) continue;
+
+      const customerName = String(r.customer_name || r.customer || 'Standard Customer').trim();
+      const vendorName = String(r.vendor_name || r.vendor || 'General Vendor').trim();
+      const pktSizeG = cleanNum(r.pkt_size_g ?? r.pkt_size ?? r.pack_size_g, 1000);
+      const cartons = Math.max(1, Math.round(cleanNum(r.cartons ?? r.no_bags ?? r.no_bag_qty ?? r.bags, 1)));
+      const unitsPerCtn = Math.max(1, Math.round(cleanNum(r.units_per_ctn ?? r.units_per_bag ?? r.units_ctn, pktSizeG >= 1000 ? 20 : pktSizeG === 500 ? 60 : 100)));
+      const totalQty = cartons * unitsPerCtn;
+      const unitWtKg = pktSizeG > 0 ? pktSizeG / 1000 : 1;
+      const netWtKg = Number((totalQty * unitWtKg).toFixed(2));
+      const grossWtKg = cleanNum(r.gross_wt_kg ?? r.gross_wt, Number((netWtKg * 1.05).toFixed(2)));
+      const unitPrice = cleanNum(r.unit_price_inr ?? r.unit_price ?? r.price, 0);
+      const totalPayable = Number((totalQty * unitPrice).toFixed(2));
+
+      // 1. Customer
+      let cust = db.get<any>(`SELECT id FROM customers WHERE LOWER(TRIM(name)) = ?`, customerName.toLowerCase());
+      if (!cust) {
+        const cRes = db.run(`INSERT INTO customers (name, country) VALUES (?, 'Sri Lanka')`, customerName);
+        cust = { id: Number(cRes.lastInsertRowid) };
+      }
+      const linkedCust = db.get<any>(`SELECT id FROM shipment_customers WHERE shipment_id = ? AND customer_id = ?`, shipmentId, cust.id);
+      if (!linkedCust) {
+        db.run(`INSERT INTO shipment_customers (shipment_id, customer_id) VALUES (?, ?)`, shipmentId, cust.id);
+      }
+
+      // 2. Customer Requirement (Stage 2)
+      const reqRes = db.run(
+        `INSERT INTO customer_requirements (shipment_id, customer_id, product_name, required_quantity, unit_type)
+         VALUES (?, ?, ?, ?, 'Bags')`,
+        shipmentId, cust.id, productName, cartons
+      );
+      const reqId = Number(reqRes.lastInsertRowid);
+
+      // 3. Vendor + Allocation + Proforma Item (Stage 3)
+      let vend = db.get<any>(`SELECT id FROM vendors WHERE LOWER(TRIM(name)) = ?`, vendorName.toLowerCase());
+      if (!vend) {
+        const vRes = db.run(`INSERT INTO vendors (name) VALUES (?)`, vendorName);
+        vend = { id: Number(vRes.lastInsertRowid) };
+      }
+      db.run(
+        `INSERT INTO vendor_allocations (shipment_id, requirement_id, vendor_id, allocated_quantity)
+         VALUES (?, ?, ?, ?)`,
+        shipmentId, reqId, vend.id, cartons
+      );
+      db.run(
+        `INSERT INTO shipment_vendor_proforma_items
+         (shipment_id, vendor_id, product_name, cartons_count, units_per_carton, proforma_qty, unit_weight_val, unit_weight_unit, net_weight_kg, gross_weight_kg, proforma_price, total_payable, currency)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'KG', ?, ?, ?, ?, 'INR')`,
+        shipmentId, vend.id, productName, cartons, unitsPerCtn, totalQty, unitWtKg, netWtKg, grossWtKg, unitPrice, totalPayable
+      );
+      importedCount++;
+    }
+
+    res.json({ shipment_id: shipmentId, shipment_no: shipmentNo, imported_count: importedCount });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
