@@ -17,6 +17,9 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   const [quotedTotalLkr, setQuotedTotalLkr] = useState<number>(defaultQuotedTotalLkr);
   const [actualCostLkr, setActualCostLkr] = useState<number>(0);
   const [actualDutyLkr, setActualDutyLkr] = useState<number>(0);
+  const [shortageDiscountLkr, setShortageDiscountLkr] = useState<number>(0);
+  const [ttLossLkr, setTtLossLkr] = useState<number>(0);
+  const [settlementChannel, setSettlementChannel] = useState<string>('White');
   const [notes, setNotes] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
@@ -77,7 +80,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     loadSettlements();
   }, [shipmentId]);
 
-  const liveProfit = quotedTotalLkr - actualCostLkr - actualDutyLkr;
+  const liveProfit = quotedTotalLkr - actualCostLkr - actualDutyLkr - shortageDiscountLkr - ttLossLkr;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +91,9 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         quoted_total_lkr: quotedTotalLkr,
         actual_cost_lkr: actualCostLkr,
         actual_duty_lkr: actualDutyLkr,
+        shortage_discount_lkr: shortageDiscountLkr,
+        tt_loss_lkr: ttLossLkr,
+        settlement_channel: settlementChannel,
         notes,
       });
       toast.success('Settlement recorded');
@@ -115,10 +121,19 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-xs">
+      <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end text-xs">
         <label className="space-y-1">
           <span className="font-bold text-slate-600 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Settlement Date</span>
           <input type="date" value={settlementDate} onChange={(e) => setSettlementDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">Channel</span>
+          <select value={settlementChannel} onChange={(e) => setSettlementChannel(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+            <option value="White">White (Bank / LC)</option>
+            <option value="Singapore">Via Singapore</option>
+            <option value="Indonesia">Via Indonesia</option>
+            <option value="Other">Other</option>
+          </select>
         </label>
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Quoted Total (LKR)</span>
@@ -131,6 +146,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Actual Duty (LKR)</span>
           <input type="number" step="0.01" value={actualDutyLkr} onChange={(e) => setActualDutyLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">Shortage / Discount (LKR)</span>
+          <input type="number" step="0.01" value={shortageDiscountLkr} onChange={(e) => setShortageDiscountLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">TT Loss (LKR)</span>
+          <input type="number" step="0.01" value={ttLossLkr} onChange={(e) => setTtLossLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
         </label>
         <button type="submit" disabled={saving} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50">
           <Plus className="w-3.5 h-3.5" />

@@ -940,6 +940,10 @@ db.exec(`
     quoted_total_lkr REAL NOT NULL DEFAULT 0,
     actual_cost_lkr REAL NOT NULL DEFAULT 0,
     actual_duty_lkr REAL NOT NULL DEFAULT 0,
+    shortage_discount_lkr REAL NOT NULL DEFAULT 0,
+    tt_loss_lkr REAL NOT NULL DEFAULT 0,
+    settlement_channel TEXT DEFAULT 'White',
+    exchange_rate REAL DEFAULT 0,
     actual_profit_lkr REAL NOT NULL DEFAULT 0,
     notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -958,13 +962,22 @@ shipmentsRouter.get('/:id/settlements', (req, res) => {
 shipmentsRouter.post('/:id/settlements', (req, res) => {
     try {
         const id = Number(req.params.id);
-        const { settlement_date = new Date().toISOString().slice(0, 10), quoted_total_lkr = 0, actual_cost_lkr = 0, actual_duty_lkr = 0, notes = '', } = req.body || {};
+        const { settlement_date = new Date().toISOString().slice(0, 10), quoted_total_lkr = 0, actual_cost_lkr = 0, actual_duty_lkr = 0, shortage_discount_lkr = 0, tt_loss_lkr = 0, settlement_channel = 'White', exchange_rate = 0, notes = '', } = req.body || {};
         const quoted = Number(quoted_total_lkr) || 0;
         const cost = Number(actual_cost_lkr) || 0;
         const duty = Number(actual_duty_lkr) || 0;
-        const profit = Number((quoted - cost - duty).toFixed(2));
-        const info = db.run(`INSERT INTO shipment_settlements (shipment_id, settlement_date, quoted_total_lkr, actual_cost_lkr, actual_duty_lkr, actual_profit_lkr, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`, id, String(settlement_date), quoted, cost, duty, profit, String(notes || ''));
+        const shortage = Number(shortage_discount_lkr) || 0;
+        const ttLoss = Number(tt_loss_lkr) || 0;
+        const profit = Number((quoted - cost - duty - shortage - ttLoss).toFixed(2));
+        try {
+            db.exec(`ALTER TABLE shipment_settlements ADD COLUMN shortage_discount_lkr REAL NOT NULL DEFAULT 0`);
+            db.exec(`ALTER TABLE shipment_settlements ADD COLUMN tt_loss_lkr REAL NOT NULL DEFAULT 0`);
+            db.exec(`ALTER TABLE shipment_settlements ADD COLUMN settlement_channel TEXT DEFAULT 'White'`);
+            db.exec(`ALTER TABLE shipment_settlements ADD COLUMN exchange_rate REAL DEFAULT 0`);
+        }
+        catch { /* columns exist */ }
+        const info = db.run(`INSERT INTO shipment_settlements (shipment_id, settlement_date, quoted_total_lkr, actual_cost_lkr, actual_duty_lkr, shortage_discount_lkr, tt_loss_lkr, settlement_channel, exchange_rate, actual_profit_lkr, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, String(settlement_date), quoted, cost, duty, shortage, ttLoss, String(settlement_channel), Number(exchange_rate) || 0, profit, String(notes || ''));
         res.json({ id: Number(info.lastInsertRowid), actual_profit_lkr: profit });
     }
     catch (err) {
