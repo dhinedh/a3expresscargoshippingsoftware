@@ -99,6 +99,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
   // Preliminary Quotation & Customer Approval State
   const [quotationItems, setQuotationItems] = useState<any[]>([]);
+  const [selectedQuoteIds, setSelectedQuoteIds] = useState<number[]>([]);
   const [quotationHistory, setQuotationHistory] = useState<any[]>([]);
   const [loadingQuotation, setLoadingQuotation] = useState<boolean>(false);
   const [showNegotiateModal, setShowNegotiateModal] = useState<boolean>(false);
@@ -1158,6 +1159,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </tbody>
                 </table>
               </div>
+              </div>
             )}
           </div>
 
@@ -1526,6 +1528,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </tfoot>
                 </table>
               </div>
+              </div>
             )}
           </div>
 
@@ -1600,10 +1603,63 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <p className="text-slate-400">Complete vendor allocations or upload vendor proforma PI excel to calculate preliminary quotation.</p>
               </div>
             ) : (
+              <div>
+                {selectedQuoteIds.length > 0 && (
+                  <div className="px-4 py-2 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-blue-900">{selectedQuoteIds.length} item(s) selected</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          for (const qid of selectedQuoteIds) {
+                            await handleUpdateQuotationItem(qid, 'APPROVED');
+                          }
+                          setSelectedQuoteIds([]);
+                        }}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer"
+                      >
+                        Approve Selected
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          for (const qid of selectedQuoteIds) {
+                            await handleUpdateQuotationItem(qid, 'REJECTED');
+                          }
+                          setSelectedQuoteIds([]);
+                        }}
+                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer"
+                      >
+                        Remove Selected
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQuoteIds([])}
+                        className="px-2 py-1 text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse font-sans">
                   <thead>
                     <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                      <th className="py-3 px-2 w-8 text-center">
+                        <input
+                          type="checkbox"
+                          checked={quotationItems.length > 0 && selectedQuoteIds.length === quotationItems.length}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedQuoteIds(quotationItems.map((it: any) => it.id));
+                            } else {
+                              setSelectedQuoteIds([]);
+                            }
+                          }}
+                          className="cursor-pointer"
+                        />
+                      </th>
                       <th className="py-3 px-3">Product Name</th>
                       <th className="py-3 px-3 text-center">HSN</th>
                       <th className="py-3 px-3 text-center">Qty</th>
@@ -1625,6 +1681,20 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         <tr key={qItem.id} className={`hover:bg-slate-50 transition-colors ${
                           isApproved ? 'bg-emerald-50/30' : isRejected ? 'bg-rose-50/30 opacity-60' : isNegotiated ? 'bg-amber-50/40' : ''
                         }`}>
+                          <td className="py-3 px-2 text-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedQuoteIds.includes(qItem.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedQuoteIds((prev) => [...prev, qItem.id]);
+                                } else {
+                                  setSelectedQuoteIds((prev) => prev.filter((id) => id !== qItem.id));
+                                }
+                              }}
+                              className="cursor-pointer"
+                            />
+                          </td>
                           <td className="py-3 px-3 font-bold text-slate-900">
                             {qItem.product_name}
                             <div className="text-[10px] text-slate-400 font-normal">Supplier: {qItem.vendor_name}</div>
@@ -1713,6 +1783,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </tbody>
                 </table>
               </div>
+              </div>
             )}
           </div>
 
@@ -1765,6 +1836,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             )}
           </div>
