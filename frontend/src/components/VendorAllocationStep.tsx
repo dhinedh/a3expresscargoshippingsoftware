@@ -1730,19 +1730,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           </td>
                           <td className="py-3 px-3 text-center">
                             <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleApproveQuotItem(qItem.id)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                                  isApproved
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300'
-                                }`}
-                                title="Approve Product for Next Stage"
-                              >
-                                <CheckCircle className="w-3.5 h-3.5" />
-                                <span>Approve</span>
-                              </button>
+                              {!isApproved && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApproveQuotItem(qItem.id)}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300"
+                                  title="Approve Product for Next Stage"
+                                >
+                                  <CheckCircle className="w-3.5 h-3.5" />
+                                  <span>Approve</span>
+                                </button>
+                              )}
 
                               <button
                                 type="button"
