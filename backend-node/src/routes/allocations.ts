@@ -880,7 +880,7 @@ allocationsRouter.get('/:id/proforma/export/excel', (req: Request, res: Response
 });
 
 // GET /api/v1/shipments/:id/proforma/export/pdf
-allocationsRouter.get('/:id/proforma/export/pdf', (req: Request, res: Response) => {
+allocationsRouter.get('/:id/proforma/export/pdf', async (req: Request, res: Response) => {
   try {
     const shipmentId = parseInt(req.params.id, 10);
     const s = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
@@ -893,23 +893,82 @@ allocationsRouter.get('/:id/proforma/export/pdf', (req: Request, res: Response) 
       shipmentId
     );
     const shipmentNo = s?.shipment_number || s?.shipment_no || `SHP-${shipmentId}`;
-    const esc = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    let grandTotal = 0;
-    const rowsHtml = items
-      .map((p, i) => {
-        const amt = Number(p.total_payable) || (Number(p.proforma_qty) || 0) * (Number(p.proforma_price) || 0);
-        grandTotal += amt;
-        return `<tr><td>${i + 1}</td><td>${esc(p.vendor_name || '-')}</td><td><strong>${esc(p.product_name)}</strong></td><td>${esc(p.cartons_count || 0)}</td><td>${esc(p.proforma_qty || 0)}</td><td>${esc(p.net_weight_kg || 0)} kg</td><td style="text-align:right;">₹${Number(p.proforma_price || 0).toFixed(2)}</td><td style="text-align:right;font-weight:700;">₹${amt.toFixed(2)}</td></tr>`;
-      })
-      .join('');
+    const PDFDocument = (await import('pdfkit')).default;
+    const doc = new PDFDocument({ margin: 36, size: 'A4' });
+    const chunks: Buffer[] = [];
+    doc.on('data', (c: Buffer) => chunks.push(c));
+    doc.on('end', () => {
+      const pdfBuf = Buffer.concat(chunks);
+      const cleanName = `Proforma_Invoice_${String(shipmentNo).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${cleanName}"`);
+      res.send(pdfBuf);
+    });
 
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Proforma Invoice - ${esc(shipmentNo)}</title>
-      <style>body{font-family:sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:16px}th{background:#1e293b;color:#fff;padding:8px;text-align:left}td{padding:8px;border-bottom:1px solid #e2e8f0}.btn{background:#1d4ed8;color:#fff;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-weight:600}@media print{.btn{display:none}}</style>
-      </head><body><div style="display:flex;justify-content:space-between;align-items:center"><h2>Vendor Proforma Invoice — ${esc(shipmentNo)}</h2><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
-      <table><thead><tr><th>#</th><th>Vendor</th><th>Product</th><th>Cartons</th><th>Qty</th><th>Net Wt</th><th style="text-align:right">Unit Price</th><th style="text-align:right">Total</th></tr></thead>
-      <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;padding:20px">No proforma items recorded yet.</td></tr>'}</tbody></table>
-      <div style="text-align:right;margin-top:16px;font-size:15px;font-weight:800">Grand Total: ₹${grandTotal.toFixed(2)}</div></body></html>`);
+    doc.fontSize(16).font('Helvetica-Bold').text(`PROFORMA INVOICE - ${shipmentNo}`, { align: 'center' });
+    doc.moveDown(0.3);
+    doc.fontSize(9).font('Helvetica').fillColor('#475569').text(`Date: ${new Date().toLocaleDateString('en-GB')} | Currency: INR`, { align: 'center' });
+    doc.moveDown(0.8);
+
+    const colX = [36, 62, 235, 285, 335, 390, 455, 559];
+    const drawRow = (y: number, vals: string[], isHeader = false) => {
+      if (isHeader) {
+        doc.rect(36, y, 523, 20).fill('#DCE6F1');
+        doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(8);
+      } else {
+        doc.fillColor('#0F172A').font('Helvetica').fontSize(8.5);
+      }
+      doc.text(vals[0], colX[0] + 3, y + 5, { width: colX[1] - colX[0] - 6, align: 'center' });
+      doc.text(vals[1], colX[1] + 4, y + 5, { width: colX[2] - colX[1] - 8 });
+      doc.text(vals[2], colX[2] + 3, y + 5, { width: colX[3] - colX[2] - 6, align: 'right' });
+      doc.text(vals[3], colX[3] + 3, y + 5, { width: colX[4] - colX[3] - 6, align: 'right' });
+      doc.text(vals[4], colX[4] + 3, y + 5, { width: colX[5] - colX[4] - 6, align: 'right' });
+      doc.text(vals[5], colX[5] + 3, y + 5, { width: colX[6] - colX[5] - 6, align: 'right' });
+      doc.text(vals[6], colX[6] + 3, y + 5, { width: colX[7] - colX[6] - 6, align: 'right' });
+      doc.moveTo(36, y + 20).lineTo(559, y + 20).strokeColor('#CBD5E1').lineWidth(0.5).stroke();
+    };
+
+    let y = doc.y;
+    drawRow(y, ['S.No', 'PRODUCT NAME', 'CARTONS', 'QTY', 'NET WT', 'PRICE (INR)', 'TOTAL (INR)'], true);
+    y += 20;
+
+    let grandTotal = 0;
+    items.forEach((p, i) => {
+      if (y > 760) {
+        doc.addPage();
+        y = 36;
+        drawRow(y, ['S.No', 'PRODUCT NAME', 'CARTONS', 'QTY', 'NET WT', 'PRICE (INR)', 'TOTAL (INR)'], true);
+        y += 20;
+      }
+      const cartons = Number(p.cartons_count) || 1;
+      let unitsPerCtn = Number(p.units_per_carton) || 1;
+      let qty = Number(p.proforma_qty) || 0;
+      let unitWt = Number(p.unit_weight_val) || 1;
+      if (unitsPerCtn <= 1 && cartons > 1 && (qty === cartons || qty === 0)) {
+        unitsPerCtn = unitWt >= 1 ? 20 : unitWt === 0.5 ? 60 : 100;
+        qty = cartons * unitsPerCtn;
+      }
+      const netWt = qty * unitWt;
+      const amt = Number(p.total_payable) || qty * (Number(p.proforma_price) || 0);
+      const unitPrice = amt > 0 && qty > 0 ? amt / qty : Number(p.proforma_price) || 0;
+      grandTotal += amt;
+      drawRow(y, [
+        String(i + 1),
+        String(p.product_name || ''),
+        String(cartons),
+        qty.toLocaleString('en-US'),
+        `${netWt.toFixed(0)} kg`,
+        unitPrice.toFixed(2),
+        amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      ]);
+      y += 20;
+    });
+
+    doc.rect(36, y, 523, 22).fill('#F1F5F9');
+    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(9);
+    doc.text('TOTAL', colX[1] + 4, y + 6);
+    doc.text(`INR ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, colX[5] + 3, y + 6, { width: colX[7] - colX[5] - 6, align: 'right' });
+    doc.end();
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
