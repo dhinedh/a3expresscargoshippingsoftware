@@ -20,14 +20,56 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   const [notes, setNotes] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
+  // Incremental Clearing Expense Log
+  const [expenses, setExpenses] = useState<any[]>([]);
+  const [expDate, setExpDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [expCategory, setExpCategory] = useState<string>('Duty Assessment');
+  const [expAmount, setExpAmount] = useState<number>(0);
+  const [expNotes, setExpNotes] = useState<string>('');
+  const [promoting, setPromoting] = useState(false);
+
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
 
   const loadSettlements = async () => {
     try {
-      const res = await axios.get(`${baseUrl}/api/v1/shipments/${shipmentId}/settlements`);
-      setSettlements(res.data?.settlements || []);
+      const [sRes, eRes] = await Promise.all([
+        axios.get(`${baseUrl}/api/v1/shipments/${shipmentId}/settlements`),
+        axios.get(`${baseUrl}/api/v1/shipments/${shipmentId}/clearing-expenses`),
+      ]);
+      setSettlements(sRes.data?.settlements || []);
+      setExpenses(eRes.data?.expenses || []);
     } catch {
       /* ignore */
+    }
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/clearing-expenses`, {
+        expense_date: expDate,
+        category: expCategory,
+        amount_lkr: expAmount,
+        notes: expNotes,
+      });
+      toast.success('Clearing expense logged');
+      setExpAmount(0);
+      setExpNotes('');
+      await loadSettlements();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Failed to log expense');
+    }
+  };
+
+  const handlePromote = async () => {
+    setPromoting(true);
+    try {
+      await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/promote-delivery`);
+      toast.success('Promoted to Delivered / Settlement');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Failed to promote');
+    } finally {
+      setPromoting(false);
     }
   };
 
@@ -124,6 +166,66 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           </table>
         </div>
       )}
+
+      {/* Incremental Clearing Expense / Duty Log + Manual Promote */}
+      <div className="pt-4 border-t border-slate-200 space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Incremental Duty &amp; Clearing Expense Log</h4>
+            <p className="text-[11px] text-slate-500">
+              Total Logged: <strong className="text-slate-900">LKR {expenses.reduce((s, x) => s + Number(x.amount_lkr || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handlePromote}
+            disabled={promoting}
+            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-50"
+          >
+            {promoting ? 'Promoting...' : 'Promote to Delivery / Settlement'}
+          </button>
+        </div>
+
+        <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end text-xs">
+          <input type="date" value={expDate} onChange={(e) => setExpDate(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+          <select value={expCategory} onChange={(e) => setExpCategory(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+            <option value="Duty Assessment">Duty Assessment</option>
+            <option value="RTF Fine">RTF Fine</option>
+            <option value="Clearing Agent">Clearing Agent (N &amp; Brothers)</option>
+            <option value="Other">Other Expense</option>
+          </select>
+          <input type="number" step="0.01" placeholder="Amount (LKR)" value={expAmount} onChange={(e) => setExpAmount(parseFloat(e.target.value) || 0)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+          <input type="text" placeholder="Reason / Note" value={expNotes} onChange={(e) => setExpNotes(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg cursor-pointer">
+            + Add Entry
+          </button>
+        </form>
+
+        {expenses.length > 0 && (
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                  <th className="py-2 px-3">Date</th>
+                  <th className="py-2 px-3">Category</th>
+                  <th className="py-2 px-3">Note</th>
+                  <th className="py-2 px-3 text-right">Amount (LKR)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {expenses.map((ex) => (
+                  <tr key={ex.id}>
+                    <td className="py-1.5 px-3 font-mono">{ex.expense_date}</td>
+                    <td className="py-1.5 px-3 font-semibold">{ex.category}</td>
+                    <td className="py-1.5 px-3 text-slate-600">{ex.notes || '-'}</td>
+                    <td className="py-1.5 px-3 text-right font-mono font-bold">{Number(ex.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
