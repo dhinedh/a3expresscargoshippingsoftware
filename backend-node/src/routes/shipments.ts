@@ -1142,3 +1142,56 @@ shipmentsRouter.post('/:id/group-items', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ── Phase 5: Actual P&L & Date-Based Price Settlement ──
+db.exec(`
+  CREATE TABLE IF NOT EXISTS shipment_settlements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shipment_id INTEGER NOT NULL,
+    settlement_date TEXT NOT NULL,
+    quoted_total_lkr REAL NOT NULL DEFAULT 0,
+    actual_cost_lkr REAL NOT NULL DEFAULT 0,
+    actual_duty_lkr REAL NOT NULL DEFAULT 0,
+    actual_profit_lkr REAL NOT NULL DEFAULT 0,
+    notes TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+shipmentsRouter.get('/:id/settlements', (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const rows = db.all<any>(
+      `SELECT * FROM shipment_settlements WHERE shipment_id = ? ORDER BY settlement_date DESC, id DESC`,
+      id
+    );
+    res.json({ settlements: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+shipmentsRouter.post('/:id/settlements', (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const {
+      settlement_date = new Date().toISOString().slice(0, 10),
+      quoted_total_lkr = 0,
+      actual_cost_lkr = 0,
+      actual_duty_lkr = 0,
+      notes = '',
+    } = req.body || {};
+    const quoted = Number(quoted_total_lkr) || 0;
+    const cost = Number(actual_cost_lkr) || 0;
+    const duty = Number(actual_duty_lkr) || 0;
+    const profit = Number((quoted - cost - duty).toFixed(2));
+    const info = db.run(
+      `INSERT INTO shipment_settlements (shipment_id, settlement_date, quoted_total_lkr, actual_cost_lkr, actual_duty_lkr, actual_profit_lkr, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      id, String(settlement_date), quoted, cost, duty, profit, String(notes || '')
+    );
+    res.json({ id: Number(info.lastInsertRowid), actual_profit_lkr: profit });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
