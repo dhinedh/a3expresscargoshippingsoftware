@@ -77,7 +77,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
   useEffect(() => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
-    fetch(`${baseUrl}/api/quotation-simulator/ltp`)
+    fetch(`${baseUrl}/api/v1/quotation-simulator/ltp`)
       .then((r) => (r.ok ? r.json() : { ltp: {} }))
       .then((d) => {
         if (d?.ltp) setLtpMap(d.ltp);
