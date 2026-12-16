@@ -71,6 +71,17 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
   // Items table
   const [items, setItems] = useState<QuotationSimulationItem[]>([]);
+  const [ltpMap, setLtpMap] = useState<Record<string, any>>({});
+
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    fetch(`${baseUrl}/api/quotation-simulator/ltp`)
+      .then((r) => (r.ok ? r.json() : { ltp: {} }))
+      .then((d) => {
+        if (d?.ltp) setLtpMap(d.ltp);
+      })
+      .catch(() => {});
+  }, []);
 
   // Vendor Price Book drawer
   const [vendorPrices, setVendorPrices] = useState<any[]>([]);
@@ -1406,6 +1417,17 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                               />
                             </span>
                             <span className="text-slate-500 font-medium">• LP Rs {it.landed_cost_lkr}</span>
+                            {(() => {
+                              const ltp = ltpMap[String(it.product_name || '').trim().toLowerCase()];
+                              if (!ltp || !ltp.ltp_price_lkr) return null;
+                              const lp = Number(it.landed_cost_lkr) || 0;
+                              const marginAtLtp = lp > 0 ? (((Number(ltp.ltp_price_lkr) - lp) / lp) * 100).toFixed(1) : '0.0';
+                              return (
+                                <span className="text-blue-700 font-semibold">
+                                  • LTP Rs {ltp.ltp_price_lkr} ({marginAtLtp}%)
+                                </span>
+                              );
+                            })()}
                           </div>
                         </td>
 
