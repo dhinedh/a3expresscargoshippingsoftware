@@ -2086,7 +2086,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     })));
                   } else {
                     setActualInvoiceRows([
-                      { product_name: 'Product A', actual_price: 105, actual_cartons: 10, actual_units: 120, actual_net_weight_kg: 100, actual_gross_weight_kg: 105 }
+                      { product_name: '', actual_price: 0, actual_cartons: 0, actual_units: 0, actual_net_weight_kg: 0, actual_gross_weight_kg: 0 }
                     ]);
                   }
                 }
@@ -3295,7 +3295,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <FileCheck className="w-5 h-5 text-indigo-600" />
-                Capture & Compare Actual Vendor Delivery Invoice (Req 19)
+                Capture & Compare Actual Vendor Delivery Invoice
               </h3>
               <button onClick={() => setShowActualInvoiceModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 ✕
