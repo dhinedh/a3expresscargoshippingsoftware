@@ -19,8 +19,11 @@ import {
   Box,
   Package,
   SlidersHorizontal,
-  FolderGit2
+  FolderGit2,
+  UploadCloud,
+  Download
 } from 'lucide-react';
+import axios from 'axios';
 import type { Shipment } from '../types';
 import { apiClient } from '../api/client';
 
@@ -196,6 +199,41 @@ export const ShipmentsPage: React.FC<ShipmentsPageProps> = ({ onSelectShipment }
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <a
+            href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/shipments/bulk-import-template`}
+            target="_blank"
+            rel="noreferrer"
+            className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+            title="Download Skip-Stage Bulk Import Excel Template"
+          >
+            <Download className="w-3.5 h-3.5 text-blue-600" />
+            <span>Template</span>
+          </a>
+          <label className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer select-none">
+            <UploadCloud className="w-3.5 h-3.5" />
+            <span>Bulk Import (Skip Stages)</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                try {
+                  const fd = new FormData();
+                  fd.append('file', file);
+                  const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+                  const res = await axios.post(`${baseUrl}/api/shipments/bulk-import`, fd);
+                  if (res.data?.shipment_id) {
+                    onSelectShipment(res.data.shipment_id);
+                  }
+                } catch (err: any) {
+                  alert('Bulk import failed: ' + (err?.response?.data?.error || err.message || 'Unknown error'));
+                }
+              }}
+            />
+          </label>
           <button
             onClick={handleCreateNewShipment}
             className="px-3.5 py-2 bg-[#0C66E4] hover:bg-[#0052CC] text-white rounded-md text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer select-none"
