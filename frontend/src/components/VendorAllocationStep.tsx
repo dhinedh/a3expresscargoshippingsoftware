@@ -1610,7 +1610,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         type="button"
                         onClick={async () => {
                           for (const qid of selectedQuoteIds) {
-                            await handleUpdateQuotationItem(qid, 'APPROVED');
+                            await handleApproveQuotItem(qid);
                           }
                           setSelectedQuoteIds([]);
                         }}
@@ -1622,7 +1622,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         type="button"
                         onClick={async () => {
                           for (const qid of selectedQuoteIds) {
-                            await handleUpdateQuotationItem(qid, 'REJECTED');
+                            await handleRemoveQuotItem(qid);
                           }
                           setSelectedQuoteIds([]);
                         }}
