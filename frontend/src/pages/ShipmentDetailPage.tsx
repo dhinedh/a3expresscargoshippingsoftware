@@ -2347,13 +2347,15 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <FileText className="w-4 h-4 text-blue-600" />
                     </a>
 
-                    <ContainerFitmentPanel
-                      shipmentId={shipment.id}
-                      initialContainerType={(shipment as any).container_type || '20FT'}
-                      initialOverridden={Boolean((shipment as any).container_overridden)}
-                      products={shipment.products || []}
-                      onSaved={loadShipment}
-                    />
+                    <div className="col-span-full">
+                      <ContainerFitmentPanel
+                        shipmentId={shipment.id}
+                        initialContainerType={(shipment as any).container_type || '20FT'}
+                        initialOverridden={Boolean((shipment as any).container_overridden)}
+                        products={shipment.products || []}
+                        onSaved={loadShipment}
+                      />
+                    </div>
 
                     <a
                       href={apiClient.getColomboInvoiceUrl(shipment.id)}
