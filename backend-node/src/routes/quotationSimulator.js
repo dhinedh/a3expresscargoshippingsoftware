@@ -943,6 +943,35 @@ try {
 }
 catch { /* ignore */ }
 // POST /api/v1/quotation-simulator/quotations
+quotationSimulatorRouter.get('/ltp', (req, res) => {
+    try {
+        db.exec(`
+      CREATE TABLE IF NOT EXISTS customer_ltp (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_name TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        ltp_price_lkr REAL NOT NULL DEFAULT 0,
+        tool_price_lkr REAL NOT NULL DEFAULT 0,
+        assistant_price_lkr REAL NOT NULL DEFAULT 0,
+        manager_price_lkr REAL NOT NULL DEFAULT 0,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(customer_name, product_name)
+      )
+    `);
+        const customerName = String(req.query.customer_name || '').trim();
+        const rows = customerName
+            ? db.all(`SELECT * FROM customer_ltp WHERE LOWER(TRIM(customer_name)) = ?`, customerName.toLowerCase())
+            : db.all(`SELECT * FROM customer_ltp ORDER BY updated_at DESC LIMIT 200`);
+        const map = {};
+        for (const r of rows) {
+            map[String(r.product_name).trim().toLowerCase()] = r;
+        }
+        res.json({ ltp: map });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 quotationSimulatorRouter.post('/quotations', (req, res) => {
     try {
         const { customer_id = null, customer_name = '', margin_pct = 15, lkr_inr_rate = 3.59, inr_usd_rate = 92.98, total_freight_lkr = 0, total_misc_lkr = 0, items = [], } = req.body || {};
@@ -956,7 +985,36 @@ quotationSimulatorRouter.post('/quotations', (req, res) => {
         const info = db.run(`INSERT INTO quotations (quote_no, customer_id, customer_name, margin_pct, lkr_inr_rate, inr_usd_rate, total_freight_lkr, total_misc_lkr, total_sell_lkr, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT')`, quoteNo, customer_id, customer_name || 'Walk-in / General', margin_pct, lkr_inr_rate, inr_usd_rate, total_freight_lkr, total_misc_lkr, Math.round(totalSellLkr * 100) / 100);
         const quotationId = Number(info.lastInsertRowid);
+        db.exec(`
+      CREATE TABLE IF NOT EXISTS customer_ltp (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_name TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        ltp_price_lkr REAL NOT NULL DEFAULT 0,
+        tool_price_lkr REAL NOT NULL DEFAULT 0,
+        assistant_price_lkr REAL NOT NULL DEFAULT 0,
+        manager_price_lkr REAL NOT NULL DEFAULT 0,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(customer_name, product_name)
+      )
+    `);
+        const custKey = (customer_name || 'Walk-in / General').trim();
         for (const it of items) {
+            const pName = String(it.product_name || '').trim();
+            const finalPrice = Number(it.price_per_pkt_lkr || 0);
+            const toolPrice = Number(it.tool_price_lkr || it.landed_cost_lkr || finalPrice);
+            const assistantPrice = Number(it.assistant_price_lkr || finalPrice);
+            const managerPrice = Number(it.manager_price_lkr || finalPrice);
+            if (pName && finalPrice > 0) {
+                db.run(`INSERT INTO customer_ltp (customer_name, product_name, ltp_price_lkr, tool_price_lkr, assistant_price_lkr, manager_price_lkr, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT(customer_name, product_name) DO UPDATE SET
+             ltp_price_lkr = excluded.ltp_price_lkr,
+             tool_price_lkr = excluded.tool_price_lkr,
+             assistant_price_lkr = excluded.assistant_price_lkr,
+             manager_price_lkr = excluded.manager_price_lkr,
+             updated_at = CURRENT_TIMESTAMP`, custKey, pName, finalPrice, toolPrice, assistantPrice, managerPrice);
+            }
             db.run(`INSERT INTO quotation_items (quotation_id, product_name, pkt_size_g, no_bags, units_per_bag, total_unit, last_vendor_price, hsn_code, duty_per_pkt_lkr, landed_cost_lkr, price_per_pkt_lkr, net_sell_amt_lkr)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, quotationId, String(it.product_name || ''), Number(it.pkt_size_g || 1000), Number(it.no_bags || 1), Number(it.units_per_bag || 20), Number(it.total_unit || 20), Number(it.last_vendor_price || 0), String(it.hsn_code || ''), Number(it.duty_per_pkt_lkr || 0), Number(it.landed_cost_lkr || 0), Number(it.price_per_pkt_lkr || 0), Number(it.net_sell_amt_lkr || 0));
         }
