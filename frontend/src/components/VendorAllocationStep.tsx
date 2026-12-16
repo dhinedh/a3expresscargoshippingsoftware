@@ -1706,10 +1706,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <td className="py-3 px-3 text-right font-mono text-slate-700">
                             ₹{(Number(qItem.unit_price_inr) || 0).toFixed(2)}
                           </td>
-                          <td className="py-3 px-3 text-right font-mono text-slate-700">
+                          <td className="py-3 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
                             Rs. {(Number(qItem.unit_cost_lkr) || 0).toFixed(2)}
                           </td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-amber-950 bg-amber-50/40">
+                          <td className="py-3 px-3 text-right font-mono font-bold text-amber-950 bg-amber-50/40 whitespace-nowrap">
                             Rs. {(Number(qItem.estimated_selling_price_lkr) || 0).toFixed(2)}
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-purple-700">
