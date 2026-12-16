@@ -138,7 +138,9 @@ function buildBankDocData(shipmentId: number) {
   const lkrInrRate = Number(s.lkr_inr_rate) || 3.65;
   const usdRateInr = Number(s.usd_inr_rate) || (Number(s.usd_rate) && lkrInrRate > 0 ? Number(s.usd_rate) / lkrInrRate : 93.0);
   const usdLkrRate = Number(s.usd_rate) || (usdRateInr * lkrInrRate);
-  const marginPct = Number(s.colombo_invoice_margin_pct ?? s.profit_margin_pct) || 15.0;
+  const quotationMarginPct = Number(s.profit_margin_pct) || 15.0;
+  const rawUnderValue = Number(s.colombo_invoice_margin_pct);
+  const underValuePct = rawUnderValue > 0 && rawUnderValue <= 100 ? rawUnderValue : 100;
 
   let totalCnfUsd = 0;
   let totalFreightLkr = 0;
@@ -149,7 +151,10 @@ function buildBankDocData(shipmentId: number) {
     if (String(p.currency || '').toUpperCase() === 'LKR' && lkrInrRate > 0) {
       unitInr = unitInr / lkrInrRate;
     }
-    const rateUsd = Math.round(((unitInr * (1 + marginPct / 100)) / usdRateInr) * 100) / 100;
+    const isSclItem = Boolean(p.scl_rate && Number(p.scl_rate) > 0) || /\b(ghee|honey)\b/i.test(String(p.product_name || ''));
+    const effectiveFactor = isSclItem ? 1 : underValuePct / 100;
+    const baseUsd = (unitInr * (1 + quotationMarginPct / 100)) / usdRateInr;
+    const rateUsd = Math.round(baseUsd * effectiveFactor * 100) / 100;
     const amountUsd = Math.round(qty * rateUsd * 100) / 100;
     totalCnfUsd += amountUsd;
     totalFreightLkr += parseFloat(p.freight_allocation_lkr || 0) || 0;
