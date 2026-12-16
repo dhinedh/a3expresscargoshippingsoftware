@@ -1159,7 +1159,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </tbody>
                 </table>
               </div>
-              </div>
             )}
           </div>
 
@@ -1528,7 +1527,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </tfoot>
                 </table>
               </div>
-              </div>
             )}
           </div>
 
@@ -1836,7 +1834,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     ))}
                   </tbody>
                 </table>
-              </div>
               </div>
             )}
           </div>
