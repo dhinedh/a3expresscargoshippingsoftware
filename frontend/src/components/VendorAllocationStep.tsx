@@ -1381,7 +1381,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <th className="py-3 px-3 text-right">Net Wt (KG)</th>
                       <th className="py-3 px-3 text-right">Gross Wt (KG)</th>
                       <th className="py-3 px-3 text-right">Unit Price</th>
-                      <th className="py-3 px-3 text-right text-emerald-900 bg-emerald-50/80 font-extrabold">Net Price / KG</th>
                       <th className="py-3 px-3 text-right text-purple-900 bg-purple-50/80 font-extrabold">Duty (LKR)</th>
                       <th className="py-3 px-3 text-right text-blue-950 bg-blue-50/80 font-extrabold">Total Amount</th>
                       <th className="py-3 px-3 text-center">Actions</th>
@@ -1453,9 +1452,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
                           {currSymbol}{(Number(unitPrice) || 0).toFixed(2)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-extrabold text-emerald-800 bg-emerald-50/60">
-                          {currSymbol}{(Number(pricePerKg) || 0).toFixed(2)} / kg
-                        </td>
                         <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
                           {Number(item.calculated_duty_lkr) > 0 ? (
                             <div>
@@ -1512,7 +1508,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <td className="py-3 px-3 text-right font-mono text-slate-700">
                         {proformaItems.reduce((acc, it) => acc + (Number(it.gross_weight_kg) || 0), 0).toFixed(2)} KG
                       </td>
-                      <td className="py-3 px-3 text-right">-</td>
                       <td className="py-3 px-3 text-right">-</td>
                       <td className="py-3 px-3 text-right font-mono text-purple-900 bg-purple-100/60 font-extrabold">
                         LKR {proformaItems.reduce((acc, it) => acc + (Number(it.total_duty_lkr) || ((Number(it.calculated_duty_lkr) || 0) * (Number(it.proforma_qty) || 0))), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
