@@ -1312,7 +1312,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </a>
 
               <a
-                href={apiClient.getStage2ProformaExportPdfUrl(shipmentId)}
+                href={apiClient.getBankInvoicePdfUrl(shipmentId)}
                 download
                 target="_blank"
                 rel="noreferrer"
