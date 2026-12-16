@@ -65,6 +65,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   const [containerMode, setContainerMode] = useState<'LCL' | 'FCL'>('LCL');
   const [indiaExpenseInr, setIndiaExpenseInr] = useState<number>(50000);
   const [slExpenseLkr, setSlExpenseLkr] = useState<number>(500000);
+  const [targetCurrency, setTargetCurrency] = useState<'LKR' | 'USD' | 'SGD' | 'AED' | 'MYR'>('LKR');
+  const [calculateDuty, setCalculateDuty] = useState<boolean>(true);
   const [ratesExpanded, setRatesExpanded] = useState<boolean>(true);
   const [addDetailsExpanded, setAddDetailsExpanded] = useState<boolean>(true);
   const [quotationTitle, setQuotationTitle] = useState<string>('QUOTATION - AEC 17');
@@ -1025,6 +1027,80 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
 
+            <div className="col-span-full bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span>Target Currency:</span>
+                  <select
+                    value={targetCurrency}
+                    onChange={(e) => setTargetCurrency(e.target.value as any)}
+                    className="px-2 py-1 border border-slate-300 rounded-lg font-bold text-blue-800 bg-white cursor-pointer"
+                  >
+                    <option value="LKR">LKR (Sri Lankan Rupee)</option>
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="SGD">SGD (Singapore Dollar)</option>
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="MYR">MYR (Malaysian Ringgit)</option>
+                  </select>
+                </label>
+
+                <label className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span>Domestic (INR):</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={indiaExpenseInr}
+                    onChange={(e) => setIndiaExpenseInr(parseFloat(e.target.value) || 0)}
+                    className="w-24 px-2 py-1 border border-slate-300 rounded-lg text-right font-mono"
+                  />
+                </label>
+
+                <label className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span>International ({targetCurrency}):</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={slExpenseLkr}
+                    onChange={(e) => setSlExpenseLkr(parseFloat(e.target.value) || 0)}
+                    className="w-24 px-2 py-1 border border-slate-300 rounded-lg text-right font-mono"
+                  />
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !calculateDuty;
+                  setCalculateDuty(next);
+                  if (!next) {
+                    setItems((prev) =>
+                      prev.map((it) => {
+                        const baseLkr = (Number(it.last_vendor_price) || 0) * lkrInrRate;
+                        const landed = Math.round(baseLkr);
+                        const price = Math.round(landed * (1 + marginPct / 100));
+                        return {
+                          ...it,
+                          duty_per_pkt_lkr: 0,
+                          duty_pct: 0,
+                          total_duty_lkr: 0,
+                          landed_cost_lkr: landed,
+                          price_per_pkt_lkr: price,
+                          net_sell_amt_lkr: Math.round(price * (Number(it.total_unit) || 0)),
+                        };
+                      })
+                    );
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-colors border ${
+                  calculateDuty
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                }`}
+              >
+                {calculateDuty ? 'Calculate Duty: ON' : 'Calculate Duty: OFF (No Duty)'}
+              </button>
+            </div>
+
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Packets</p>
@@ -1040,7 +1116,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote (LKR)</p>
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote ({targetCurrency})</p>
                 <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
                   Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
