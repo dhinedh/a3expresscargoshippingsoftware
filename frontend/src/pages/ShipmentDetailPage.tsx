@@ -1255,9 +1255,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       />
                     </div>
 
-<div className="">
+                    <div className="">
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Margin %
+                        Quotation Margin %
                       </label>
                       <div className="relative">
                         <input
@@ -1266,11 +1266,32 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           value={configData.profit_margin_pct}
                           onChange={e => {
                             const val = parseFloat(e.target.value) || 0;
-                            setConfigData({ ...configData, profit_margin_pct: val, colombo_invoice_margin_pct: val });
+                            setConfigData({ ...configData, profit_margin_pct: val });
                           }}
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 pr-8"
                         />
                         <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">%</span>
+                      </div>
+                    </div>
+
+                    <div className="">
+                      <label className="block text-[11px] font-bold text-amber-700 uppercase tracking-wider mb-1" title="Percentage of value billed on Colombo Invoice (SCL items stay at 100%)">
+                        Colombo Under-Value %
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="1"
+                          min="1"
+                          max="100"
+                          value={configData.colombo_invoice_margin_pct ?? 30}
+                          onChange={e => {
+                            const val = parseFloat(e.target.value) || 0;
+                            setConfigData({ ...configData, colombo_invoice_margin_pct: val });
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs font-mono font-bold text-amber-900 pr-8"
+                        />
+                        <span className="absolute right-3 top-2 text-xs font-bold text-amber-500">%</span>
                       </div>
                     </div>
 
