@@ -1013,8 +1013,8 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
 
         {/* Live Quote Summary KPIs (Desktop only) */}
         {items.length > 0 && (
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="col-span-full bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <>
+            <div className="hidden md:flex bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5 font-semibold text-slate-700">
                   <span>Target Currency:</span>
@@ -1088,6 +1088,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </button>
             </div>
 
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
@@ -1142,6 +1143,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               </div>
             </div>
           </div>
+          </>
         )}
 
         {/* Main Quotation Builder Card */}
