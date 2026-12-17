@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ContainerFitmentPanel } from './ContainerFitmentPanel';
 import {
   Truck,
   Upload,
@@ -2282,11 +2281,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               })()}
             </div>
           </div>
-
-          <ContainerFitmentPanel
-            shipmentId={shipmentId}
-            products={proformaItems}
-          />
 
           {/* Req 25 & 26: Continuous Packing List Studio (Post-Receiving Sequence) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
