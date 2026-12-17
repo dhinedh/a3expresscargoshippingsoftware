@@ -1180,6 +1180,7 @@ shipmentsRouter.post('/:id/settlements', (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
     const {
+      settlement_no = '',
       settlement_date = new Date().toISOString().slice(0, 10),
       quoted_total_lkr = 0,
       actual_cost_lkr = 0,
@@ -1188,6 +1189,9 @@ shipmentsRouter.post('/:id/settlements', (req: Request, res: Response) => {
       tt_loss_lkr = 0,
       settlement_channel = 'White',
       exchange_rate = 0,
+      amount_lkr = 0,
+      amount_inr = 0,
+      received_from = '',
       notes = '',
     } = req.body || {};
     const quoted = Number(quoted_total_lkr) || 0;
@@ -1202,10 +1206,16 @@ shipmentsRouter.post('/:id/settlements', (req: Request, res: Response) => {
       db.exec(`ALTER TABLE shipment_settlements ADD COLUMN settlement_channel TEXT DEFAULT 'White'`);
       db.exec(`ALTER TABLE shipment_settlements ADD COLUMN exchange_rate REAL DEFAULT 0`);
     } catch { /* columns exist */ }
+    try {
+      db.exec(`ALTER TABLE shipment_settlements ADD COLUMN settlement_no TEXT DEFAULT ''`);
+      db.exec(`ALTER TABLE shipment_settlements ADD COLUMN amount_lkr REAL DEFAULT 0`);
+      db.exec(`ALTER TABLE shipment_settlements ADD COLUMN amount_inr REAL DEFAULT 0`);
+      db.exec(`ALTER TABLE shipment_settlements ADD COLUMN received_from TEXT DEFAULT ''`);
+    } catch { /* columns exist */ }
     const info = db.run(
-      `INSERT INTO shipment_settlements (shipment_id, settlement_date, quoted_total_lkr, actual_cost_lkr, actual_duty_lkr, shortage_discount_lkr, tt_loss_lkr, settlement_channel, exchange_rate, actual_profit_lkr, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      id, String(settlement_date), quoted, cost, duty, shortage, ttLoss, String(settlement_channel), Number(exchange_rate) || 0, profit, String(notes || '')
+      `INSERT INTO shipment_settlements (shipment_id, settlement_no, settlement_date, quoted_total_lkr, actual_cost_lkr, actual_duty_lkr, shortage_discount_lkr, tt_loss_lkr, settlement_channel, exchange_rate, amount_lkr, amount_inr, received_from, actual_profit_lkr, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, String(settlement_no || ''), String(settlement_date), quoted, cost, duty, shortage, ttLoss, String(settlement_channel), Number(exchange_rate) || 0, Number(amount_lkr) || 0, Number(amount_inr) || 0, String(received_from || ''), profit, String(notes || '')
     );
     res.json({ id: Number(info.lastInsertRowid), actual_profit_lkr: profit });
   } catch (err: any) {

@@ -13,7 +13,12 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   defaultQuotedTotalLkr = 0,
 }) => {
   const [settlements, setSettlements] = useState<any[]>([]);
+  const [settlementNo, setSettlementNo] = useState<string>('1');
   const [settlementDate, setSettlementDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [exchangeRate, setExchangeRate] = useState<number>(3.61);
+  const [amountLkr, setAmountLkr] = useState<number>(0);
+  const [amountInr, setAmountInr] = useState<number>(0);
+  const [receivedFrom, setReceivedFrom] = useState<string>('');
   const [quotedTotalLkr, setQuotedTotalLkr] = useState<number>(defaultQuotedTotalLkr);
   const [actualCostLkr, setActualCostLkr] = useState<number>(0);
   const [actualDutyLkr, setActualDutyLkr] = useState<number>(0);
@@ -87,7 +92,12 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     setSaving(true);
     try {
       await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/settlements`, {
+        settlement_no: settlementNo,
         settlement_date: settlementDate,
+        exchange_rate: exchangeRate,
+        amount_lkr: amountLkr,
+        amount_inr: amountInr,
+        received_from: receivedFrom,
         quoted_total_lkr: quotedTotalLkr,
         actual_cost_lkr: actualCostLkr,
         actual_duty_lkr: actualDutyLkr,
@@ -226,8 +236,48 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
 
       <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end text-xs">
         <label className="space-y-1">
-          <span className="font-bold text-slate-600 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Settlement Date</span>
+          <span className="font-bold text-slate-600">Settlement No</span>
+          <input type="text" value={settlementNo} onChange={(e) => setSettlementNo(e.target.value)} placeholder="1" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Date</span>
           <input type="date" value={settlementDate} onChange={(e) => setSettlementDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">Rate (LKR/INR)</span>
+          <input
+            type="number"
+            step="0.01"
+            value={exchangeRate}
+            onChange={(e) => {
+              const r = parseFloat(e.target.value) || 0;
+              setExchangeRate(r);
+              if (r > 0 && amountLkr > 0) setAmountInr(Math.round((amountLkr / r) * 100) / 100);
+            }}
+            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">LKR</span>
+          <input
+            type="number"
+            step="0.01"
+            value={amountLkr}
+            onChange={(e) => {
+              const lkr = parseFloat(e.target.value) || 0;
+              setAmountLkr(lkr);
+              if (exchangeRate > 0) setAmountInr(Math.round((lkr / exchangeRate) * 100) / 100);
+            }}
+            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">INR</span>
+          <input type="number" step="0.01" value={amountInr} onChange={(e) => setAmountInr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-bold text-slate-600">FROM</span>
+          <input type="text" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} placeholder="Customer / Agent" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
         </label>
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Channel</span>
@@ -265,20 +315,24 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                <th className="py-2 px-3">No</th>
                 <th className="py-2 px-3">Date</th>
-                <th className="py-2 px-3 text-right">Quoted (LKR)</th>
-                <th className="py-2 px-3 text-right">Actual Cost</th>
-                <th className="py-2 px-3 text-right">Actual Duty</th>
+                <th className="py-2 px-3 text-right">Rate</th>
+                <th className="py-2 px-3 text-right">LKR</th>
+                <th className="py-2 px-3 text-right">INR</th>
+                <th className="py-2 px-3">FROM</th>
                 <th className="py-2 px-3 text-right">Actual Profit</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {settlements.map((s) => (
                 <tr key={s.id}>
+                  <td className="py-2 px-3 font-mono">{s.settlement_no || s.id}</td>
                   <td className="py-2 px-3 font-mono">{s.settlement_date}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.quoted_total_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.actual_cost_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.actual_duty_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                  <td className="py-2 px-3 text-right font-mono">{Number(s.exchange_rate || 0).toFixed(2)}</td>
+                  <td className="py-2 px-3 text-right font-mono">{Number(s.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                  <td className="py-2 px-3 text-right font-mono">{Number(s.amount_inr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                  <td className="py-2 px-3">{s.received_from || '-'}</td>
                   <td className={`py-2 px-3 text-right font-mono font-bold ${Number(s.actual_profit_lkr) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                     {Number(s.actual_profit_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </td>
