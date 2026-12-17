@@ -100,6 +100,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   // Preliminary Quotation & Customer Approval State
   const [quotationItems, setQuotationItems] = useState<any[]>([]);
   const [selectedQuoteIds, setSelectedQuoteIds] = useState<number[]>([]);
+  const [verifyArrivalVendor, setVerifyArrivalVendor] = useState<any | null>(null);
+  const [arrivalRows, setArrivalRows] = useState<{ product_name: string; allocated_qty: number; arrived_qty: number; unit: string; selected: boolean }[]>([]);
   const [quotationHistory, setQuotationHistory] = useState<any[]>([]);
   const [loadingQuotation, setLoadingQuotation] = useState<boolean>(false);
   const [showNegotiateModal, setShowNegotiateModal] = useState<boolean>(false);
@@ -2266,7 +2268,19 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              handleGenerateNextPackingList(v.id);
+                              const rows = vPis.map((pi: any) => {
+                                const req = vAllocs.find((a: any) => a.requirement_id && requirements.find((r: any) => r.id === a.requirement_id && r.product_name === pi.product_name));
+                                const allocQty = Number(req ? req.required_quantity : (pi.cartons_count ?? pi.proforma_qty ?? 0)) || 0;
+                                return {
+                                  product_name: pi.product_name,
+                                  allocated_qty: allocQty,
+                                  arrived_qty: allocQty,
+                                  unit: pi.unit_type || 'Bags',
+                                  selected: true,
+                                };
+                              });
+                              setArrivalRows(rows);
+                              setVerifyArrivalVendor(v);
                             }}
                             className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
                           >
@@ -3595,6 +3609,75 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Verify Arrival & Partial Delivery Modal */}
+      {verifyArrivalVendor && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Verify Arrival — {verifyArrivalVendor.name}</h3>
+                <p className="text-xs text-slate-500">Select only the products &amp; quantities that have arrived now. Unchecked items stay pending for later.</p>
+              </div>
+              <button type="button" onClick={() => setVerifyArrivalVendor(null)} className="text-slate-400 hover:text-slate-700 font-bold text-sm cursor-pointer">✕</button>
+            </div>
+            <div className="max-h-[55vh] overflow-y-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                    <th className="py-2 px-3 w-8 text-center">Arrived</th>
+                    <th className="py-2 px-3">Product</th>
+                    <th className="py-2 px-3 text-right">Allocated</th>
+                    <th className="py-2 px-3 text-right">Arrived Qty</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {arrivalRows.map((row, idx) => (
+                    <tr key={idx} className={!row.selected ? 'opacity-50 bg-slate-50' : ''}>
+                      <td className="py-2 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={row.selected}
+                          onChange={(e) => setArrivalRows((prev) => prev.map((r, i) => i === idx ? { ...r, selected: e.target.checked } : r))}
+                          className="cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-2 px-3 font-medium text-slate-800">{row.product_name}</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-500">{row.allocated_qty} {row.unit}</td>
+                      <td className="py-2 px-3 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={!row.selected}
+                          value={row.arrived_qty}
+                          onChange={(e) => setArrivalRows((prev) => prev.map((r, i) => i === idx ? { ...r, arrived_qty: Math.max(0, parseInt(e.target.value, 10) || 0) } : r))}
+                          className="w-20 text-right px-2 py-1 border border-slate-300 rounded font-mono text-xs"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setVerifyArrivalVendor(null)} className="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 cursor-pointer">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const vId = verifyArrivalVendor.id;
+                  setVerifyArrivalVendor(null);
+                  await handleGenerateNextPackingList(vId);
+                }}
+                className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+              >
+                Confirm Arrival &amp; Generate PL
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quotation Simulator Modal */}
       <QuotationSimulatorModal
