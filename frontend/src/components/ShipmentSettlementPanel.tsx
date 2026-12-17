@@ -168,13 +168,43 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         )}
       </div>
 
-      {/* 2. Date-Based Price Settlement & Actual P&L */}
+      {/* 2. Product Shortage & Discount Settlement */}
+      <div className="space-y-3 border-b border-slate-200 pb-5">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">2. Product Shortage &amp; Discount Settlement</h3>
+          <p className="text-xs text-slate-500">Record damaged/short stock and offer discounts (LKR) separate from clearing expenses.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label className="space-y-1">
+            <span className="font-bold text-slate-600">Shortage / Damaged Stock (LKR)</span>
+            <input
+              type="number"
+              step="0.01"
+              value={shortageDiscountLkr}
+              onChange={(e) => setShortageDiscountLkr(parseFloat(e.target.value) || 0)}
+              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-600">Shortage / Offer Note</span>
+            <input
+              type="text"
+              placeholder="e.g. 5 pcs damaged, ₹50/unit offer"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* 3. Date-Based Price Settlement & Actual P&L */}
       <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-emerald-600" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900">2. Date-Based Price Settlement &amp; Actual P&amp;L</h3>
-            <p className="text-xs text-slate-500">Record product shortages/discounts, TT loss, and actuals by settlement date.</p>
+            <h3 className="text-sm font-bold text-slate-900">3. Date-Based Price Settlement &amp; Actual P&amp;L</h3>
+            <p className="text-xs text-slate-500">Record White / Singapore / Indonesia settlement, TT loss, and actuals by date.</p>
           </div>
         </div>
         <div className={`px-3 py-1 rounded-lg text-xs font-bold ${liveProfit >= 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
@@ -207,10 +237,6 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Actual Duty (LKR)</span>
           <input type="number" step="0.01" value={actualDutyLkr} onChange={(e) => setActualDutyLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Shortage / Discount (LKR)</span>
-          <input type="number" step="0.01" value={shortageDiscountLkr} onChange={(e) => setShortageDiscountLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
         </label>
         <label className="space-y-1">
           <span className="font-bold text-slate-600">TT Loss (LKR)</span>
