@@ -281,12 +281,23 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         </label>
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Channel</span>
-          <select value={settlementChannel} onChange={(e) => setSettlementChannel(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
-            <option value="White">White (Bank / LC)</option>
-            <option value="Singapore">Via Singapore</option>
-            <option value="Indonesia">Via Indonesia</option>
-            <option value="Other">Other</option>
-          </select>
+          <input
+            type="text"
+            list="settlement-channels-list"
+            value={settlementChannel}
+            onChange={(e) => setSettlementChannel(e.target.value)}
+            placeholder="Search or type channel..."
+            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+          />
+          <datalist id="settlement-channels-list">
+            <option value="White (Bank / LC)" />
+            <option value="Via Singapore" />
+            <option value="Via Indonesia" />
+            <option value="Other" />
+            {Array.from(new Set(settlements.map((s) => s.settlement_channel).filter(Boolean))).map((ch: any) => (
+              <option key={ch} value={ch} />
+            ))}
+          </datalist>
         </label>
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Quoted Total (LKR)</span>
