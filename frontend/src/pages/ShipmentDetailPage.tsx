@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ChevronLeft, ChevronRight, PanelLeftClose, PanelLeft, Settings, Package, UploadCloud, Users, FileText, Download,
+  ChevronLeft, ChevronRight, ChevronDown, ChevronUp, PanelLeftClose, PanelLeft, Settings, Package, UploadCloud, Users, FileText, Download,
   TrendingUp, Plus, Trash2, FileSpreadsheet, FileSearch, Sparkles,
   Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save, Zap, RefreshCw, ArrowRightLeft
 } from 'lucide-react';
@@ -27,6 +27,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [priceAdjExpanded, setPriceAdjExpanded] = useState(true);
   type MainTabType = 'config' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'audit' | 'tracking';
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => {
     const saved = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`);
@@ -2220,8 +2221,17 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     <h3 className="font-bold text-slate-800 text-lg">Interactive Suggested Price Adjustment</h3>
                     <p className="text-xs text-slate-500">Modify quoted price per item before generating official Customer Quotations.</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setPriceAdjExpanded(!priceAdjExpanded)}
+                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
+                    title={priceAdjExpanded ? 'Collapse section' : 'Expand section'}
+                  >
+                    {priceAdjExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
                 </div>
 
+                {priceAdjExpanded && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
