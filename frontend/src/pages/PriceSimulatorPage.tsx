@@ -1143,7 +1143,20 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote ({targetCurrency})</p>
                 <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
-                  Rs {totals.totalSellAmtLkr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {(() => {
+                    const fxFromUsd: Record<string, { rate: number; sym: string }> = {
+                      LKR: { rate: usdRate || 332.95, sym: 'Rs ' },
+                      USD: { rate: 1, sym: '$' },
+                      SGD: { rate: 1.35, sym: 'S$' },
+                      AED: { rate: 3.6725, sym: 'AED ' },
+                      MYR: { rate: 4.45, sym: 'RM ' },
+                    };
+                    const cfg = fxFromUsd[targetCurrency] || fxFromUsd.LKR;
+                    const val = targetCurrency === 'LKR'
+                      ? totals.totalSellAmtLkr
+                      : (totals.totalSellAmtLkr / (usdRate || 332.95)) * cfg.rate;
+                    return `${cfg.sym}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                  })()}
                 </p>
                 <p className="text-[11px] text-emerald-600 font-medium truncate">
                   Margin: {totals.realizedMarginPct.toFixed(1)}% • Duty: Rs {totals.totalDutyLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })}
