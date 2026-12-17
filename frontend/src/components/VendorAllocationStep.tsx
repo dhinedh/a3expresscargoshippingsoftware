@@ -416,12 +416,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       setCreatingVendor(true);
       const created = await apiClient.createVendor(newVendorForm);
       alert(`Vendor "${created.name}" (${created.code}) registered successfully!`);
-      
+
       const updatedVendors = await apiClient.getVendors();
       setVendors(updatedVendors);
       setSelectedVendorIds(prev => prev.includes(created.id) ? prev : [...prev, created.id]);
       setPiForm(prev => ({ ...prev, vendor_id: created.id }));
-      
+
       setShowCreateVendorModal(false);
       setNewVendorForm({
         name: '',
@@ -728,7 +728,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       const defProdName = req ? req.product_name : '';
       const reqQty = req ? (req.required_quantity || 1) : 1;
       const defHsn = req ? (req.hsn_code || '') : '';
-      
+
       const matchingAlloc = allocations.find(a => {
         const reqProd = a.requirement?.product_name || requirements.find(r => r.id === a.requirement_id)?.product_name || '';
         return reqProd.toLowerCase().trim() === defProdName.toLowerCase().trim();
@@ -1009,6 +1009,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     quotation: '3.3 Preliminary Quotation & Approval',
     payments: '3.4 Advance & TT Payments',
     packing_lists: '3.5 Continuous Packing Lists',
+    audit: ''
   };
 
   const goToNextSubStep = () => {
@@ -1416,90 +1417,90 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       const currSymbol = item.currency === 'USD' ? '$' : '₹';
 
                       return (
-                      <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
-                        <td className="py-3 px-3 font-semibold text-slate-800">
-                          <div className="flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span>{item.vendor?.name || `Vendor #${item.vendor_id}`}</span>
-                          </div>
-                          {item.vendor?.code && (
-                            <div className="text-[10px] font-mono text-slate-400 font-normal">{item.vendor.code}</div>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 font-bold text-slate-900">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPiHistoryItem(item)}
-                            className="text-left hover:text-blue-700 hover:underline cursor-pointer"
-                            title="Click to view Last Vendor Price & Last Shipment Actuals"
-                          >
-                            {item.product_name}
-                          </button>
-                          {item.notes && (
-                            <div className="text-[10px] text-slate-500 font-normal line-clamp-1">{item.notes}</div>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
-                          {item.cartons_count}
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono text-[11px] font-bold">
-                            <Box className="w-3 h-3 text-blue-600" />
-                            {item.units_per_carton} / ctn
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 whitespace-nowrap">
-                          {totalQty.toLocaleString('en-US')} <span className="text-[10px] text-slate-500 font-semibold">{(item as any).unit_type || 'PCS'}</span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold">
-                          {unitWt} {item.unit_weight_unit || 'KG'}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40">
-                          {(Number(netWt) || 0).toFixed(2)} KG
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold text-slate-600">
-                          {(Number(grossWt) || 0).toFixed(2)} KG
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                          {currSymbol}{(Number(unitPrice) || 0).toFixed(2)}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
-                          {Number(item.calculated_duty_lkr) > 0 ? (
-                            <div>
-                              <div>LKR {Number(item.calculated_duty_lkr).toFixed(2)} <span className="text-[10px] text-purple-600 font-normal">/ u</span></div>
-                              <div className="text-[10px] text-slate-500 font-normal">
-                                Total: LKR {Number(item.total_duty_lkr || (Number(item.calculated_duty_lkr) * totalQty)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </div>
+                        <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
+                          <td className="py-3 px-3 font-semibold text-slate-800">
+                            <div className="flex items-center gap-1.5">
+                              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{item.vendor?.name || `Vendor #${item.vendor_id}`}</span>
                             </div>
-                          ) : (
-                            <span className="text-slate-400 font-normal italic">-</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
-                          {currSymbol}{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
+                            {item.vendor?.code && (
+                              <div className="text-[10px] font-mono text-slate-400 font-normal">{item.vendor.code}</div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 font-bold text-slate-900">
                             <button
                               type="button"
-                              onClick={() => openPiModal(item)}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
-                              title="Edit Proforma Item"
+                              onClick={() => setSelectedPiHistoryItem(item)}
+                              className="text-left hover:text-blue-700 hover:underline cursor-pointer"
+                              title="Click to view Last Vendor Price & Last Shipment Actuals"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              {item.product_name}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePiItem(item.id)}
-                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-                              title="Delete Proforma Item"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
+                            {item.notes && (
+                              <div className="text-[10px] text-slate-500 font-normal line-clamp-1">{item.notes}</div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
+                            {item.cartons_count}
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono text-[11px] font-bold">
+                              <Box className="w-3 h-3 text-blue-600" />
+                              {item.units_per_carton} / ctn
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {totalQty.toLocaleString('en-US')} <span className="text-[10px] text-slate-500 font-semibold">{(item as any).unit_type || 'PCS'}</span>
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-semibold">
+                            {unitWt} {item.unit_weight_unit || 'KG'}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40">
+                            {(Number(netWt) || 0).toFixed(2)} KG
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-semibold text-slate-600">
+                            {(Number(grossWt) || 0).toFixed(2)} KG
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
+                            {currSymbol}{(Number(unitPrice) || 0).toFixed(2)}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
+                            {Number(item.calculated_duty_lkr) > 0 ? (
+                              <div>
+                                <div>LKR {Number(item.calculated_duty_lkr).toFixed(2)} <span className="text-[10px] text-purple-600 font-normal">/ u</span></div>
+                                <div className="text-[10px] text-slate-500 font-normal">
+                                  Total: LKR {Number(item.total_duty_lkr || (Number(item.calculated_duty_lkr) * totalQty)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400 font-normal italic">-</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
+                            {currSymbol}{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openPiModal(item)}
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                                title="Edit Proforma Item"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePiItem(item.id)}
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                                title="Delete Proforma Item"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
                     })}
                   </tbody>
                   <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900 text-xs">
@@ -1650,145 +1651,142 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </div>
                   </div>
                 )}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse font-sans">
-                  <thead>
-                    <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                      <th className="py-3 px-2 w-8 text-center">
-                        <input
-                          type="checkbox"
-                          checked={quotationItems.length > 0 && selectedQuoteIds.length === quotationItems.length}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedQuoteIds(quotationItems.map((it: any) => it.id));
-                            } else {
-                              setSelectedQuoteIds([]);
-                            }
-                          }}
-                          className="cursor-pointer"
-                        />
-                      </th>
-                      <th className="py-3 px-3">Product Name</th>
-                      <th className="py-3 px-3 text-center">HSN</th>
-                      <th className="py-3 px-3 text-center">Qty</th>
-                      <th className="py-3 px-3 text-right">Vendor Price (INR)</th>
-                      <th className="py-3 px-3 text-right">Cost (LKR)</th>
-                      <th className="py-3 px-3 text-right bg-amber-50/60 text-amber-900 font-extrabold">Selling Price (LKR)</th>
-                      <th className="py-3 px-3 text-center">Customer Target</th>
-                      <th className="py-3 px-3 text-center">Status</th>
-                      <th className="py-3 px-3 text-center">Customer Decision</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    {quotationItems.map((qItem: any) => {
-                      const isApproved = qItem.approval_status === 'APPROVED';
-                      const isRejected = qItem.approval_status === 'REJECTED';
-                      const isNegotiated = qItem.approval_status === 'NEGOTIATED';
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse font-sans">
+                    <thead>
+                      <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-2 w-8 text-center">
+                          <input
+                            type="checkbox"
+                            checked={quotationItems.length > 0 && selectedQuoteIds.length === quotationItems.length}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedQuoteIds(quotationItems.map((it: any) => it.id));
+                              } else {
+                                setSelectedQuoteIds([]);
+                              }
+                            }}
+                            className="cursor-pointer"
+                          />
+                        </th>
+                        <th className="py-3 px-3">Product Name</th>
+                        <th className="py-3 px-3 text-center">HSN</th>
+                        <th className="py-3 px-3 text-center">Qty</th>
+                        <th className="py-3 px-3 text-right">Vendor Price (INR)</th>
+                        <th className="py-3 px-3 text-right">Cost (LKR)</th>
+                        <th className="py-3 px-3 text-right bg-amber-50/60 text-amber-900 font-extrabold">Selling Price (LKR)</th>
+                        <th className="py-3 px-3 text-center">Customer Target</th>
+                        <th className="py-3 px-3 text-center">Status</th>
+                        <th className="py-3 px-3 text-center">Customer Decision</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {quotationItems.map((qItem: any) => {
+                        const isApproved = qItem.approval_status === 'APPROVED';
+                        const isRejected = qItem.approval_status === 'REJECTED';
+                        const isNegotiated = qItem.approval_status === 'NEGOTIATED';
 
-                      return (
-                        <tr key={qItem.id} className={`hover:bg-slate-50 transition-colors ${
-                          isApproved ? 'bg-emerald-50/30' : isRejected ? 'bg-rose-50/30 opacity-60' : isNegotiated ? 'bg-amber-50/40' : ''
-                        }`}>
-                          <td className="py-3 px-2 text-center">
-                            <input
-                              type="checkbox"
-                              checked={selectedQuoteIds.includes(qItem.id)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedQuoteIds((prev) => [...prev, qItem.id]);
-                                } else {
-                                  setSelectedQuoteIds((prev) => prev.filter((id) => id !== qItem.id));
-                                }
-                              }}
-                              className="cursor-pointer"
-                            />
-                          </td>
-                          <td className="py-3 px-3 font-bold text-slate-900">
-                            {qItem.product_name}
-                            <div className="text-[10px] text-slate-400 font-normal">Supplier: {qItem.vendor_name}</div>
-                          </td>
-                          <td className="py-3 px-3 text-center font-mono font-semibold text-slate-600">
-                            {qItem.hsn_code || '-'}
-                          </td>
-                          <td className="py-3 px-3 text-center font-bold text-slate-800">
-                            {qItem.quantity} {qItem.unit}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono text-slate-700">
-                            ₹{(Number(qItem.unit_price_inr) || 0).toFixed(2)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                            Rs. {(Number(qItem.unit_cost_lkr) || 0).toFixed(2)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-amber-950 bg-amber-50/40 whitespace-nowrap">
-                            Rs. {(Number(qItem.estimated_selling_price_lkr) || 0).toFixed(2)}
-                          </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-purple-700">
-                            {qItem.customer_target_price != null && qItem.customer_target_price !== '' ? `Rs. ${(Number(qItem.customer_target_price) || 0).toFixed(2)}` : '-'}
-                          </td>
-                          <td className="py-3 px-3 text-center">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              isApproved
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : isRejected
-                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                                : isNegotiated
-                                ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                : 'bg-slate-100 text-slate-700 border border-slate-300'
+                        return (
+                          <tr key={qItem.id} className={`hover:bg-slate-50 transition-colors ${isApproved ? 'bg-emerald-50/30' : isRejected ? 'bg-rose-50/30 opacity-60' : isNegotiated ? 'bg-amber-50/40' : ''
                             }`}>
-                              {qItem.approval_status}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 text-center">
-                            <div className="flex items-center justify-center gap-1.5">
-                              {!isApproved && (
+                            <td className="py-3 px-2 text-center">
+                              <input
+                                type="checkbox"
+                                checked={selectedQuoteIds.includes(qItem.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedQuoteIds((prev) => [...prev, qItem.id]);
+                                  } else {
+                                    setSelectedQuoteIds((prev) => prev.filter((id) => id !== qItem.id));
+                                  }
+                                }}
+                                className="cursor-pointer"
+                              />
+                            </td>
+                            <td className="py-3 px-3 font-bold text-slate-900">
+                              {qItem.product_name}
+                              <div className="text-[10px] text-slate-400 font-normal">Supplier: {qItem.vendor_name}</div>
+                            </td>
+                            <td className="py-3 px-3 text-center font-mono font-semibold text-slate-600">
+                              {qItem.hsn_code || '-'}
+                            </td>
+                            <td className="py-3 px-3 text-center font-bold text-slate-800">
+                              {qItem.quantity} {qItem.unit}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono text-slate-700">
+                              ₹{(Number(qItem.unit_price_inr) || 0).toFixed(2)}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                              Rs. {(Number(qItem.unit_cost_lkr) || 0).toFixed(2)}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono font-bold text-amber-950 bg-amber-50/40 whitespace-nowrap">
+                              Rs. {(Number(qItem.estimated_selling_price_lkr) || 0).toFixed(2)}
+                            </td>
+                            <td className="py-3 px-3 text-center font-mono font-bold text-purple-700">
+                              {qItem.customer_target_price != null && qItem.customer_target_price !== '' ? `Rs. ${(Number(qItem.customer_target_price) || 0).toFixed(2)}` : '-'}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${isApproved
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                  : isRejected
+                                    ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                    : isNegotiated
+                                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                      : 'bg-slate-100 text-slate-700 border border-slate-300'
+                                }`}>
+                                {qItem.approval_status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <div className="flex items-center justify-center gap-1.5">
+                                {!isApproved && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApproveQuotItem(qItem.id)}
+                                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300"
+                                    title="Approve Product for Next Stage"
+                                  >
+                                    <CheckCircle className="w-3.5 h-3.5" />
+                                    <span>Approve</span>
+                                  </button>
+                                )}
+
                                 <button
                                   type="button"
-                                  onClick={() => handleApproveQuotItem(qItem.id)}
-                                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300"
-                                  title="Approve Product for Next Stage"
+                                  onClick={() => handleRemoveQuotItem(qItem.id)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${isRejected
+                                      ? 'bg-rose-600 text-white shadow-xs'
+                                      : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300'
+                                    }`}
+                                  title="Remove Product from Quotation"
                                 >
-                                  <CheckCircle className="w-3.5 h-3.5" />
-                                  <span>Approve</span>
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Remove</span>
                                 </button>
-                              )}
 
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveQuotItem(qItem.id)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                                  isRejected
-                                    ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300'
-                                }`}
-                                title="Remove Product from Quotation"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Remove</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedQuotItem(qItem);
-                                  setEditQty(qItem.quantity);
-                                  setTargetPrice(qItem.customer_target_price || qItem.estimated_selling_price_lkr);
-                                  setNegotiateNotes(qItem.notes || '');
-                                  setShowNegotiateModal(true);
-                                }}
-                                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
-                                title="Modify Quantity or Request Price Negotiation"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                                <span>Modify / Negotiate</span>
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedQuotItem(qItem);
+                                    setEditQty(qItem.quantity);
+                                    setTargetPrice(qItem.customer_target_price || qItem.estimated_selling_price_lkr);
+                                    setNegotiateNotes(qItem.notes || '');
+                                    setShowNegotiateModal(true);
+                                  }}
+                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                                  title="Modify Quantity or Request Price Negotiation"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Modify / Negotiate</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -1824,13 +1822,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         </td>
                         <td className="py-2 px-3 font-bold font-sans text-slate-900">{hLog.product_name}</td>
                         <td className="py-2 px-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
-                            hLog.action_type === 'APPROVED'
+                          <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${hLog.action_type === 'APPROVED'
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                               : hLog.action_type === 'REMOVED'
-                              ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                              : 'bg-amber-100 text-amber-800 border border-amber-300'
-                          }`}>
+                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                : 'bg-amber-100 text-amber-800 border border-amber-300'
+                            }`}>
                             {hLog.action_type}
                           </span>
                         </td>
@@ -1994,22 +1991,21 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <h4 className="font-bold text-slate-900 text-sm">{vPymt.vendor_name}</h4>
                       <span className="text-[11px] font-mono text-slate-500">{vPymt.vendor_code}</span>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
-                      vPymt.payment_status === 'OVERPAID'
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${vPymt.payment_status === 'OVERPAID'
                         ? 'bg-rose-100 text-rose-900 border-rose-300'
                         : vPymt.payment_status === 'FULLY_PAID'
-                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                        : vPymt.payment_status === 'PARTIALLY_PAID'
-                        ? 'bg-amber-100 text-amber-900 border-amber-300'
-                        : 'bg-rose-100 text-rose-900 border-rose-300'
-                    }`}>
+                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                          : vPymt.payment_status === 'PARTIALLY_PAID'
+                            ? 'bg-amber-100 text-amber-900 border-amber-300'
+                            : 'bg-rose-100 text-rose-900 border-rose-300'
+                      }`}>
                       {vPymt.payment_status === 'OVERPAID'
                         ? `⚠ OVERPAID (+₹${(vPymt.excess_amount ?? Math.max(0, (vPymt.paid_amount || 0) - (vPymt.total_purchase_amount || 0))).toLocaleString()})`
                         : vPymt.payment_status === 'FULLY_PAID'
-                        ? '✓ FULLY PAID'
-                        : vPymt.payment_status === 'PARTIALLY_PAID'
-                        ? 'PARTIALLY PAID'
-                        : 'UNPAID'}
+                          ? '✓ FULLY PAID'
+                          : vPymt.payment_status === 'PARTIALLY_PAID'
+                            ? 'PARTIALLY PAID'
+                            : 'UNPAID'}
                     </span>
                   </div>
 
@@ -2143,9 +2139,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         <td className="py-2.5 px-3 text-center bg-blue-50/20 text-slate-700">
                           ₹{rec.proforma_price} | {rec.proforma_cartons} CTNS | {rec.proforma_units} Units ({rec.proforma_net_weight_kg}kg)
                         </td>
-                        <td className={`py-2.5 px-3 text-center font-bold ${
-                          isPriceMismatch || isQtyMismatch ? 'text-rose-700 bg-rose-50/50' : 'text-emerald-800 bg-indigo-50/20'
-                        }`}>
+                        <td className={`py-2.5 px-3 text-center font-bold ${isPriceMismatch || isQtyMismatch ? 'text-rose-700 bg-rose-50/50' : 'text-emerald-800 bg-indigo-50/20'
+                          }`}>
                           ₹{rec.actual_price} | {rec.actual_cartons} CTNS | {rec.actual_units} Units ({rec.actual_net_weight_kg}kg)
                         </td>
                         <td className="py-2.5 px-3 text-center font-sans">
@@ -2212,20 +2207,18 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   const status = hasPL ? 'DELIVERED' : 'IN_TRANSIT';
 
                   return (
-                    <div key={v.id} className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all ${
-                      status === 'DELIVERED' ? 'bg-emerald-50/40 border-emerald-300' : 'bg-blue-50/30 border-blue-200'
-                    }`}>
+                    <div key={v.id} className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all ${status === 'DELIVERED' ? 'bg-emerald-50/40 border-emerald-300' : 'bg-blue-50/30 border-blue-200'
+                      }`}>
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                             <Building2 className="w-4 h-4 text-blue-600" />
                             {v.name}
                           </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                            status === 'DELIVERED'
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === 'DELIVERED'
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                               : 'bg-amber-100 text-amber-800 border border-amber-300'
-                          }`}>
+                            }`}>
                             {status === 'DELIVERED' ? '✅ DELIVERED' : '🚚 IN TRANSIT'}
                           </span>
                         </div>
@@ -2255,9 +2248,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                   {req
                                     ? `${req.required_quantity} ${req.unit}${req.unit_per_quantity ? ` (${req.unit_per_quantity})` : ''}`
                                     : (() => {
-                                        const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
-                                        return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Carton' : (pi.unit_type || 'Bags')}`;
-                                      })()
+                                      const isCarton = (pi.unit_type || '').toLowerCase() === 'carton';
+                                      return `${Number(isCarton ? (pi.cartons_count ?? pi.proforma_qty) : pi.proforma_qty).toLocaleString()} ${isCarton ? 'Carton' : (pi.unit_type || 'Bags')}`;
+                                    })()
                                   }
                                 </span>
                               </div>
@@ -2365,8 +2358,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
                     {pl.items && pl.items.length > 0 && (() => {
                       const totalCartons = pl.items.reduce((s: number, it: any) => s + (Number(it.cartons_count) || 0), 0);
-                      const totalQty     = pl.items.reduce((s: number, it: any) => s + (Number(it.qty_units) || 0), 0);
-                      const totalNetWt   = pl.items.reduce((s: number, it: any) => s + (Number(it.net_weight_kg) || 0), 0);
+                      const totalQty = pl.items.reduce((s: number, it: any) => s + (Number(it.qty_units) || 0), 0);
+                      const totalNetWt = pl.items.reduce((s: number, it: any) => s + (Number(it.net_weight_kg) || 0), 0);
                       const totalGrossWt = pl.items.reduce((s: number, it: any) => s + (Number(it.gross_weight_kg) || 0), 0);
                       return (
                         <div className="space-y-2">
@@ -2585,17 +2578,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <label
                         key={v.id}
                         onClick={() => toggleVendorSelection(v.id)}
-                        className={`flex items-center justify-between p-2.5 rounded-lg border text-xs font-medium cursor-pointer transition-all ${
-                          isChecked
+                        className={`flex items-center justify-between p-2.5 rounded-lg border text-xs font-medium cursor-pointer transition-all ${isChecked
                             ? 'bg-blue-50 border-blue-300 text-blue-950 font-bold shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100/70'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            onChange={() => {}} // handled by label onClick
+                            onChange={() => { }} // handled by label onClick
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                           />
                           <div className="flex items-center gap-1.5">
@@ -2688,11 +2680,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           key={req.id}
                           type="button"
                           onClick={() => handleProductChangeInPiForm(req.product_name)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                            isSelected
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${isSelected
                               ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
                               : 'bg-white text-slate-700 hover:bg-blue-100 border-slate-200'
-                          }`}
+                            }`}
                         >
                           <span>{req.product_name}</span>
                           {allocObj?.vendor && (
@@ -2848,11 +2839,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         key={opt.key}
                         type="button"
                         onClick={() => updatePiFormField('price_basis', opt.key)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                          piForm.price_basis === opt.key
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${piForm.price_basis === opt.key
                             ? 'bg-blue-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                          }`}
                       >
                         {opt.label}
                       </button>
@@ -2869,8 +2859,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         {piForm.price_basis === 'PER_CARTON'
                           ? 'Price per Carton *'
                           : piForm.price_basis === 'PER_UNIT'
-                          ? 'Price per Unit *'
-                          : 'Price per KG Net *'}
+                            ? 'Price per Unit *'
+                            : 'Price per KG Net *'}
                       </label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
@@ -2884,8 +2874,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             piForm.price_basis === 'PER_UNIT'
                               ? piForm.proforma_price
                               : piForm.price_basis === 'PER_CARTON'
-                              ? piForm.price_per_carton
-                              : piForm.price_per_kg
+                                ? piForm.price_per_carton
+                                : piForm.price_per_kg
                           }
                           onChange={e => {
                             const val = Number(e.target.value);
@@ -2901,8 +2891,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         {piForm.price_basis === 'PER_CARTON'
                           ? `× ${piForm.cartons_count || 0} cartons`
                           : piForm.price_basis === 'PER_UNIT'
-                          ? `× ${Number(piForm.proforma_qty || 0).toLocaleString()} units`
-                          : `× ${Number(piForm.net_weight_kg || 0).toFixed(2)} kg net`}
+                            ? `× ${Number(piForm.proforma_qty || 0).toLocaleString()} units`
+                            : `× ${Number(piForm.net_weight_kg || 0).toFixed(2)} kg net`}
                       </span>
                     </div>
                   )}
@@ -2926,11 +2916,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         }
                         updatePiFormField('cartons_count', val);
                       }}
-                      className={`w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold bg-white outline-hidden focus:ring-2 focus:ring-blue-500/20 ${
-                        piForm.max_required_qty && piForm.cartons_count >= piForm.max_required_qty
+                      className={`w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold bg-white outline-hidden focus:ring-2 focus:ring-blue-500/20 ${piForm.max_required_qty && piForm.cartons_count >= piForm.max_required_qty
                           ? 'border-amber-400 text-amber-950'
                           : 'border-slate-300 focus:border-blue-600 text-slate-900'
-                      }`}
+                        }`}
                     />
                     <span className="block text-[10px] text-slate-500 mt-1">
                       = {Number(piForm.proforma_qty || 0).toLocaleString()} units &bull; {Number(piForm.net_weight_kg || 0).toFixed(2)} kg net
@@ -3618,10 +3607,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
         </button>
       </div>
 
-      {/* Verify Arrival & Partial Delivery Modal */}
+      {/* Verify Arrival & Partial Delivery Right-Side Drawer */}
       {verifyArrivalVendor && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4">
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex justify-end" onClick={() => setVerifyArrivalVendor(null)}>
+          <div className="bg-white border-l border-slate-200 shadow-2xl max-w-xl w-full h-full p-5 flex flex-col justify-between space-y-4 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Verify Arrival — {verifyArrivalVendor.name}</h3>
