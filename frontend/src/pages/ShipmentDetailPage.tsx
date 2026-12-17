@@ -1193,7 +1193,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                        <span>Step 1: Overview, Rates &amp; Customer Consignees</span>
+                        <span>Step 1: Overview &amp; Rates</span>
 
                       </h2>
                     </div>
@@ -1386,8 +1386,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                       {/* Shipping Clearance India (INR) */}
                       <div className="">
-                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                          Shipping Clearance India (INR)
+                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1 whitespace-nowrap">
+                          Clearance India (INR)
                         </label>
                         <input
                           type="number"
@@ -1405,8 +1405,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                       {/* Shipping Clearance Sri Lanka (LKR) */}
                       <div className="">
-                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                          Shipping Clearance Sri Lanka (LKR)
+                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1 whitespace-nowrap">
+                          Clearance Sri Lanka (LKR)
                         </label>
                         <input
                           type="number"
