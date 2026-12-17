@@ -1245,7 +1245,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
 
                     <div className="">
-                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Destination Port / Country</label>
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5 whitespace-nowrap">Destination</label>
                       <input
                         type="text"
                         value={configData.destination}
@@ -1275,8 +1275,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </div>
 
                     <div className="">
-                      <label className="block text-[11px] font-bold text-amber-700 uppercase tracking-wider mb-1" title="Percentage of value billed on Colombo Invoice (SCL items stay at 100%)">
-                        Colombo Under-Value %
+                      <label className="block text-[11px] font-bold text-amber-700 uppercase tracking-wider mb-1 whitespace-nowrap" title="Percentage of value billed on Colombo Invoice (SCL items stay at 100%)">
+                        Under-Value %
                       </label>
                       <div className="relative">
                         <input
@@ -1387,7 +1387,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       {/* Shipping Clearance India (INR) */}
                       <div className="">
                         <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1 whitespace-nowrap">
-                          Clearance India (INR)
+                          India Clear. (INR)
                         </label>
                         <input
                           type="number"
@@ -1406,7 +1406,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       {/* Shipping Clearance Sri Lanka (LKR) */}
                       <div className="">
                         <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1 whitespace-nowrap">
-                          Clearance Sri Lanka (LKR)
+                          SL Clear. (LKR)
                         </label>
                         <input
                           type="number"
