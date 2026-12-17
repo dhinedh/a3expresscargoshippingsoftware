@@ -129,12 +129,24 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
 
         <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end text-xs">
           <input type="date" value={expDate} onChange={(e) => setExpDate(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
-          <select value={expCategory} onChange={(e) => setExpCategory(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
-            <option value="Duty Assessment">Duty Assessment</option>
-            <option value="RTF Fine">RTF Fine</option>
-            <option value="Clearing Agent">Clearing Agent (N &amp; Brothers)</option>
-            <option value="Other">Other Expense</option>
-          </select>
+          <input
+            type="text"
+            list="expense-categories-list"
+            value={expCategory}
+            onChange={(e) => setExpCategory(e.target.value)}
+            placeholder="Search or type category..."
+            className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+            required
+          />
+          <datalist id="expense-categories-list">
+            <option value="Duty Assessment" />
+            <option value="RTF Fine" />
+            <option value="Clearing Agent (N & Brothers)" />
+            <option value="Other Expense" />
+            {Array.from(new Set(expenses.map((ex) => ex.category).filter(Boolean))).map((cat: any) => (
+              <option key={cat} value={cat} />
+            ))}
+          </datalist>
           <input type="number" step="0.01" placeholder="Amount (LKR)" value={expAmount} onChange={(e) => setExpAmount(parseFloat(e.target.value) || 0)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
           <input type="text" placeholder="Reason / Note" value={expNotes} onChange={(e) => setExpNotes(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
           <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg cursor-pointer">
