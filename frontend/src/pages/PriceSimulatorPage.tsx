@@ -82,7 +82,7 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
       .then((d) => {
         if (d?.ltp) setLtpMap(d.ltp);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Vendor Price Book drawer
@@ -1102,84 +1102,83 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
                     );
                   }
                 }}
-                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-colors border ${
-                  calculateDuty
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-colors border ${calculateDuty
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
                     : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                }`}
+                  }`}
               >
                 {calculateDuty ? 'Calculate Duty: ON' : 'Calculate Duty: OFF (No Duty)'}
               </button>
             </div>
 
             <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
-                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                  {totals.totalBags.toLocaleString('en-US')}
-                </p>
-                <p className="text-[11px] text-slate-400">{items.length} products</p>
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                    {totals.totalBags.toLocaleString('en-US')}
+                  </p>
+                  <p className="text-[11px] text-slate-400">{items.length} products</p>
+                </div>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5" />
+                </div>
               </div>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Package className="w-5 h-5" />
-              </div>
-            </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Packets</p>
-                <p className="text-xl sm:text-2xl font-bold text-blue-700 mt-0.5">
-                  {totals.totalUnits.toLocaleString('en-US')}
-                </p>
-                <p className="text-[11px] text-slate-400">Total sellable units</p>
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Packets</p>
+                  <p className="text-xl sm:text-2xl font-bold text-blue-700 mt-0.5">
+                    {totals.totalUnits.toLocaleString('en-US')}
+                  </p>
+                  <p className="text-[11px] text-slate-400">Total sellable units</p>
+                </div>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <Layers className="w-5 h-5" />
+                </div>
               </div>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Layers className="w-5 h-5" />
-              </div>
-            </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote ({targetCurrency})</p>
-                <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
-                  {(() => {
-                    const fxFromUsd: Record<string, { rate: number; sym: string }> = {
-                      LKR: { rate: usdRate || 332.95, sym: 'Rs ' },
-                      USD: { rate: 1, sym: '$' },
-                      SGD: { rate: 1.35, sym: 'S$' },
-                      AED: { rate: 3.6725, sym: 'AED ' },
-                      MYR: { rate: 4.45, sym: 'RM ' },
-                    };
-                    const cfg = fxFromUsd[targetCurrency] || fxFromUsd.LKR;
-                    const val = targetCurrency === 'LKR'
-                      ? totals.totalSellAmtLkr
-                      : (totals.totalSellAmtLkr / (usdRate || 332.95)) * cfg.rate;
-                    return `${cfg.sym}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                  })()}
-                </p>
-                <p className="text-[11px] text-emerald-600 font-medium truncate">
-                  Margin: {totals.realizedMarginPct.toFixed(1)}% • Duty: Rs {totals.totalDutyLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })}
-                </p>
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Quote ({targetCurrency})</p>
+                  <p className="text-lg sm:text-2xl font-bold text-emerald-700 mt-0.5 truncate">
+                    {(() => {
+                      const fxFromUsd: Record<string, { rate: number; sym: string }> = {
+                        LKR: { rate: usdRate || 332.95, sym: 'Rs ' },
+                        USD: { rate: 1, sym: '$' },
+                        SGD: { rate: 1.35, sym: 'S$' },
+                        AED: { rate: 3.6725, sym: 'AED ' },
+                        MYR: { rate: 4.45, sym: 'RM ' },
+                      };
+                      const cfg = fxFromUsd[targetCurrency] || fxFromUsd.LKR;
+                      const val = targetCurrency === 'LKR'
+                        ? totals.totalSellAmtLkr
+                        : (totals.totalSellAmtLkr / (usdRate || 332.95)) * cfg.rate;
+                      return `${cfg.sym}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    })()}
+                  </p>
+                  <p className="text-[11px] text-emerald-600 font-medium truncate">
+                    Margin: {totals.realizedMarginPct.toFixed(1)}% • Duty: Rs {totals.totalDutyLkr.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                  </p>
+                </div>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
               </div>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-            </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Equivalent USD</p>
-                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 truncate">
-                  ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-                <p className="text-[11px] text-slate-400">@ {usdRate} LKR/USD</p>
-              </div>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <DollarSign className="w-5 h-5" />
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Equivalent USD</p>
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 truncate">
+                    ${totals.totalSellAmtUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-[11px] text-slate-400">@ {usdRate} LKR/USD</p>
+                </div>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5" />
+                </div>
               </div>
             </div>
-          </div>
           </>
         )}
 
