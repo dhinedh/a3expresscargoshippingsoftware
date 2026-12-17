@@ -2292,8 +2292,16 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 )}
               </div>
 
+              <ContainerFitmentPanel
+                shipmentId={shipment.id}
+                initialContainerType={(shipment as any).container_type || '20FT'}
+                initialOverridden={Boolean((shipment as any).container_overridden)}
+                products={shipment.products || []}
+                onSaved={loadShipment}
+              />
+
               {/* Document Generator Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6">
                 {/* Customer Quotation PDF Downloads */}
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm">
@@ -2417,16 +2425,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <span>Indian Invoice (INR)</span>
                       <FileText className="w-4 h-4 text-blue-600" />
                     </a>
-
-                    <div className="col-span-full">
-                      <ContainerFitmentPanel
-                        shipmentId={shipment.id}
-                        initialContainerType={(shipment as any).container_type || '20FT'}
-                        initialOverridden={Boolean((shipment as any).container_overridden)}
-                        products={shipment.products || []}
-                        onSaved={loadShipment}
-                      />
-                    </div>
 
                     <a
                       href={apiClient.getColomboInvoiceUrl(shipment.id)}
