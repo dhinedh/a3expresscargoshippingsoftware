@@ -2289,6 +2289,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                     </tbody>
                   </table>
                 </div>
+                )}
               </div>
 
               {/* Document Generator Grid */}
