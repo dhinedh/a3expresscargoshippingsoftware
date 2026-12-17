@@ -2172,7 +2172,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <div>
                 <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                   <Truck className="w-5 h-5 text-blue-600" />
-                  Per-Vendor In-Transit & Partial Delivery Status (Req 23 & 24)
+                  Per-Vendor In-Transit & Partial Delivery Status
                 </h3>
                 <p className="text-xs text-slate-500">
                   Track in-transit status per vendor and process partial arrivals independently without waiting for all suppliers to arrive.
@@ -2183,7 +2183,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {(() => {
                 const allocatedVendors = vendors.filter(
                   v => allocations.some(a => a.vendor_id === v.id) || proformaItems.some(pi => pi.vendor_id === v.id)
