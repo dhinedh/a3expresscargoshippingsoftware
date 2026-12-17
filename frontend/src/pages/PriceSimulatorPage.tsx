@@ -1014,19 +1014,6 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
         {/* Live Quote Summary KPIs (Desktop only) */}
         {items.length > 0 && (
           <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
-                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                  {totals.totalBags.toLocaleString('en-US')}
-                </p>
-                <p className="text-[11px] text-slate-400">{items.length} products</p>
-              </div>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Package className="w-5 h-5" />
-              </div>
-            </div>
-
             <div className="col-span-full bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5 font-semibold text-slate-700">
@@ -1099,6 +1086,19 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
               >
                 {calculateDuty ? 'Calculate Duty: ON' : 'Calculate Duty: OFF (No Duty)'}
               </button>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Bags / Cartons</p>
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                  {totals.totalBags.toLocaleString('en-US')}
+                </p>
+                <p className="text-[11px] text-slate-400">{items.length} products</p>
+              </div>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Package className="w-5 h-5" />
+              </div>
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-2">
