@@ -103,6 +103,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const [verifyArrivalVendor, setVerifyArrivalVendor] = useState<any | null>(null);
   const [arrivalRows, setArrivalRows] = useState<{ product_name: string; allocated_qty: number; arrived_qty: number; unit: string; selected: boolean }[]>([]);
   const [selectedPiHistoryItem, setSelectedPiHistoryItem] = useState<any | null>(null);
+  const [partialArrivalByVendor, setPartialArrivalByVendor] = useState<Record<number, any[]>>({});
   const [quotationHistory, setQuotationHistory] = useState<any[]>([]);
   const [loadingQuotation, setLoadingQuotation] = useState<boolean>(false);
   const [showNegotiateModal, setShowNegotiateModal] = useState<boolean>(false);
@@ -2204,7 +2205,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   const vAllocs = allocations.filter(a => a.vendor_id === v.id);
                   const vPis = proformaItems.filter(pi => pi.vendor_id === v.id);
                   const hasPL = packingListRecords.some((pl: any) => pl.vendor_id === v.id || pl.vendor_name === v.name);
-                  const status = hasPL ? 'DELIVERED' : 'IN_TRANSIT';
+                  const savedArrival = partialArrivalByVendor[v.id];
+                  const hasPendingItems = savedArrival
+                    ? savedArrival.some((r: any) => !r.selected || r.arrived_qty < r.allocated_qty)
+                    : false;
+                  const status = hasPL ? (hasPendingItems ? 'PARTIAL' : 'DELIVERED') : 'IN_TRANSIT';
 
                   return (
                     <div key={v.id} className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all ${status === 'DELIVERED' ? 'bg-emerald-50/40 border-emerald-300' : 'bg-blue-50/30 border-blue-200'
@@ -2219,7 +2224,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                               : 'bg-amber-100 text-amber-800 border border-amber-300'
                             }`}>
-                            {status === 'DELIVERED' ? '✅ DELIVERED' : '🚚 IN TRANSIT'}
+                            {status === 'DELIVERED' ? '✅ DELIVERED' : status === 'PARTIAL' ? '⏳ PARTIAL ARRIVAL' : '🚚 IN TRANSIT'}
                           </span>
                         </div>
 
@@ -3664,6 +3669,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 type="button"
                 onClick={async () => {
                   const vId = verifyArrivalVendor.id;
+                  setPartialArrivalByVendor((prev) => ({ ...prev, [vId]: arrivalRows }));
                   setVerifyArrivalVendor(null);
                   await handleGenerateNextPackingList(vId);
                 }}
