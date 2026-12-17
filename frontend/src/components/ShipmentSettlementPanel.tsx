@@ -234,13 +234,13 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end text-xs">
+      <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-xs">
         <label className="space-y-1">
           <span className="font-bold text-slate-600">Settlement No</span>
           <input type="text" value={settlementNo} onChange={(e) => setSettlementNo(e.target.value)} placeholder="1" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono" />
         </label>
         <label className="space-y-1">
-          <span className="font-bold text-slate-600 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Date</span>
+          <span className="font-bold text-slate-600 block">Date</span>
           <input type="date" value={settlementDate} onChange={(e) => setSettlementDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
         </label>
         <label className="space-y-1">
