@@ -1383,6 +1383,44 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                           className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
                         />
                       </div>
+
+                      {/* Shipping Clearance India (INR) */}
+                      <div className="">
+                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                          Shipping Clearance India (INR)
+                        </label>
+                        <input
+                          type="number"
+                          step="1"
+                          value={(configData as any).clearance_india_inr ?? 0}
+                          onChange={e => {
+                            const inr = parseFloat(e.target.value) || 0;
+                            const sl = Number((configData as any).clearance_srilanka_lkr) || 0;
+                            const totalLkr = Math.round(inr * (Number(configData.lkr_inr_rate) || 3.6) + sl);
+                            setConfigData({ ...configData, clearance_india_inr: inr, common_expenses_lkr: totalLkr } as any);
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
+
+                      {/* Shipping Clearance Sri Lanka (LKR) */}
+                      <div className="">
+                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
+                          Shipping Clearance Sri Lanka (LKR)
+                        </label>
+                        <input
+                          type="number"
+                          step="1"
+                          value={(configData as any).clearance_srilanka_lkr ?? 0}
+                          onChange={e => {
+                            const sl = parseFloat(e.target.value) || 0;
+                            const inr = Number((configData as any).clearance_india_inr) || 0;
+                            const totalLkr = Math.round(inr * (Number(configData.lkr_inr_rate) || 3.6) + sl);
+                            setConfigData({ ...configData, clearance_srilanka_lkr: sl, common_expenses_lkr: totalLkr } as any);
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
                     </div>
                   </div>
 
