@@ -542,10 +542,34 @@ export const PriceSimulatorPage: React.FC<PriceSimulatorPageProps> = ({
   };
 
   // Add from Historical Price Directory or Quick-Pick Chip
-  const handleAddFromDirectory = (priceRow: any) => {
+  const handleAddFromDirectory = async (priceRow: any) => {
     const pktG = parsePktSizeGrams(priceRow.product_name);
-    const unitsPerBag = priceRow.units_per_carton || (pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100);
-    const lastPrice = priceRow.last_price || 50;
+    const defaultUnits = pktG >= 1000 ? 20 : pktG === 500 ? 60 : 100;
+    const rawUnits = Number(priceRow.units_per_carton) || 0;
+    const unitsPerBag = rawUnits > 1 ? rawUnits : defaultUnits;
+    const rawPrice = Number(priceRow.last_price) || 50;
+    // If stored price is a carton price (e.g. 3000 for 100-unit carton), divide by unitsPerBag
+    const lastPrice = rawUnits <= 1 && rawPrice >= 500 && unitsPerBag > 1
+      ? Math.round((rawPrice / unitsPerBag) * 100) / 100
+      : rawPrice;
+
+    try {
+      const simItem = await apiClient.simulateItem({
+        product_name: priceRow.product_name.toUpperCase(),
+        pkt_size_g: pktG,
+        no_bags: 1,
+        units_per_bag: unitsPerBag,
+        last_vendor_price: lastPrice,
+        margin_pct: marginPct,
+        lkr_inr_rate: lkrInrRate,
+        usd_rate: usdRate,
+        freight_per_kg_lkr: freightPerKgLkr,
+      });
+      setItems((prev) => [...prev, { ...simItem, s_no: prev.length + 1 }]);
+      return;
+    } catch {
+      // Fallback to local calculation if API call fails
+    }
 
     const totalUnits = 10 * unitsPerBag;
     const baseCostLkr = lastPrice * lkrInrRate;
