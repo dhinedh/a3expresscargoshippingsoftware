@@ -176,7 +176,7 @@ function buildBankDocData(shipmentId) {
     const packingItems = (savedPlItems.length > 0 ? savedPlItems : products).map((row) => {
         const isPl = savedPlItems.length > 0;
         const desc = String(row.product_name || '').toUpperCase().trim();
-        const pkgsCount = Math.max(1, parseInt(isPl ? (row.cartons_count || 1) : (row.no_bags_qty || row.cartons_count || 1), 10) || 1);
+        const pkgsCount = Math.max(1, parseInt(isPl ? (row.cartons_count || row.qty_units || 1) : (row.no_bags_qty || row.cartons_count || row.quantity || 1), 10) || 1);
         const startMark = runningMark;
         const endMark = runningMark + pkgsCount - 1;
         runningMark = endMark + 1;
