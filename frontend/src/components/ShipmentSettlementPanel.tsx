@@ -280,30 +280,6 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           <input type="text" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} placeholder="Customer / Agent" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
         </label>
         <label className="space-y-1">
-          <span className="font-bold text-slate-600">Channel</span>
-          <input
-            type="text"
-            list="settlement-channels-list"
-            value={settlementChannel}
-            onChange={(e) => setSettlementChannel(e.target.value)}
-            placeholder="Search or type channel..."
-            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
-          />
-          <datalist id="settlement-channels-list">
-            <option value="White (Bank / LC)" />
-            <option value="Via Singapore" />
-            <option value="Via Indonesia" />
-            <option value="Other" />
-            {Array.from(new Set(settlements.map((s) => s.settlement_channel).filter(Boolean))).map((ch: any) => (
-              <option key={ch} value={ch} />
-            ))}
-          </datalist>
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Quoted Total (LKR)</span>
-          <input type="number" step="0.01" value={quotedTotalLkr} onChange={(e) => setQuotedTotalLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <label className="space-y-1">
           <span className="font-bold text-slate-600">Actual Cost (LKR)</span>
           <input type="number" step="0.01" value={actualCostLkr} onChange={(e) => setActualCostLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
         </label>
