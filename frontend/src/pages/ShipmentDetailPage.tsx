@@ -1233,7 +1233,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                 <form onSubmit={(e) => handleSaveOverviewAndConsignees(e, false)} className="space-y-5">
                   {/* Logistics & Currency Settings */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     <div className="">
                       <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Shipment Date</label>
                       <input
@@ -1311,7 +1311,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                   {/* FX & Real-Time Conversion Rates */}
                   <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                       {/* USD / LKR */}
                       <div className=" relative">
                         <div className="flex items-center justify-between mb-1">
