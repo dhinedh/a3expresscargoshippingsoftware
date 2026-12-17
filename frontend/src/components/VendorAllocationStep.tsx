@@ -102,6 +102,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const [selectedQuoteIds, setSelectedQuoteIds] = useState<number[]>([]);
   const [verifyArrivalVendor, setVerifyArrivalVendor] = useState<any | null>(null);
   const [arrivalRows, setArrivalRows] = useState<{ product_name: string; allocated_qty: number; arrived_qty: number; unit: string; selected: boolean }[]>([]);
+  const [selectedPiHistoryItem, setSelectedPiHistoryItem] = useState<any | null>(null);
   const [quotationHistory, setQuotationHistory] = useState<any[]>([]);
   const [loadingQuotation, setLoadingQuotation] = useState<boolean>(false);
   const [showNegotiateModal, setShowNegotiateModal] = useState<boolean>(false);
@@ -1426,7 +1427,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           )}
                         </td>
                         <td className="py-3 px-3 font-bold text-slate-900">
-                          {item.product_name}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPiHistoryItem(item)}
+                            className="text-left hover:text-blue-700 hover:underline cursor-pointer"
+                            title="Click to view Last Vendor Price & Last Shipment Actuals"
+                          >
+                            {item.product_name}
+                          </button>
                           {item.notes && (
                             <div className="text-[10px] text-slate-500 font-normal line-clamp-1">{item.notes}</div>
                           )}
@@ -3674,6 +3682,37 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               >
                 Confirm Arrival &amp; Generate PL
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Right-Side Product History Drawer (Last Vendor Price & Last Shipment Actuals) */}
+      {selectedPiHistoryItem && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex justify-end" onClick={() => setSelectedPiHistoryItem(null)}>
+          <div className="bg-white w-full max-w-md h-full shadow-2xl border-l border-slate-200 p-5 overflow-y-auto space-y-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{selectedPiHistoryItem.product_name}</h3>
+                <p className="text-xs text-slate-500">Vendor Price &amp; Last Shipment Details</p>
+              </div>
+              <button type="button" onClick={() => setSelectedPiHistoryItem(null)} className="text-slate-400 hover:text-slate-700 font-bold text-sm cursor-pointer">✕</button>
+            </div>
+
+            <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-2 text-xs">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">Last Price from Vendor</div>
+              <div className="flex justify-between"><span className="text-slate-600">Vendor:</span><strong className="text-slate-900">{selectedPiHistoryItem.vendor?.name || 'General Vendor'}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-600">Unit Price (INR):</span><strong className="font-mono text-slate-900">₹{Number(selectedPiHistoryItem.proforma_price || 0).toFixed(2)}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-600">Cartons / Units per Ctn:</span><strong className="font-mono text-slate-900">{selectedPiHistoryItem.cartons_count || 0} × {selectedPiHistoryItem.units_per_carton || 1}/ctn</strong></div>
+              <div className="flex justify-between"><span className="text-slate-600">Net / Gross Weight:</span><strong className="font-mono text-slate-900">{Number(selectedPiHistoryItem.net_weight_kg || 0).toFixed(2)} / {Number(selectedPiHistoryItem.gross_weight_kg || 0).toFixed(2)} KG</strong></div>
+              <div className="flex justify-between border-t border-blue-200 pt-2"><span className="text-slate-600">Total Amount:</span><strong className="font-mono text-blue-900">₹{Number(selectedPiHistoryItem.total_payable || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
+            </div>
+
+            <div className="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-2 text-xs">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800">Last Shipment Actuals &amp; Duty</div>
+              <div className="flex justify-between"><span className="text-slate-600">Customs Duty / Unit:</span><strong className="font-mono text-purple-900">LKR {Number(selectedPiHistoryItem.calculated_duty_lkr || 0).toFixed(2)}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-600">Total Duty (LKR):</span><strong className="font-mono text-purple-900">LKR {Number(selectedPiHistoryItem.total_duty_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-600">Landed Cost / Unit (Est.):</span><strong className="font-mono text-slate-900">LKR {(Number(selectedPiHistoryItem.proforma_price || 0) * 3.6 + Number(selectedPiHistoryItem.calculated_duty_lkr || 0)).toFixed(2)}</strong></div>
             </div>
           </div>
         </div>
