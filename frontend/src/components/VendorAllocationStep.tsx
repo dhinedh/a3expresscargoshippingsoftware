@@ -29,6 +29,7 @@ import {
 import { apiClient } from '../api/client';
 import { ProductSearchSelect } from './ProductSearchSelect';
 import { QuotationSimulatorModal } from './QuotationSimulatorModal';
+import { PackingStuffingDispatchPanel } from './PackingStuffingDispatchPanel';
 import type { ProductOption } from './ProductSearchSelect';
 import type {
   ShipmentCustomerRequirement,
@@ -2181,6 +2182,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       {/* TAB 5: Continuous Packing Lists */}
       {activeTab === 'packing_lists' && (
         <div className="space-y-6">
+          <PackingStuffingDispatchPanel
+            availableProducts={Array.from(new Set(proformaItems.map((pi) => pi.product_name).filter(Boolean)))}
+          />
           {/* Req 23 & 24: Per-Vendor In-Transit & Partial Delivery Status Cards */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
