@@ -28,7 +28,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [priceAdjExpanded, setPriceAdjExpanded] = useState(true);
-  type MainTabType = 'config' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'audit' | 'tracking';
+  type MainTabType = 'config' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'delivery' | 'settlement' | 'ebrc' | 'audit' | 'tracking';
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => {
     const saved = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`);
     // 'products' and 'quotations' tabs removed from pipeline — redirect to customer_alloc
@@ -953,9 +953,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     { id: 'requirements' as const, stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package },
     { id: 'customer_alloc' as const, stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users },
     { id: 'documents' as const, stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
-    { id: 'actuals' as const, stepNo: 5, title: '5. Actuals & Settlement', subtitle: 'OCR & realized profit', icon: TrendingUp },
-    { id: 'audit' as const, stepNo: 6, title: '6. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
-    { id: 'tracking' as const, stepNo: 7, title: '7. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
+    { id: 'actuals' as const, stepNo: 5, title: '5. Audit (Duty & Clearing)', subtitle: 'Incremental duty & clearing', icon: TrendingUp },
+    { id: 'delivery' as const, stepNo: 6, title: '6. Delivery (Shortage & Discount)', subtitle: 'Post-delivery stock & offers', icon: Package },
+    { id: 'settlement' as const, stepNo: 7, title: '7. Settlement (TT & Currency)', subtitle: 'White / SG / ID & TT loss', icon: DollarSign },
+    { id: 'ebrc' as const, stepNo: 8, title: '8. EBRC & Close', subtitle: 'Bank remittance & letterhead', icon: FileCheck },
+    { id: 'audit' as const, stepNo: 9, title: '9. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
+    { id: 'tracking' as const, stepNo: 10, title: '10. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
   ];
 
   const VENDOR_SUB_STEPS = [
@@ -2507,11 +2510,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             </div>
           )}
 
-          {/* Tab 5: Predicted vs Actual & OCR */}
+          {/* Tab 5: Audit (Duty & Clearing) */}
           {activeTab === 'actuals' && (
             <div className="space-y-5">
               <ShipmentSettlementPanel
                 shipmentId={shipment.id}
+                forcedStage="audit"
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
                 predictedClearingLkr={Number(shipment.sl_clearing_lkr) || 0}
                 defaultQuotedTotalLkr={Number(shipment.total_predicted_revenue_lkr) || 0}
@@ -2691,6 +2695,21 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           )}
 
           {/* Step 9: Product Removal Audit Trail (Req 15) */}
+          {(activeTab === 'delivery' || activeTab === 'settlement' || activeTab === 'ebrc') && (
+            <div className="space-y-5">
+              <ShipmentSettlementPanel
+                shipmentId={shipment.id}
+                forcedStage={activeTab}
+                predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
+                predictedClearingLkr={Number(shipment.sl_clearing_lkr) || 0}
+                defaultQuotedTotalLkr={Number(shipment.total_predicted_revenue_lkr) || 0}
+                underValuedPct={Number(shipment.colombo_invoice_margin_pct) || 30}
+                exchangeRate={Number(shipment.lkr_per_inr) || 3.61}
+                items={shipment.items || []}
+              />
+            </div>
+          )}
+
           {activeTab === 'audit' && (
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">

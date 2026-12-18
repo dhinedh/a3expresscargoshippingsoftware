@@ -16,6 +16,7 @@ type StageKey = 'audit' | 'delivery' | 'settlement' | 'ebrc';
 
 interface ShipmentSettlementPanelProps {
   shipmentId: number;
+  forcedStage?: StageKey;
   defaultQuotedTotalLkr?: number;
   predictedDutyLkr?: number;
   predictedClearingLkr?: number;
@@ -32,6 +33,7 @@ interface DeliveryRowState {
 
 export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = ({
   shipmentId,
+  forcedStage,
   defaultQuotedTotalLkr = 0,
   predictedDutyLkr = 0,
   predictedClearingLkr = 0,
@@ -39,7 +41,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   exchangeRate: defaultRate = 3.61,
   items = [],
 }) => {
-  const [activeStage, setActiveStage] = useState<StageKey>('audit');
+  const [internalStage, setActiveStage] = useState<StageKey>(forcedStage || 'audit');
+  const activeStage = forcedStage || internalStage;
 
   // Shared backend data
   const [settlements, setSettlements] = useState<any[]>([]);
@@ -235,7 +238,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
-      {/* Stage Switcher */}
+      {/* Stage Switcher (hidden when controlled by top-level shipment stage) */}
+      {!forcedStage && (
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         {stages.map((st) => {
           const active = activeStage === st.key;
@@ -256,6 +260,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           );
         })}
       </div>
+      )}
 
       {/* STAGE 1: AUDIT */}
       {activeStage === 'audit' && (
