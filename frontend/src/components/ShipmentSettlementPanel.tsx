@@ -23,6 +23,9 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   const [actualCostLkr, setActualCostLkr] = useState<number>(0);
   const [actualDutyLkr, setActualDutyLkr] = useState<number>(0);
   const [shortageDiscountLkr, setShortageDiscountLkr] = useState<number>(0);
+  const [shortQty, setShortQty] = useState<number>(0);
+  const [shortUnitPriceLkr, setShortUnitPriceLkr] = useState<number>(0);
+  const [discountLkr, setDiscountLkr] = useState<number>(0);
   const [ttLossLkr, setTtLossLkr] = useState<number>(0);
   const [settlementChannel, setSettlementChannel] = useState<string>('White');
   const [notes, setNotes] = useState<string>('');
@@ -196,22 +199,65 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           <h3 className="text-sm font-bold text-slate-900">2. Product Shortage &amp; Discount Settlement</h3>
           <p className="text-xs text-slate-500">Record damaged/short stock and offer discounts (LKR) separate from clearing expenses.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <label className="space-y-1">
-            <span className="font-bold text-slate-600">Shortage / Damaged Stock (LKR)</span>
+            <span className="font-bold text-slate-600">Short Qty</span>
             <input
               type="number"
-              step="0.01"
-              value={shortageDiscountLkr}
-              onChange={(e) => setShortageDiscountLkr(parseFloat(e.target.value) || 0)}
+              min="0"
+              value={shortQty}
+              onChange={(e) => {
+                const q = Math.max(0, parseFloat(e.target.value) || 0);
+                setShortQty(q);
+                setShortageDiscountLkr(Math.round((q * shortUnitPriceLkr + discountLkr) * 100) / 100);
+              }}
               className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
             />
           </label>
           <label className="space-y-1">
-            <span className="font-bold text-slate-600">Shortage / Offer Note</span>
+            <span className="font-bold text-slate-600">Unit Price (LKR)</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={shortUnitPriceLkr}
+              onChange={(e) => {
+                const p = Math.max(0, parseFloat(e.target.value) || 0);
+                setShortUnitPriceLkr(p);
+                setShortageDiscountLkr(Math.round((shortQty * p + discountLkr) * 100) / 100);
+              }}
+              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-600">Short Amount (LKR)</span>
+            <input
+              type="number"
+              readOnly
+              value={Math.round(shortQty * shortUnitPriceLkr * 100) / 100}
+              className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg font-mono text-right text-slate-700"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-600">Discount (LKR)</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={discountLkr}
+              onChange={(e) => {
+                const d = Math.max(0, parseFloat(e.target.value) || 0);
+                setDiscountLkr(d);
+                setShortageDiscountLkr(Math.round((shortQty * shortUnitPriceLkr + d) * 100) / 100);
+              }}
+              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-600">Reason for Discount</span>
             <input
               type="text"
-              placeholder="e.g. 5 pcs damaged, ₹50/unit offer"
+              placeholder="e.g. Aged stock, offer"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
