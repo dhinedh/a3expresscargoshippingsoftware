@@ -1929,7 +1929,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </a>
                 </div>
               </div>
-
               {/* Customer Specific Financial Summary Banner */}
               {(() => {
                 const num = (v: any) => (v === null || v === undefined || isNaN(Number(v)) ? 0 : Number(v));

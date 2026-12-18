@@ -92,21 +92,25 @@ app.use('/api/v1', traceabilityRouter);
 app.use('/api/v1', documentsRouter);
 app.use('/api/v1/quotation-simulator', quotationSimulatorRouter);
 
-// Start server
-app.listen(PORT, async () => {
-  console.log(`====================================================`);
-  console.log(`🚀 A3 Cargo Node.js API Server running on port ${PORT}`);
-  console.log(`📍 Local API URL: http://localhost:${PORT}`);
-  console.log(`====================================================`);
+// Start server (skip listen on Vercel serverless)
+if (!process.env.VERCEL) {
+  app.listen(PORT, async () => {
+    console.log(`====================================================`);
+    console.log(`🚀 A3 Cargo Node.js API Server running on port ${PORT}`);
+    console.log(`📍 Local API URL: http://localhost:${PORT}`);
+    console.log(`====================================================`);
 
-  // Connect to MongoDB Atlas and hydrate local SQLite with cloud shipments
-  connectMongo()
-    .then(async (mdb) => {
-      if (mdb) {
-        await restoreFromMongo();
-      }
-    })
-    .catch((err) => {
-      console.warn('[MongoDB Atlas Notice] Running in local SQLite mode:', err.message);
-    });
-});
+    // Connect to MongoDB Atlas and hydrate local SQLite with cloud shipments
+    connectMongo()
+      .then(async (mdb) => {
+        if (mdb) {
+          await restoreFromMongo();
+        }
+      })
+      .catch((err) => {
+        console.warn('[MongoDB Atlas Notice] Running in local SQLite mode:', err.message);
+      });
+  });
+}
+
+export default app;
