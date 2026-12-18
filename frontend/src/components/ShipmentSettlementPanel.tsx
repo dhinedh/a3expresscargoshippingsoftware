@@ -216,6 +216,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
       });
       toast.success(`Settlement #${nextSettlementNo} recorded`);
       setForeignAmount(0);
+      setDescription('');
       setTtLossLkr(0);
       await loadSettlements();
     } catch (err: any) {
@@ -617,7 +618,9 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                   <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
                     <th className="py-2 px-3">#</th>
                     <th className="py-2 px-3">Date</th>
+                    <th className="py-2 px-3">Channel</th>
                     <th className="py-2 px-3">Description</th>
+                    <th className="py-2 px-3 text-right">Amount (LKR)</th>
                     <th className="py-2 px-3 text-right">Rate</th>
                     <th className="py-2 px-3 text-right">INR Equivalent</th>
                     <th className="py-2 px-3 text-right">TT Loss (LKR)</th>
@@ -629,6 +632,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                       <td className="py-1.5 px-3 font-mono">{s.settlement_no}</td>
                       <td className="py-1.5 px-3 font-mono">{s.settlement_date}</td>
                       <td className="py-1.5 px-3 font-semibold">{s.settlement_channel || s.received_from}</td>
+                      <td className="py-1.5 px-3 text-slate-600">{s.notes || '-'}</td>
+                      <td className="py-1.5 px-3 text-right font-mono">{Number(s.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                       <td className="py-1.5 px-3 text-right font-mono">{s.exchange_rate}</td>
                       <td className="py-1.5 px-3 text-right font-mono font-bold">₹ {Number(s.amount_inr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                       <td className="py-1.5 px-3 text-right font-mono text-rose-600">{Number(s.tt_loss_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>

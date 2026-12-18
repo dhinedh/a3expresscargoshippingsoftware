@@ -2518,10 +2518,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 forcedStage="audit"
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
                 predictedClearingLkr={Number(shipment.sl_clearing_lkr) || 0}
-                defaultQuotedTotalLkr={Number(shipment.total_predicted_revenue_lkr) || 0}
+                defaultQuotedTotalLkr={totalPredictedRevenue || Number(shipment.total_predicted_revenue_lkr) || 0}
                 underValuedPct={Number(shipment.colombo_invoice_margin_pct) || 30}
                 exchangeRate={Number(shipment.lkr_per_inr) || 3.61}
-                items={shipment.items || []}
+                items={shipment.products || []}
               />
               {/* Settlement Overview & 1-Click Pre-fill Banner */}
               {(() => {
@@ -2702,10 +2702,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 forcedStage={activeTab}
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
                 predictedClearingLkr={Number(shipment.sl_clearing_lkr) || 0}
-                defaultQuotedTotalLkr={Number(shipment.total_predicted_revenue_lkr) || 0}
+                defaultQuotedTotalLkr={totalPredictedRevenue || Number(shipment.total_predicted_revenue_lkr) || 0}
                 underValuedPct={Number(shipment.colombo_invoice_margin_pct) || 30}
                 exchangeRate={Number(shipment.lkr_per_inr) || 3.61}
-                items={shipment.items || []}
+                items={shipment.products || []}
               />
             </div>
           )}
