@@ -406,7 +406,6 @@ export function ItemEntryPage() {
                 </button>
               </div>
             </form>
-      )}
           </div>
         </div>
       )}
