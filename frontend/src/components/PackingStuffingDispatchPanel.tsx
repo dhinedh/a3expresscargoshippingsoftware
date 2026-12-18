@@ -15,13 +15,34 @@ export interface PackingBatchEntry {
 }
 
 interface PackingStuffingDispatchPanelProps {
+  shipmentId?: number;
   availableProducts?: string[];
 }
 
 export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanelProps> = ({
+  shipmentId,
   availableProducts = [],
 }) => {
-  const [entries, setEntries] = useState<PackingBatchEntry[]>([]);
+  const storageKey = shipmentId ? `a3_packing_batches_${shipmentId}` : null;
+  const [entries, setEntries] = useState<PackingBatchEntry[]>(() => {
+    if (!storageKey) return [];
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  React.useEffect(() => {
+    if (storageKey) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(entries));
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [entries, storageKey]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeView, setActiveView] = useState<'packing' | 'stuffing' | 'dispatch'>('packing');
   const [dragIndex, setDragIndex] = useState<number | null>(null);

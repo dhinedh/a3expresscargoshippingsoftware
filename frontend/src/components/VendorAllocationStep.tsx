@@ -2306,7 +2306,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       {activeTab === 'packing_lists' && (
         <div className="space-y-6">
           <PackingStuffingDispatchPanel
-            availableProducts={Array.from(new Set(proformaItems.map((pi) => pi.product_name).filter(Boolean)))}
+            shipmentId={shipmentId}
+            availableProducts={Array.from(
+              new Set(
+                proformaItems
+                  .filter((pi) => piItemDecisions[pi.id] === 'APPROVED')
+                  .map((pi) => pi.product_name)
+                  .filter(Boolean)
+              )
+            )}
           />
           {/* Req 23 & 24: Per-Vendor In-Transit & Partial Delivery Status Cards */}
           {false && (
