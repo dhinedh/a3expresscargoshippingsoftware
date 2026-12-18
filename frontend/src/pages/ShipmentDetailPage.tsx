@@ -2333,7 +2333,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
                           <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                          <span>Official Invoice &amp; Bank Document</span>
+                          <span>Colombo Invoice (LKR)</span>
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
@@ -2408,26 +2408,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-1">
-                    <a
-                      href={apiClient.getIndianInvoiceUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800"
-                    >
-                      <span>Indian Invoice (INR)</span>
-                      <FileText className="w-4 h-4 text-blue-600" />
-                    </a>
-
-                    <a
-                      href={apiClient.getColomboInvoiceUrl(shipment.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between p-2.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-800"
-                    >
-                      <span>Colombo Invoice (LKR)</span>
-                      <FileText className="w-4 h-4 text-indigo-600" />
-                    </a>
-
                     <a
                       href={apiClient.getPackingListPdfUrl(shipment.id)}
                       target="_blank"
