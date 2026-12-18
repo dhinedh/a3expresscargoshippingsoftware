@@ -339,6 +339,7 @@ export interface QuotationHistoryLog {
 }
 
 export interface ShipmentVendorAllocation {
+  [x: string]: any;
   product_name: string;
   unit?: string;
   id: number;

@@ -1,43 +1,80 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
-import { Calendar, Plus, TrendingUp } from 'lucide-react';
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  DollarSign,
+  FileCheck2,
+  PackageCheck,
+  Plus,
+  TrendingUp,
+  Upload,
+} from 'lucide-react';
 import { toast } from '../utils/toast';
+
+type StageKey = 'audit' | 'delivery' | 'settlement' | 'ebrc';
 
 interface ShipmentSettlementPanelProps {
   shipmentId: number;
   defaultQuotedTotalLkr?: number;
+  predictedDutyLkr?: number;
+  predictedClearingLkr?: number;
+  underValuedPct?: number;
+  exchangeRate?: number;
+  items?: any[];
+}
+
+interface DeliveryRowState {
+  shortQty: number;
+  discountPerUnit: number;
+  reason: string;
 }
 
 export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = ({
   shipmentId,
   defaultQuotedTotalLkr = 0,
+  predictedDutyLkr = 0,
+  predictedClearingLkr = 0,
+  underValuedPct = 30,
+  exchangeRate: defaultRate = 3.61,
+  items = [],
 }) => {
+  const [activeStage, setActiveStage] = useState<StageKey>('audit');
+
+  // Shared backend data
   const [settlements, setSettlements] = useState<any[]>([]);
-  const [settlementNo, setSettlementNo] = useState<string>('1');
+  const [expenses, setExpenses] = useState<any[]>([]);
+  const [promoting, setPromoting] = useState(false);
+
+  // Stage 1A: Incremental Duty Log
+  const [dutyDate, setDutyDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [dutyCategory, setDutyCategory] = useState<string>('Duty Advance');
+  const [dutyPaidBy, setDutyPaidBy] = useState<'Us' | 'Customer'>('Us');
+  const [dutyAmount, setDutyAmount] = useState<number>(0);
+  const [dutyNotes, setDutyNotes] = useState<string>('');
+
+  // Stage 1B: Clearing Expenses Log
+  const [clearDate, setClearDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [clearCategory, setClearCategory] = useState<string>('Clearing Agent (N & Brothers)');
+  const [clearAmount, setClearAmount] = useState<number>(0);
+  const [clearNotes, setClearNotes] = useState<string>('');
+
+  // Stage 2: Delivery (Shortage & Discount per product)
+  const [deliveryEdits, setDeliveryEdits] = useState<Record<number, DeliveryRowState>>({});
+
+  // Stage 3: Settlement
   const [settlementDate, setSettlementDate] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [exchangeRate, setExchangeRate] = useState<number>(3.61);
-  const [amountLkr, setAmountLkr] = useState<number>(0);
-  const [amountInr, setAmountInr] = useState<number>(0);
-  const [receivedFrom, setReceivedFrom] = useState<string>('');
-  const [quotedTotalLkr, setQuotedTotalLkr] = useState<number>(defaultQuotedTotalLkr);
-  const [actualCostLkr, setActualCostLkr] = useState<number>(0);
-  const [actualDutyLkr, setActualDutyLkr] = useState<number>(0);
-  const [shortageDiscountLkr, setShortageDiscountLkr] = useState<number>(0);
-  const [shortQty, setShortQty] = useState<number>(0);
-  const [shortUnitPriceLkr, setShortUnitPriceLkr] = useState<number>(0);
-  const [discountLkr, setDiscountLkr] = useState<number>(0);
+  const [currency, setCurrency] = useState<string>('LKR');
+  const [exchangeRate, setExchangeRate] = useState<number>(defaultRate || 3.61);
+  const [foreignAmount, setForeignAmount] = useState<number>(0);
+  const [description, setDescription] = useState<string>('White (Direct)');
   const [ttLossLkr, setTtLossLkr] = useState<number>(0);
-  const [settlementChannel, setSettlementChannel] = useState<string>('White');
-  const [notes, setNotes] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
-  // Incremental Clearing Expense Log
-  const [expenses, setExpenses] = useState<any[]>([]);
-  const [expDate, setExpDate] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [expCategory, setExpCategory] = useState<string>('Duty Assessment');
-  const [expAmount, setExpAmount] = useState<number>(0);
-  const [expNotes, setExpNotes] = useState<string>('');
-  const [promoting, setPromoting] = useState(false);
+  // Stage 4: EBRC & Close
+  const [ebrcRemittanceId, setEbrcRemittanceId] = useState<string>('');
+  const [ebrcLetterheadName, setEbrcLetterheadName] = useState<string>('');
+  const [ebrcClosed, setEbrcClosed] = useState<boolean>(false);
 
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -54,29 +91,71 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     }
   };
 
-  const handleAddExpense = async (e: React.FormEvent) => {
+  useEffect(() => {
+    loadSettlements();
+  }, [shipmentId]);
+
+  const dutyCategories = ['Duty Advance', 'Duty Assessment', 'RTF Fine', 'Other Duty'];
+  const dutyEntries = useMemo(
+    () =>
+      expenses.filter(
+        (ex) =>
+          dutyCategories.includes(ex.category) ||
+          String(ex.category || '').toLowerCase().includes('duty') ||
+          String(ex.category || '').toLowerCase().includes('rtf')
+      ),
+    [expenses]
+  );
+  const clearingEntries = useMemo(
+    () => expenses.filter((ex) => !dutyEntries.includes(ex)),
+    [expenses, dutyEntries]
+  );
+
+  const totalDutyLogged = dutyEntries.reduce((s, x) => s + Number(x.amount_lkr || 0), 0);
+  const totalClearingLogged = clearingEntries.reduce((s, x) => s + Number(x.amount_lkr || 0), 0);
+
+  const handleAddDuty = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/clearing-expenses`, {
-        expense_date: expDate,
-        category: expCategory,
-        amount_lkr: expAmount,
-        notes: expNotes,
+        expense_date: dutyDate,
+        category: dutyCategory,
+        amount_lkr: dutyAmount,
+        notes: `[Paid by: ${dutyPaidBy}] ${dutyNotes}`.trim(),
       });
-      toast.success('Clearing expense logged');
-      setExpAmount(0);
-      setExpNotes('');
+      toast.success('Duty entry logged');
+      setDutyAmount(0);
+      setDutyNotes('');
       await loadSettlements();
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Failed to log expense');
+      toast.error(err?.response?.data?.error || 'Failed to log duty');
     }
   };
 
-  const handlePromote = async () => {
+  const handleAddClearing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/clearing-expenses`, {
+        expense_date: clearDate,
+        category: clearCategory,
+        amount_lkr: clearAmount,
+        notes: clearNotes,
+      });
+      toast.success('Clearing expense logged');
+      setClearAmount(0);
+      setClearNotes('');
+      await loadSettlements();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Failed to log clearing expense');
+    }
+  };
+
+  const handlePromoteToDelivery = async () => {
     setPromoting(true);
     try {
       await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/promote-delivery`);
-      toast.success('Promoted to Delivered / Settlement');
+      toast.success('Promoted to Delivery stage');
+      setActiveStage('delivery');
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to promote');
     } finally {
@@ -84,33 +163,56 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     }
   };
 
-  useEffect(() => {
-    loadSettlements();
-  }, [shipmentId]);
+  // Delivery calculations
+  const deliverySummary = useMemo(() => {
+    let totalQuoted = 0;
+    let totalShortage = 0;
+    let totalDiscount = 0;
+    items.forEach((it, idx) => {
+      const id = it.id ?? idx;
+      const qty = Number(it.total_units || it.quantity || 0);
+      const unitPrice = Number(it.selling_price_lkr || it.unit_price_lkr || 0);
+      const row = deliveryEdits[id] || { shortQty: 0, discountPerUnit: 0, reason: '' };
+      totalQuoted += qty * unitPrice;
+      totalShortage += row.shortQty * unitPrice;
+      totalDiscount += Math.max(0, qty - row.shortQty) * row.discountPerUnit;
+    });
+    if (totalQuoted === 0 && defaultQuotedTotalLkr > 0) {
+      totalQuoted = defaultQuotedTotalLkr;
+    }
+    const netToBeSettled = Math.max(0, totalQuoted - totalShortage - totalDiscount);
+    return { totalQuoted, totalShortage, totalDiscount, netToBeSettled };
+  }, [items, deliveryEdits, defaultQuotedTotalLkr]);
 
-  const liveProfit = quotedTotalLkr - actualCostLkr - actualDutyLkr - shortageDiscountLkr - ttLossLkr;
+  // Settlement auto-calculations
+  const nextSettlementNo = String(settlements.length + 1);
+  const autoInrEquivalent = useMemo(() => {
+    if (!foreignAmount || !exchangeRate) return 0;
+    return currency === 'LKR' ? foreignAmount / exchangeRate : foreignAmount * exchangeRate;
+  }, [foreignAmount, exchangeRate, currency]);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSaveSettlement = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
       await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/settlements`, {
-        settlement_no: settlementNo,
+        settlement_no: nextSettlementNo,
         settlement_date: settlementDate,
         exchange_rate: exchangeRate,
-        amount_lkr: amountLkr,
-        amount_inr: amountInr,
-        received_from: receivedFrom,
-        quoted_total_lkr: quotedTotalLkr,
-        actual_cost_lkr: actualCostLkr,
-        actual_duty_lkr: actualDutyLkr,
-        shortage_discount_lkr: shortageDiscountLkr,
+        amount_lkr: currency === 'LKR' ? foreignAmount : 0,
+        amount_inr: Number(autoInrEquivalent.toFixed(2)),
+        received_from: description,
+        quoted_total_lkr: deliverySummary.netToBeSettled,
+        actual_cost_lkr: totalClearingLogged,
+        actual_duty_lkr: totalDutyLogged,
+        shortage_discount_lkr: deliverySummary.totalShortage + deliverySummary.totalDiscount,
         tt_loss_lkr: ttLossLkr,
-        settlement_channel: settlementChannel,
-        notes,
+        settlement_channel: description,
+        notes: `${currency} ${foreignAmount} @ ${exchangeRate}`,
       });
-      toast.success('Settlement recorded');
-      setNotes('');
+      toast.success(`Settlement #${nextSettlementNo} recorded`);
+      setForeignAmount(0);
+      setTtLossLkr(0);
       await loadSettlements();
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to save settlement');
@@ -119,263 +221,476 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     }
   };
 
+  // EBRC calculations
+  const totalSettledLkr = settlements.reduce((s, x) => s + Number(x.amount_lkr || 0), 0);
+  const whiteDirectAmount = (deliverySummary.netToBeSettled * underValuedPct) / 100;
+  const remainingInformalAmount = Math.max(0, deliverySummary.netToBeSettled - whiteDirectAmount);
+
+  const stages: { key: StageKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'audit', label: '1. Audit (Duty & Clearing)', icon: <ClipboardCheck className="w-3.5 h-3.5" /> },
+    { key: 'delivery', label: '2. Delivery (Shortage & Discount)', icon: <PackageCheck className="w-3.5 h-3.5" /> },
+    { key: 'settlement', label: '3. Settlement (TT & Currency)', icon: <DollarSign className="w-3.5 h-3.5" /> },
+    { key: 'ebrc', label: '4. Settled → EBRC → Close', icon: <FileCheck2 className="w-3.5 h-3.5" /> },
+  ];
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-6">
-      {/* 1. Incremental Clearing Expense / Duty Log + Manual Promote */}
-      <div className="space-y-3 border-b border-slate-200 pb-5">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">1. Incremental Duty &amp; Clearing Expense Log</h3>
-            <p className="text-xs text-slate-500">
-              Total Logged: <strong className="text-slate-900">LKR {expenses.reduce((s, x) => s + Number(x.amount_lkr || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
-            </p>
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
+      {/* Stage Switcher */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        {stages.map((st) => {
+          const active = activeStage === st.key;
+          return (
+            <button
+              key={st.key}
+              type="button"
+              onClick={() => setActiveStage(st.key)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {st.icon}
+              <span>{st.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* STAGE 1: AUDIT */}
+      {activeStage === 'audit' && (
+        <div className="space-y-6">
+          {/* 1A. Incremental Duty Log */}
+          <div className="space-y-3 border-b border-slate-200 pb-5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">1A. Incremental Duty Log</h3>
+                <p className="text-xs text-slate-500">
+                  Predicted Duty: <strong className="text-slate-700">LKR {predictedDutyLkr.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  {' · '}
+                  Actual Logged: <strong className="text-blue-700">LKR {totalDutyLogged.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handlePromoteToDelivery}
+                disabled={promoting}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-50"
+              >
+                {promoting ? 'Promoting...' : 'Promote to Delivery →'}
+              </button>
+            </div>
+
+            <form onSubmit={handleAddDuty} className="grid grid-cols-1 sm:grid-cols-6 gap-2 items-end text-xs">
+              <input type="date" value={dutyDate} onChange={(e) => setDutyDate(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+              <input
+                type="text"
+                list="duty-categories-list"
+                value={dutyCategory}
+                onChange={(e) => setDutyCategory(e.target.value)}
+                placeholder="Duty category..."
+                className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+                required
+              />
+              <datalist id="duty-categories-list">
+                <option value="Duty Advance" />
+                <option value="Duty Assessment" />
+                <option value="RTF Fine" />
+                <option value="Other Duty" />
+              </datalist>
+              <select value={dutyPaidBy} onChange={(e) => setDutyPaidBy(e.target.value as 'Us' | 'Customer')} className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+                <option value="Us">Paid by Us</option>
+                <option value="Customer">Paid by Customer</option>
+              </select>
+              <input type="number" step="0.01" placeholder="Amount (LKR)" value={dutyAmount || ''} onChange={(e) => setDutyAmount(parseFloat(e.target.value) || 0)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" required />
+              <input type="text" placeholder="Reason / Note" value={dutyNotes} onChange={(e) => setDutyNotes(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+              <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg cursor-pointer flex items-center justify-center gap-1">
+                <Plus className="w-3.5 h-3.5" /> Add Duty
+              </button>
+            </form>
+
+            {dutyEntries.length > 0 && (
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                      <th className="py-2 px-3">Date</th>
+                      <th className="py-2 px-3">Category</th>
+                      <th className="py-2 px-3">Note</th>
+                      <th className="py-2 px-3 text-right">Amount (LKR)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {dutyEntries.map((ex) => (
+                      <tr key={ex.id}>
+                        <td className="py-1.5 px-3 font-mono">{ex.expense_date}</td>
+                        <td className="py-1.5 px-3 font-semibold">{ex.category}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{ex.notes || '-'}</td>
+                        <td className="py-1.5 px-3 text-right font-mono font-bold">{Number(ex.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={handlePromote}
-            disabled={promoting}
-            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-50"
-          >
-            {promoting ? 'Promoting...' : 'Promote to Delivery / Settlement'}
-          </button>
+
+          {/* 1B. Clearing Expenses Log */}
+          <div className="space-y-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">1B. Clearing Expenses Log</h3>
+              <p className="text-xs text-slate-500">
+                Predicted Clearing: <strong className="text-slate-700">LKR {predictedClearingLkr.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                {' · '}
+                Actual Logged: <strong className="text-emerald-700">LKR {totalClearingLogged.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+              </p>
+            </div>
+
+            <form onSubmit={handleAddClearing} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end text-xs">
+              <input type="date" value={clearDate} onChange={(e) => setClearDate(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+              <input
+                type="text"
+                list="clearing-categories-list"
+                value={clearCategory}
+                onChange={(e) => setClearCategory(e.target.value)}
+                placeholder="Clearing category..."
+                className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+                required
+              />
+              <datalist id="clearing-categories-list">
+                <option value="Clearing Agent (N & Brothers)" />
+                <option value="Port / Demurrage" />
+                <option value="Transport / Unloading" />
+                <option value="Other Clearing Expense" />
+              </datalist>
+              <input type="number" step="0.01" placeholder="Amount (LKR)" value={clearAmount || ''} onChange={(e) => setClearAmount(parseFloat(e.target.value) || 0)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" required />
+              <input type="text" placeholder="Bill Ref / Note" value={clearNotes} onChange={(e) => setClearNotes(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+              <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg cursor-pointer flex items-center justify-center gap-1">
+                <Plus className="w-3.5 h-3.5" /> Add Clearing
+              </button>
+            </form>
+
+            {clearingEntries.length > 0 && (
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                      <th className="py-2 px-3">Date</th>
+                      <th className="py-2 px-3">Category</th>
+                      <th className="py-2 px-3">Bill Ref / Note</th>
+                      <th className="py-2 px-3 text-right">Amount (LKR)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {clearingEntries.map((ex) => (
+                      <tr key={ex.id}>
+                        <td className="py-1.5 px-3 font-mono">{ex.expense_date}</td>
+                        <td className="py-1.5 px-3 font-semibold">{ex.category}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{ex.notes || '-'}</td>
+                        <td className="py-1.5 px-3 text-right font-mono font-bold">{Number(ex.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
+      )}
 
-        <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end text-xs">
-          <input type="date" value={expDate} onChange={(e) => setExpDate(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
-          <input
-            type="text"
-            list="expense-categories-list"
-            value={expCategory}
-            onChange={(e) => setExpCategory(e.target.value)}
-            placeholder="Search or type category..."
-            className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
-            required
-          />
-          <datalist id="expense-categories-list">
-            <option value="Duty Assessment" />
-            <option value="RTF Fine" />
-            <option value="Clearing Agent (N & Brothers)" />
-            <option value="Other Expense" />
-            {Array.from(new Set(expenses.map((ex) => ex.category).filter(Boolean))).map((cat: any) => (
-              <option key={cat} value={cat} />
-            ))}
-          </datalist>
-          <input type="number" step="0.01" placeholder="Amount (LKR)" value={expAmount} onChange={(e) => setExpAmount(parseFloat(e.target.value) || 0)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-          <input type="text" placeholder="Reason / Note" value={expNotes} onChange={(e) => setExpNotes(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
-          <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg cursor-pointer">
-            + Add Entry
-          </button>
-        </form>
+      {/* STAGE 2: DELIVERY (SHORTAGE & DISCOUNT) */}
+      {activeStage === 'delivery' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">2. Delivery — Product Shortage &amp; Discount</h3>
+              <p className="text-xs text-slate-500">Enter short quantities and per-unit discounts (LKR) to calculate the final Net To Be Settled amount.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveStage('settlement')}
+              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer"
+            >
+              Proceed to Settlement →
+            </button>
+          </div>
 
-        {expenses.length > 0 && (
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
-                  <th className="py-2 px-3">Date</th>
-                  <th className="py-2 px-3">Category</th>
-                  <th className="py-2 px-3">Note</th>
-                  <th className="py-2 px-3 text-right">Amount (LKR)</th>
+                  <th className="py-2 px-3">Product</th>
+                  <th className="py-2 px-3 text-right">Qty</th>
+                  <th className="py-2 px-3 text-right">Unit Price (LKR)</th>
+                  <th className="py-2 px-3 text-right">Short Qty</th>
+                  <th className="py-2 px-3 text-right">Short Amt (LKR)</th>
+                  <th className="py-2 px-3 text-right">Discount / Unit</th>
+                  <th className="py-2 px-3">Reason</th>
+                  <th className="py-2 px-3 text-right">To Be Settled (LKR)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {expenses.map((ex) => (
-                  <tr key={ex.id}>
-                    <td className="py-1.5 px-3 font-mono">{ex.expense_date}</td>
-                    <td className="py-1.5 px-3 font-semibold">{ex.category}</td>
-                    <td className="py-1.5 px-3 text-slate-600">{ex.notes || '-'}</td>
-                    <td className="py-1.5 px-3 text-right font-mono font-bold">{Number(ex.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-4 text-center text-slate-400">No items in this shipment yet.</td>
                   </tr>
-                ))}
+                ) : (
+                  items.map((it, idx) => {
+                    const id = it.id ?? idx;
+                    const qty = Number(it.total_units || it.quantity || 0);
+                    const unitPrice = Number(it.selling_price_lkr || it.unit_price_lkr || 0);
+                    const row = deliveryEdits[id] || { shortQty: 0, discountPerUnit: 0, reason: '' };
+                    const shortAmt = row.shortQty * unitPrice;
+                    const discAmt = Math.max(0, qty - row.shortQty) * row.discountPerUnit;
+                    const rowSettled = Math.max(0, qty * unitPrice - shortAmt - discAmt);
+
+                    const updateRow = (patch: Partial<DeliveryRowState>) => {
+                      setDeliveryEdits((prev) => ({
+                        ...prev,
+                        [id]: { ...row, ...patch },
+                      }));
+                    };
+
+                    return (
+                      <tr key={id}>
+                        <td className="py-1.5 px-3 font-semibold text-slate-800">{it.product_name || it.name || `Item #${idx + 1}`}</td>
+                        <td className="py-1.5 px-3 text-right font-mono">{qty}</td>
+                        <td className="py-1.5 px-3 text-right font-mono">{unitPrice.toFixed(2)}</td>
+                        <td className="py-1.5 px-3 text-right">
+                          <input
+                            type="number"
+                            min={0}
+                            max={qty}
+                            value={row.shortQty || ''}
+                            onChange={(e) => updateRow({ shortQty: parseFloat(e.target.value) || 0 })}
+                            className="w-20 px-2 py-1 border border-slate-300 rounded text-right font-mono"
+                          />
+                        </td>
+                        <td className="py-1.5 px-3 text-right font-mono text-rose-600">{shortAmt.toFixed(2)}</td>
+                        <td className="py-1.5 px-3 text-right">
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={row.discountPerUnit || ''}
+                            onChange={(e) => updateRow({ discountPerUnit: parseFloat(e.target.value) || 0 })}
+                            className="w-20 px-2 py-1 border border-slate-300 rounded text-right font-mono"
+                          />
+                        </td>
+                        <td className="py-1.5 px-3">
+                          <input
+                            type="text"
+                            placeholder="Reason..."
+                            value={row.reason}
+                            onChange={(e) => updateRow({ reason: e.target.value })}
+                            className="w-32 px-2 py-1 border border-slate-300 rounded"
+                          />
+                        </td>
+                        <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{rowSettled.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
 
-      {/* 2. Product Shortage & Discount Settlement */}
-      <div className="space-y-3 border-b border-slate-200 pb-5">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">2. Product Shortage &amp; Discount Settlement</h3>
-          <p className="text-xs text-slate-500">Record damaged/short stock and offer discounts (LKR) separate from clearing expenses.</p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-          <label className="space-y-1">
-            <span className="font-bold text-slate-600">Short Qty</span>
-            <input
-              type="number"
-              min="0"
-              value={shortQty}
-              onChange={(e) => {
-                const q = Math.max(0, parseFloat(e.target.value) || 0);
-                setShortQty(q);
-                setShortageDiscountLkr(Math.round((q * shortUnitPriceLkr + discountLkr) * 100) / 100);
-              }}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="font-bold text-slate-600">Unit Price (LKR)</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={shortUnitPriceLkr}
-              onChange={(e) => {
-                const p = Math.max(0, parseFloat(e.target.value) || 0);
-                setShortUnitPriceLkr(p);
-                setShortageDiscountLkr(Math.round((shortQty * p + discountLkr) * 100) / 100);
-              }}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="font-bold text-slate-600">Short Amount (LKR)</span>
-            <input
-              type="number"
-              readOnly
-              value={Math.round(shortQty * shortUnitPriceLkr * 100) / 100}
-              className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg font-mono text-right text-slate-700"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="font-bold text-slate-600">Discount (LKR)</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={discountLkr}
-              onChange={(e) => {
-                const d = Math.max(0, parseFloat(e.target.value) || 0);
-                setDiscountLkr(d);
-                setShortageDiscountLkr(Math.round((shortQty * shortUnitPriceLkr + d) * 100) / 100);
-              }}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="font-bold text-slate-600">Reason for Discount</span>
-            <input
-              type="text"
-              placeholder="e.g. Aged stock, offer"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-            />
-          </label>
-        </div>
-      </div>
-
-      {/* 3. Date-Based Price Settlement & Actual P&L */}
-      <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-emerald-600" />
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">3. Date-Based Price Settlement &amp; Actual P&amp;L</h3>
-            <p className="text-xs text-slate-500">Record White / Singapore / Indonesia settlement, TT loss, and actuals by date.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+            <div>
+              <span className="text-slate-500 block">Quoted Total</span>
+              <strong className="font-mono text-slate-900">LKR {deliverySummary.totalQuoted.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Total Shortages</span>
+              <strong className="font-mono text-rose-600">- LKR {deliverySummary.totalShortage.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Total Discounts</span>
+              <strong className="font-mono text-amber-600">- LKR {deliverySummary.totalDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Net To Be Settled</span>
+              <strong className="font-mono text-emerald-700 text-sm">LKR {deliverySummary.netToBeSettled.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
           </div>
-        </div>
-        <div className={`px-3 py-1 rounded-lg text-xs font-bold ${liveProfit >= 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
-          Live Profit: LKR {liveProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </div>
-      </div>
-
-      <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-xs">
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Settlement No</span>
-          <input type="text" value={settlementNo} onChange={(e) => setSettlementNo(e.target.value)} placeholder="1" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600 block">Date</span>
-          <input type="date" value={settlementDate} onChange={(e) => setSettlementDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Rate (LKR/INR)</span>
-          <input
-            type="number"
-            step="0.01"
-            value={exchangeRate}
-            onChange={(e) => {
-              const r = parseFloat(e.target.value) || 0;
-              setExchangeRate(r);
-              if (r > 0 && amountLkr > 0) setAmountInr(Math.round((amountLkr / r) * 100) / 100);
-            }}
-            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">LKR</span>
-          <input
-            type="number"
-            step="0.01"
-            value={amountLkr}
-            onChange={(e) => {
-              const lkr = parseFloat(e.target.value) || 0;
-              setAmountLkr(lkr);
-              if (exchangeRate > 0) setAmountInr(Math.round((lkr / exchangeRate) * 100) / 100);
-            }}
-            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">INR</span>
-          <input type="number" step="0.01" value={amountInr} onChange={(e) => setAmountInr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">FROM</span>
-          <input type="text" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} placeholder="Customer / Agent" className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Actual Cost (LKR)</span>
-          <input type="number" step="0.01" value={actualCostLkr} onChange={(e) => setActualCostLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">Actual Duty (LKR)</span>
-          <input type="number" step="0.01" value={actualDutyLkr} onChange={(e) => setActualDutyLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <label className="space-y-1">
-          <span className="font-bold text-slate-600">TT Loss (LKR)</span>
-          <input type="number" step="0.01" value={ttLossLkr} onChange={(e) => setTtLossLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
-        </label>
-        <button type="submit" disabled={saving} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50">
-          <Plus className="w-3.5 h-3.5" />
-          <span>{saving ? 'Saving...' : 'Record Settlement'}</span>
-        </button>
-      </form>
-
-      {settlements.length > 0 && (
-        <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
-                <th className="py-2 px-3">No</th>
-                <th className="py-2 px-3">Date</th>
-                <th className="py-2 px-3 text-right">Rate</th>
-                <th className="py-2 px-3 text-right">LKR</th>
-                <th className="py-2 px-3 text-right">INR</th>
-                <th className="py-2 px-3">FROM</th>
-                <th className="py-2 px-3 text-right">Actual Profit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {settlements.map((s) => (
-                <tr key={s.id}>
-                  <td className="py-2 px-3 font-mono">{s.settlement_no || s.id}</td>
-                  <td className="py-2 px-3 font-mono">{s.settlement_date}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.exchange_rate || 0).toFixed(2)}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.amount_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                  <td className="py-2 px-3 text-right font-mono">{Number(s.amount_inr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                  <td className="py-2 px-3">{s.received_from || '-'}</td>
-                  <td className={`py-2 px-3 text-right font-mono font-bold ${Number(s.actual_profit_lkr) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                    {Number(s.actual_profit_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
 
+      {/* STAGE 3: SETTLEMENT */}
+      {activeStage === 'settlement' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-600" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">3. Settlement (TT &amp; Foreign Currency)</h3>
+                <p className="text-xs text-slate-500">
+                  To Be Settled: <strong>LKR {deliverySummary.netToBeSettled.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  {' · '}
+                  Settled So Far: <strong className="text-emerald-700">LKR {totalSettledLkr.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveStage('ebrc')}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg cursor-pointer"
+            >
+              Mark as Settled → EBRC
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveSettlement} className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Settlement No (Auto)</label>
+              <input type="text" value={nextSettlementNo} readOnly className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg font-mono text-slate-500" />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Date</label>
+              <input type="date" value={settlementDate} onChange={(e) => setSettlementDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" required />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Foreign Currency</label>
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+                <option value="LKR">LKR (Sri Lankan Rupee)</option>
+                <option value="USD">USD (US Dollar)</option>
+                <option value="SGD">SGD (Singapore Dollar)</option>
+                <option value="EUR">EUR (Euro)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Rate ({currency}/INR)</label>
+              <input type="number" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Amount ({currency})</label>
+              <input type="number" step="0.01" value={foreignAmount || ''} onChange={(e) => setForeignAmount(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" required />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">INR Equivalent (Auto)</label>
+              <input type="text" value={`₹ ${autoInrEquivalent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} readOnly className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg font-mono text-right text-slate-700" />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Description / Channel</label>
+              <input
+                type="text"
+                list="settlement-desc-list"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="White / Singapore / Hundial..."
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+              />
+              <datalist id="settlement-desc-list">
+                <option value="White (Direct)" />
+                <option value="Singapore" />
+                <option value="Indonesia" />
+                <option value="Hundial (Cash)" />
+              </datalist>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">TT Loss (LKR)</label>
+              <input type="number" step="0.01" value={ttLossLkr || ''} onChange={(e) => setTtLossLkr(parseFloat(e.target.value) || 0)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-right" />
+            </div>
+            <div className="sm:col-span-4 flex justify-end">
+              <button type="submit" disabled={saving} className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer disabled:opacity-50">
+                {saving ? 'Saving...' : '+ Record Settlement'}
+              </button>
+            </div>
+          </form>
+
+          {settlements.length > 0 && (
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                    <th className="py-2 px-3">#</th>
+                    <th className="py-2 px-3">Date</th>
+                    <th className="py-2 px-3">Description</th>
+                    <th className="py-2 px-3 text-right">Rate</th>
+                    <th className="py-2 px-3 text-right">INR Equivalent</th>
+                    <th className="py-2 px-3 text-right">TT Loss (LKR)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {settlements.map((s) => (
+                    <tr key={s.id}>
+                      <td className="py-1.5 px-3 font-mono">{s.settlement_no}</td>
+                      <td className="py-1.5 px-3 font-mono">{s.settlement_date}</td>
+                      <td className="py-1.5 px-3 font-semibold">{s.settlement_channel || s.received_from}</td>
+                      <td className="py-1.5 px-3 text-right font-mono">{s.exchange_rate}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold">₹ {Number(s.amount_inr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td className="py-1.5 px-3 text-right font-mono text-rose-600">{Number(s.tt_loss_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STAGE 4: EBRC & CLOSE */}
+      {activeStage === 'ebrc' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">4. Settled → EBRC → Close</h3>
+              <p className="text-xs text-slate-500">Track White (Under-Valued) inward remittance vs. remaining settlement and attach EBRC letterhead.</p>
+            </div>
+            {ebrcClosed && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Shipment Closed
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <span className="text-slate-500 block">White / Direct (Under-Valued {underValuedPct}%)</span>
+              <strong className="font-mono text-slate-900 text-sm">LKR {whiteDirectAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <span className="text-slate-500 block">Remaining (Singapore / Indonesia / Other)</span>
+              <strong className="font-mono text-indigo-700 text-sm">LKR {remainingInformalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Bank Remittance / HDFC ID</label>
+              <input
+                type="text"
+                placeholder="e.g. HDFC-EBRC-2026-001"
+                value={ebrcRemittanceId}
+                onChange={(e) => setEbrcRemittanceId(e.target.value)}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Company Letterhead (PDF/Image)</label>
+              <label className="flex items-center gap-2 px-3 py-1.5 border border-dashed border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
+                <Upload className="w-3.5 h-3.5 text-slate-500" />
+                <span className="truncate text-slate-600">{ebrcLetterheadName || 'Upload Letterhead...'}</span>
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => setEbrcLetterheadName(e.target.files?.[0]?.name || '')}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEbrcClosed(true);
+                toast.success('EBRC recorded — Shipment marked as Closed');
+              }}
+              className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg cursor-pointer"
+            >
+              {ebrcClosed ? 'EBRC Completed (Closed)' : 'Complete EBRC & Close'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

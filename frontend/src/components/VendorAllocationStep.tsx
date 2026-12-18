@@ -1083,11 +1083,19 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       const reqAllocations = allocations.filter(a => a.requirement_id === req.id);
                       const favVendor = lastVendor || (matchingVendors.length > 0 ? matchingVendors[0] : (vendors.length > 0 ? vendors[0] : null));
 
+                      const isLicensed = Boolean((req as any).is_licensed || (req as any).license_required);
+                      const ltpPrice = (matchData as any)?.last_traded_price ?? (req as any).last_price_inr ?? (req as any).unit_price_inr;
+
                       return (
-                        <tr key={req.id} className="hover:bg-blue-50/40 transition-colors">
+                        <tr key={req.id} className={`${isLicensed ? 'bg-amber-50/60 hover:bg-amber-100/50' : 'hover:bg-blue-50/40'} transition-colors`}>
                           <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
                           <td className="py-2.5 px-3">
-                            <div className="font-bold text-slate-900">{req.product_name}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900">{req.product_name}</span>
+                              {isLicensed && (
+                                <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-amber-200 text-amber-900 rounded">Licensed</span>
+                              )}
+                            </div>
                             <div className="text-[10px] text-slate-500">
                               {req.customer?.name || 'Standard Customer'}
                               {req.hsn_code ? ` • HSN ${req.hsn_code}` : ''}
@@ -1112,7 +1120,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-md font-semibold">
                                 <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
-                                Pending
+                                {ltpPrice ? `LTP: ₹${Number(ltpPrice).toLocaleString()}` : 'Pending (LTP: —)'}
                               </span>
                             )}
                           </td>
@@ -1378,14 +1386,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                      <th className="py-3 px-3">Vendor</th>
                       <th className="py-3 px-3">Product Name</th>
-                      <th className="py-3 px-3 text-center">Cartons</th>
                       <th className="py-3 px-3 text-center">Units / Ctn</th>
                       <th className="py-3 px-3 text-center">Total Qty</th>
-                      <th className="py-3 px-3 text-right">Unit Wt</th>
-                      <th className="py-3 px-3 text-right">Net Wt (KG)</th>
-                      <th className="py-3 px-3 text-right">Gross Wt (KG)</th>
                       <th className="py-3 px-3 text-right">Unit Price</th>
                       <th className="py-3 px-3 text-right text-purple-900 bg-purple-50/80 font-extrabold">Duty (LKR)</th>
                       <th className="py-3 px-3 text-right text-blue-950 bg-blue-50/80 font-extrabold">Total Amount</th>
@@ -1393,7 +1396,36 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {proformaItems.map(item => {
+                    {Object.entries(
+                      proformaItems.reduce<Record<string, { vendorName: string; vendorCode?: string; items: typeof proformaItems }>>((acc, item) => {
+                        const key = String(item.vendor_id || 'unassigned');
+                        if (!acc[key]) {
+                          acc[key] = {
+                            vendorName: item.vendor?.name || `Vendor #${item.vendor_id}`,
+                            vendorCode: item.vendor?.code,
+                            items: [],
+                          };
+                        }
+                        acc[key].items.push(item);
+                        return acc;
+                      }, {})
+                    ).map(([vendorKey, group]) => (
+                      <React.Fragment key={vendorKey}>
+                        <tr className="bg-slate-100/80 border-y border-slate-200">
+                          <td colSpan={7} className="py-2 px-3">
+                            <div className="flex items-center gap-2">
+                              <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                              <span className="font-bold text-slate-900 text-xs">{group.vendorName}</span>
+                              {group.vendorCode && (
+                                <span className="text-[10px] font-mono text-slate-500">({group.vendorCode})</span>
+                              )}
+                              <span className="ml-auto text-[10px] font-semibold text-slate-500">
+                                {group.items.length} item{group.items.length !== 1 ? 's' : ''}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                        {group.items.map(item => {
                       const totalQty = Math.abs(Number(item.proforma_qty) || 0);
                       let unitWt = Math.abs(Number(item.unit_weight_val) || 0);
                       if (unitWt <= 0 && item.product_name) {
@@ -1406,28 +1438,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           unitWt = 1.0;
                         }
                       }
-                      const rawNetWt = Math.abs(item.net_weight_kg || 0);
-                      const netWt = rawNetWt > 0 ? rawNetWt : (totalQty * unitWt);
-                      const rawGrossWt = Math.abs(item.gross_weight_kg || 0);
-                      const grossWt = rawGrossWt > 0 ? rawGrossWt : Number((netWt * 1.05).toFixed(2));
                       const rawTotal = Number(item.total_payable) || 0;
                       const rawUnitPrice = Number(item.proforma_price) || 0;
                       const lineTotal = rawTotal > 0 ? rawTotal : (totalQty * rawUnitPrice);
                       const unitPrice = rawUnitPrice > 0 ? rawUnitPrice : (totalQty > 0 && lineTotal > 0 ? lineTotal / totalQty : 0);
-                      const pricePerKg = netWt > 0 ? (lineTotal / netWt) : (unitWt > 0 ? (unitPrice / unitWt) : 0);
                       const currSymbol = item.currency === 'USD' ? '$' : '₹';
 
                       return (
                         <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
-                          <td className="py-3 px-3 font-semibold text-slate-800">
-                            <div className="flex items-center gap-1.5">
-                              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>{item.vendor?.name || `Vendor #${item.vendor_id}`}</span>
-                            </div>
-                            {item.vendor?.code && (
-                              <div className="text-[10px] font-mono text-slate-400 font-normal">{item.vendor.code}</div>
-                            )}
-                          </td>
                           <td className="py-3 px-3 font-bold text-slate-900">
                             <button
                               type="button"
@@ -1437,12 +1455,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             >
                               {item.product_name}
                             </button>
-                            {item.notes && (
-                              <div className="text-[10px] text-slate-500 font-normal line-clamp-1">{item.notes}</div>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
-                            {item.cartons_count}
+                            <div className="text-[10px] text-slate-500 font-normal mt-0.5">
+                              {item.cartons_count || 0} ctns · {unitWt} {item.unit_weight_unit || 'KG'}/unit
+                              {item.notes ? ` · ${item.notes}` : ''}
+                            </div>
                           </td>
                           <td className="py-3 px-3 text-center">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono text-[11px] font-bold">
@@ -1453,17 +1469,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 whitespace-nowrap">
                             {totalQty.toLocaleString('en-US')} <span className="text-[10px] text-slate-500 font-semibold">{(item as any).unit_type || 'PCS'}</span>
                           </td>
-                          <td className="py-3 px-3 text-right font-mono font-semibold">
-                            {unitWt} {item.unit_weight_unit || 'KG'}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40">
-                            {(Number(netWt) || 0).toFixed(2)} KG
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono font-semibold text-slate-600">
-                            {(Number(grossWt) || 0).toFixed(2)} KG
-                          </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                            {currSymbol}{(Number(unitPrice) || 0).toFixed(2)}
+                            {unitPrice > 0 ? `${currSymbol}${unitPrice.toFixed(2)}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
                             {Number(item.calculated_duty_lkr) > 0 ? (
@@ -1478,7 +1485,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             )}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
-                            {currSymbol}{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-center">
                             <div className="flex items-center justify-center gap-1">
@@ -1503,6 +1510,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         </tr>
                       );
                     })}
+                      </React.Fragment>
+                    ))}
                   </tbody>
                   <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900 text-xs">
                     <tr>
