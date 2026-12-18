@@ -2635,7 +2635,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-purple-600 font-semibold text-sm">
                     <Sparkles className="w-4 h-4" />
-                    <span>STEP 15 &bull; AUTOMATED PDF INVOICE READER / OCR</span>
+                    <span>AUTOMATED PDF INVOICE READER / OCR</span>
                   </div>
                   <p className="text-xs text-slate-500">
                     Upload vendor duty bills or customs clearing invoices (PDF) to auto-extract actual duty & cost figures.
@@ -2763,7 +2763,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('audit')}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span>View Step 9: Product Removal Audit Trail</span>
+                  <span>Next: Step 6: Audit Trail</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
