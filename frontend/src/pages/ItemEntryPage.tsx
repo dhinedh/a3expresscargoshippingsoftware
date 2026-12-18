@@ -300,11 +300,11 @@ export function ItemEntryPage() {
             <PackagePlus className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white tracking-wide flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-900 tracking-wide flex items-center gap-2">
               <span>Item Master & Favorites</span>
               <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
             </h2>
-            <p className="text-xs text-slate-400">Manage saved product master catalog & auto-fill settings</p>
+            <p className="text-xs text-slate-500">Manage saved product master catalog & auto-fill settings</p>
           </div>
         </div>
 
