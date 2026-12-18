@@ -98,6 +98,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     return () => window.removeEventListener('storage', handleStorage);
   }, [shipmentId, activeTab]);
 
+  const [piItemDecisions, setPiItemDecisions] = useState<Record<number, 'APPROVED' | 'NEGOTIATED' | 'REMOVED'>>({});
+
   // Preliminary Quotation & Customer Approval State
   const [quotationItems, setQuotationItems] = useState<any[]>([]);
   const [selectedQuoteIds, setSelectedQuoteIds] = useState<number[]>([]);
@@ -1393,6 +1395,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <th className="py-3 px-3 text-right">Unit Price</th>
                       <th className="py-3 px-3 text-right text-purple-900 bg-purple-50/80 font-extrabold">Duty (LKR)</th>
                       <th className="py-3 px-3 text-right text-blue-950 bg-blue-50/80 font-extrabold">Total Amount</th>
+                      <th className="py-3 px-3 text-center">Decision</th>
                       <th className="py-3 px-3 text-center">Actions</th>
                     </tr>
                   </thead>
@@ -1413,7 +1416,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     ).map(([vendorKey, group]) => (
                       <React.Fragment key={vendorKey}>
                         <tr className="bg-slate-100/80 border-y border-slate-200">
-                          <td colSpan={7} className="py-2 px-3">
+                          <td colSpan={8} className="py-2 px-3">
                             <div className="flex items-center gap-2">
                               <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                               <span className="font-bold text-slate-900 text-xs">{group.vendorName}</span>
@@ -1487,6 +1490,39 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
                             {lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
+                          </td>
+                          <td className="py-3 px-2 text-center">
+                            <div className="inline-flex items-center gap-1 flex-wrap justify-center">
+                              <button
+                                type="button"
+                                onClick={() => setPiItemDecisions((prev) => ({ ...prev, [item.id]: 'APPROVED' }))}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                  piItemDecisions[item.id] === 'APPROVED'
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                }`}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPiModal(item)}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                  piItemDecisions[item.id] === 'NEGOTIATED'
+                                    ? 'bg-amber-600 text-white border-amber-600'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                }`}
+                              >
+                                Modify / Negotiate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePiItem(item.id)}
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </div>
                           </td>
                           <td className="py-3 px-3 text-center">
                             <div className="flex items-center justify-center gap-1">
