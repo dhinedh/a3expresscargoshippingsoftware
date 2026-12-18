@@ -2058,6 +2058,58 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             </button>
           </div>
 
+          {/* Approved Products Ready for Advance Payment */}
+          {(() => {
+            const approvedItems = proformaItems.filter((pi) => piItemDecisions[pi.id] === 'APPROVED');
+            if (approvedItems.length === 0) {
+              return (
+                <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-amber-800">
+                  No items marked <strong>Approve</strong> in 3.2 Vendor Proforma yet. Approve specific items in 3.2 to pay for them here without waiting for pending items.
+                </div>
+              );
+            }
+            return (
+              <div className="border border-emerald-200 rounded-xl overflow-hidden bg-emerald-50/30">
+                <div className="px-3 py-2 bg-emerald-100/70 border-b border-emerald-200 flex items-center justify-between text-xs">
+                  <span className="font-bold text-emerald-900">Approved Products ({approvedItems.length}) — Ready for Advance Payment</span>
+                </div>
+                <div className="divide-y divide-emerald-100">
+                  {approvedItems.map((item) => {
+                    const lineTotal = Number(item.total_payable) || (Number(item.proforma_qty || 0) * Number(item.proforma_price || 0));
+                    return (
+                      <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                          <span className="font-bold text-slate-900">{item.product_name}</span>
+                          <span className="ml-2 text-[10px] text-slate-500">{item.vendor?.name || `Vendor #${item.vendor_id}`}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono font-bold text-slate-800">₹{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaymentForm((prev) => ({
+                                ...prev,
+                                vendor_id: item.vendor_id,
+                                total_purchase_amount: lineTotal,
+                                advance_paid: lineTotal,
+                                payment_ref: 'TT-' + Math.floor(100000 + Math.random() * 900000),
+                                notes: `[${new Date().toISOString().slice(0, 10)}] Advance for ${item.product_name}`,
+                              }));
+                              setShowPaymentModal(true);
+                            }}
+                            className="px-2.5 py-1 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-lg cursor-pointer text-[11px]"
+                          >
+                            Pay Advance
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
           {paymentSummaryList.length === 0 ? (
             <div className="p-8 bg-slate-50 border border-slate-200/80 rounded-xl text-center text-slate-500 text-xs space-y-2">
               <CreditCard className="w-8 h-8 text-purple-300 mx-auto" />
@@ -3295,6 +3347,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
+                  <input
+                    type="date"
+                    defaultValue={new Date().toISOString().slice(0, 10)}
+                    onChange={e => setPaymentForm({ ...paymentForm, notes: `[${e.target.value}] ${paymentForm.notes || ''}`.trim() })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Total Purchase Amount *</label>
                   <input
