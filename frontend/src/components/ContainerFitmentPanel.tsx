@@ -182,9 +182,35 @@ export const ContainerFitmentPanel: React.FC<ContainerFitmentPanelProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rows.map((r, idx) => (
-              <tr key={r.id} className={r.hold_for_next ? 'opacity-50 bg-slate-50' : ''}>
-                <td className="py-1.5 px-2 font-medium text-slate-800">{r.product_name}</td>
+            {(() => {
+              const spec = CONTAINER_SPECS[containerType] || CONTAINER_SPECS['20FT'];
+              let runningCbm = 0;
+              let runningKg = 0;
+              return rows.map((r, idx) => {
+                const l = Number(r.carton_length_cm) || 0;
+                const w = Number(r.carton_width_cm) || 0;
+                const h = Number(r.carton_height_cm) || 0;
+                const qty = Number(r.no_bags) || 0;
+                const rowCbm = (l > 0 && w > 0 && h > 0) ? ((l * w * h) / 1_000_000) * qty : 0;
+                const rowKg = (Number(r.net_weight_kg) || 0);
+                let isOverflowRow = false;
+                if (!r.hold_for_next) {
+                  runningCbm += rowCbm;
+                  runningKg += rowKg;
+                  if (runningCbm > spec.maxCbm || runningKg > spec.maxKg) {
+                    isOverflowRow = true;
+                  }
+                }
+                return (
+              <tr key={r.id} className={r.hold_for_next ? 'opacity-50 bg-slate-50' : isOverflowRow ? 'bg-rose-50/90 text-rose-950' : ''}>
+                <td className="py-1.5 px-2 font-medium text-slate-800">
+                  {r.product_name}
+                  {isOverflowRow && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-rose-100 text-rose-700 border border-rose-300 rounded text-[10px] font-bold">
+                      Exceeds {containerType}
+                    </span>
+                  )}
+                </td>
                 <td className="py-1.5 px-2 text-right">
                   <div className="inline-flex items-center gap-1">
                     <button
@@ -257,7 +283,9 @@ export const ContainerFitmentPanel: React.FC<ContainerFitmentPanelProps> = ({
                   </button>
                 </td>
               </tr>
-            ))}
+                );
+              });
+            })()}
           </tbody>
         </table>
       </div>
