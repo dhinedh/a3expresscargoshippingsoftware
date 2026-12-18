@@ -1395,7 +1395,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <th className="py-3 px-3 text-right">Unit Price</th>
                       <th className="py-3 px-3 text-right text-purple-900 bg-purple-50/80 font-extrabold">Duty (LKR)</th>
                       <th className="py-3 px-3 text-right text-blue-950 bg-blue-50/80 font-extrabold">Total Amount</th>
-                      <th className="py-3 px-3 text-center">Decision</th>
                       <th className="py-3 px-3 text-center">Actions</th>
                     </tr>
                   </thead>
@@ -1416,7 +1415,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     ).map(([vendorKey, group]) => (
                       <React.Fragment key={vendorKey}>
                         <tr className="bg-slate-100/80 border-y border-slate-200">
-                          <td colSpan={8} className="py-2 px-3">
+                          <td colSpan={7} className="py-2 px-3">
                             <div className="flex items-center gap-2">
                               <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                               <span className="font-bold text-slate-900 text-xs">{group.vendorName}</span>
@@ -1464,9 +1463,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               {item.notes ? ` · ${item.notes}` : ''}
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-center">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono text-[11px] font-bold">
-                              <Box className="w-3 h-3 text-blue-600" />
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-md font-mono text-[11px] font-bold whitespace-nowrap">
+                              <Box className="w-3 h-3 text-blue-600 shrink-0" />
                               {item.units_per_carton} / ctn
                             </span>
                           </td>
@@ -1476,7 +1475,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
                             {unitPrice > 0 ? `${currSymbol}${unitPrice.toFixed(2)}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
+                          <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40 whitespace-nowrap">
                             {Number(item.calculated_duty_lkr) > 0 ? (
                               <div>
                                 <div>LKR {Number(item.calculated_duty_lkr).toFixed(2)} <span className="text-[10px] text-purple-600 font-normal">/ u</span></div>
@@ -1491,12 +1490,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
                             {lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
-                          <td className="py-3 px-2 text-center">
-                            <div className="inline-flex items-center gap-1 flex-wrap justify-center">
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => setPiItemDecisions((prev) => ({ ...prev, [item.id]: 'APPROVED' }))}
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap ${
                                   piItemDecisions[item.id] === 'APPROVED'
                                     ? 'bg-emerald-600 text-white border-emerald-600'
                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
@@ -1507,40 +1506,20 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openPiModal(item)}
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap ${
                                   piItemDecisions[item.id] === 'NEGOTIATED'
                                     ? 'bg-amber-600 text-white border-amber-600'
                                     : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                                 }`}
                               >
-                                Modify / Negotiate
+                                Negotiate
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeletePiItem(item.id)}
-                                className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer"
+                                className="px-2 py-1 rounded-md text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
                               >
                                 Remove
-                              </button>
-                            </div>
-                          </td>
-                          <td className="py-3 px-3 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => openPiModal(item)}
-                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
-                                title="Edit Proforma Item"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePiItem(item.id)}
-                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-                                title="Delete Proforma Item"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </td>
