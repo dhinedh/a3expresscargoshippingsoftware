@@ -2567,7 +2567,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               })()}
 
               {/* Comparison Cards */}
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Customs Duty Comparison</span>
                   <div className="mt-2.5 space-y-1.5">
