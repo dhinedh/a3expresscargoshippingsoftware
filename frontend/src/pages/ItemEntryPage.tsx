@@ -269,6 +269,7 @@ export function ItemEntryPage() {
 
   // ── Excel Bulk Upload State ───────────────────────────────────────────────────
   const [showExcelModal, setShowExcelModal] = useState(false);
+  const [showEntryForm, setShowEntryForm] = useState(false);
   const [excelFile, setExcelFile] = useState<File | null>(null);
   const [uploadingExcel, setUploadingExcel] = useState(false);
   const [excelResult, setExcelResult] = useState<{ status: string; inserted: number; updated: number; total_processed: number; errors: string[] } | null>(null);
@@ -308,18 +309,27 @@ export function ItemEntryPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setExcelResult(null);
-            setExcelFile(null);
-            setShowExcelModal(true);
-          }}
-          className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all cursor-pointer border border-emerald-500/30 shrink-0"
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Bulk Upload Favorites (Excel)</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowEntryForm((v) => !v)}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md flex items-center gap-1.5 transition-all cursor-pointer"
+          >
+            <span>{showEntryForm ? '✕ Close Form' : '+ Add Manual'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setExcelResult(null);
+              setExcelFile(null);
+              setShowExcelModal(true);
+            }}
+            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all cursor-pointer border border-emerald-500/30 shrink-0"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Bulk Upload Favorites (Excel)</span>
+          </button>
+        </div>
       </div>
 
       {/* ── Bulk Upload Modal ── */}
@@ -396,11 +406,13 @@ export function ItemEntryPage() {
                 </button>
               </div>
             </form>
+      )}
           </div>
         </div>
       )}
 
       {/* ── Form Card ── */}
+      {(showEntryForm || editingId !== null) && (
       <form onSubmit={handleSubmit} className="bg-slate-900/80 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
         {/* Form header */}
         <div className="px-6 py-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
@@ -680,6 +692,7 @@ export function ItemEntryPage() {
           </div>
         </div>
       </form>
+      )}
 
       {/* ── Saved Entries Table ── */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
