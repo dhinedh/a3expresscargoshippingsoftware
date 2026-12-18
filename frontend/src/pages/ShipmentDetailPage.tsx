@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, PanelLeftClose, PanelLeft, Settings, Package, UploadCloud, Users, FileText, Download,
   TrendingUp, Plus, Trash2, FileSpreadsheet, FileSearch, Sparkles,
-  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save, Zap, RefreshCw, ArrowRightLeft
+  Search, Tag, Loader2, BookOpen, Star, CheckCircle2, History, Calculator, GitFork, Save, Zap, RefreshCw, ArrowRightLeft, DollarSign, FileCheck
 } from 'lucide-react';
 import type { Shipment, Customer, ShipmentProduct, TariffSearchResult, ItemEntry, UnifiedProductSearchResult } from '../types';
 import { apiClient } from '../api/client';
