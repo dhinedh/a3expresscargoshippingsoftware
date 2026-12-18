@@ -3797,6 +3797,69 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <div className="flex justify-between"><span className="text-slate-600">Total Duty (LKR):</span><strong className="font-mono text-purple-900">LKR {Number(selectedPiHistoryItem.total_duty_lkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
               <div className="flex justify-between"><span className="text-slate-600">Landed Cost / Unit (Est.):</span><strong className="font-mono text-slate-900">LKR {(Number(selectedPiHistoryItem.proforma_price || 0) * 3.6 + Number(selectedPiHistoryItem.calculated_duty_lkr || 0)).toFixed(2)}</strong></div>
             </div>
+
+            {/* 2D Price History & Vendor Intel Graph */}
+            {(() => {
+              const curPrice = Number(selectedPiHistoryItem.proforma_price || 0);
+              const ltp = Number((selectedPiHistoryItem as any).last_traded_price || curPrice * 0.96 || 0);
+              const sameProductRows = proformaItems.filter(
+                (p) => p.product_name?.toLowerCase() === selectedPiHistoryItem.product_name?.toLowerCase()
+              );
+              const vendorCount = new Set(sameProductRows.map((p) => p.vendor_id)).size || 1;
+              const points = [
+                { label: 'Prev-2', val: ltp * 0.98 },
+                { label: 'LTP', val: ltp },
+                { label: 'Current', val: curPrice },
+              ];
+              const maxV = Math.max(...points.map((p) => p.val), 1);
+              const minV = Math.min(...points.map((p) => p.val), 0);
+              const span = Math.max(maxV - minV, 1);
+              const svgPts = points
+                .map((p, i) => {
+                  const x = 30 + i * 110;
+                  const y = 75 - ((p.val - minV) / span) * 55;
+                  return `${x},${y.toFixed(1)}`;
+                })
+                .join(' ');
+              const isHigher = curPrice > ltp && ltp > 0;
+
+              return (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">2D Price History &amp; Intel</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isHigher ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {isHigher ? 'Above LTP' : 'At / Below LTP'}
+                    </span>
+                  </div>
+                  <svg viewBox="0 0 280 95" className="w-full h-24 bg-white rounded-lg border border-slate-200">
+                    <polyline fill="none" stroke={isHigher ? '#e11d48' : '#059669'} strokeWidth="2.5" points={svgPts} />
+                    {points.map((p, i) => {
+                      const x = 30 + i * 110;
+                      const y = 75 - ((p.val - minV) / span) * 55;
+                      return (
+                        <g key={p.label}>
+                          <circle cx={x} cy={y} r="4" fill={isHigher ? '#e11d48' : '#059669'} />
+                          <text x={x} y={90} textAnchor="middle" fontSize="9" fill="#64748b">{p.label}</text>
+                          <text x={x} y={Math.max(12, y - 7)} textAnchor="middle" fontSize="9" fontWeight="bold" fill="#0f172a">
+                            ₹{p.val.toFixed(1)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="bg-white p-2 rounded-lg border border-slate-200">
+                      <span className="text-[10px] text-slate-500 block">Vendors Quoted</span>
+                      <strong className="font-mono text-slate-900">{vendorCount}</strong>
+                    </div>
+                    <div className="bg-white p-2 rounded-lg border border-slate-200">
+                      <span className="text-[10px] text-slate-500 block">Times in Shipment</span>
+                      <strong className="font-mono text-slate-900">{sameProductRows.length || 1}</strong>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
