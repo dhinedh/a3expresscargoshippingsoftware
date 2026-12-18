@@ -419,8 +419,11 @@ export function ItemEntryPage() {
           <div className="space-y-5">
             {/* Item Name with Typeahead ProductSearchSelect */}
             <div>
+              <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                Item Name <span className="text-rose-400">*</span>
+              </label>
               <ProductSearchSelect
-                label="Item Name"
+                label=""
                 value={form.item_name}
                 onChange={(val) => setForm((f) => ({ ...f, item_name: val }))}
                 onSelectProduct={(opt: ProductOption) => {
