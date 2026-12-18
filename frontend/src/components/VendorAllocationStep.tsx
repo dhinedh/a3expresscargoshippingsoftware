@@ -99,6 +99,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   }, [shipmentId, activeTab]);
 
   const [piItemDecisions, setPiItemDecisions] = useState<Record<number, 'APPROVED' | 'NEGOTIATED' | 'REMOVED'>>({});
+  const [selectedPiIds, setSelectedPiIds] = useState<number[]>([]);
 
   // Preliminary Quotation & Customer Approval State
   const [quotationItems, setQuotationItems] = useState<any[]>([]);
@@ -1385,10 +1386,53 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </p>
               </div>
             ) : (
+              <div className="space-y-2">
+                {selectedPiIds.length > 0 && (
+                  <div className="flex items-center justify-between bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl text-xs">
+                    <span className="font-bold text-blue-900">{selectedPiIds.length} item(s) selected</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPiItemDecisions((prev) => {
+                            const next = { ...prev };
+                            selectedPiIds.forEach((id) => { next[id] = 'APPROVED'; });
+                            return next;
+                          });
+                          setSelectedPiIds([]);
+                        }}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer"
+                      >
+                        Approve Selected
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          for (const id of selectedPiIds) {
+                            await handleDeletePiItem(id);
+                          }
+                          setSelectedPiIds([]);
+                        }}
+                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer"
+                      >
+                        Remove Selected
+                      </button>
+                    </div>
+                  </div>
+                )}
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                      <th className="py-3 px-2 w-8 text-center">
+                        <input
+                          type="checkbox"
+                          checked={proformaItems.length > 0 && selectedPiIds.length === proformaItems.length}
+                          onChange={(e) =>
+                            setSelectedPiIds(e.target.checked ? proformaItems.map((it) => it.id) : [])
+                          }
+                        />
+                      </th>
                       <th className="py-3 px-3">Product Name</th>
                       <th className="py-3 px-3 text-center">Units / Ctn</th>
                       <th className="py-3 px-3 text-center">Total Qty</th>
@@ -1415,7 +1459,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     ).map(([vendorKey, group]) => (
                       <React.Fragment key={vendorKey}>
                         <tr className="bg-slate-100/80 border-y border-slate-200">
-                          <td colSpan={7} className="py-2 px-3">
+                          <td colSpan={8} className="py-2 px-3">
                             <div className="flex items-center gap-2">
                               <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                               <span className="font-bold text-slate-900 text-xs">{group.vendorName}</span>
@@ -1449,6 +1493,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
 
                       return (
                         <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
+                          <td className="py-3 px-2 text-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedPiIds.includes(item.id)}
+                              onChange={(e) =>
+                                setSelectedPiIds((prev) =>
+                                  e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id)
+                                )
+                              }
+                            />
+                          </td>
                           <td className="py-3 px-3 font-bold text-slate-900">
                             <button
                               type="button"
@@ -1563,6 +1618,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </tr>
                   </tfoot>
                 </table>
+              </div>
               </div>
             )}
           </div>
