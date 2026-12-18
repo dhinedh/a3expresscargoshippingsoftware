@@ -1456,7 +1456,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           )}
 
           {/* Tab 1: Products & Excel Upload */}
-          {activeTab === 'products' && (
+          {(activeTab as string) === 'products' && (
             <div className="space-y-6">
               {/* Excel Upload Drag and Drop Zone */}
               <div
