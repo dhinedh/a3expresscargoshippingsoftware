@@ -70,7 +70,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   const [currency, setCurrency] = useState<string>('LKR');
   const [exchangeRate, setExchangeRate] = useState<number>(defaultRate || 3.61);
   const [foreignAmount, setForeignAmount] = useState<number>(0);
-  const [description, setDescription] = useState<string>('White (Direct)');
+  const [channel, setChannel] = useState<string>('White (Direct)');
+  const [description, setDescription] = useState<string>('');
   const [ttLossLkr, setTtLossLkr] = useState<number>(0);
   const [saving, setSaving] = useState(false);
 
@@ -210,8 +211,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         actual_duty_lkr: totalDutyLogged,
         shortage_discount_lkr: deliverySummary.totalShortage + deliverySummary.totalDiscount,
         tt_loss_lkr: ttLossLkr,
-        settlement_channel: description,
-        notes: `${currency} ${foreignAmount} @ ${exchangeRate}`,
+        settlement_channel: channel,
+        notes: `${currency} ${foreignAmount} @ ${exchangeRate}${description ? ` - ${description}` : ''}`,
       });
       toast.success(`Settlement #${nextSettlementNo} recorded`);
       setForeignAmount(0);
@@ -576,21 +577,31 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
               <input type="text" value={`₹ ${autoInrEquivalent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} readOnly className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg font-mono text-right text-slate-700" />
             </div>
             <div>
-              <label className="block font-semibold text-slate-600 mb-1">Description / Channel</label>
+              <label className="block font-semibold text-slate-600 mb-1">Channel</label>
               <input
                 type="text"
-                list="settlement-desc-list"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                list="settlement-channel-list"
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
                 placeholder="White / Singapore / Hundial..."
                 className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
               />
-              <datalist id="settlement-desc-list">
+              <datalist id="settlement-channel-list">
                 <option value="White (Direct)" />
                 <option value="Singapore" />
                 <option value="Indonesia" />
                 <option value="Hundial (Cash)" />
               </datalist>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Description</label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional note / details..."
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+              />
             </div>
             <div>
               <label className="block font-semibold text-slate-600 mb-1">TT Loss (LKR)</label>
