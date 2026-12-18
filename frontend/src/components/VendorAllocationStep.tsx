@@ -2186,6 +2186,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             availableProducts={Array.from(new Set(proformaItems.map((pi) => pi.product_name).filter(Boolean)))}
           />
           {/* Req 23 & 24: Per-Vendor In-Transit & Partial Delivery Status Cards */}
+          {false && (
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
@@ -2314,6 +2315,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               })()}
             </div>
           </div>
+          )}
 
           {/* Req 25 & 26: Continuous Packing List Studio (Post-Receiving Sequence) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
@@ -2442,6 +2444,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           </div>
 
           {/* Req 27: Shipment Modification Control Panel After Partial Arrival */}
+          {false && (
           <div className="bg-white rounded-2xl border border-amber-200 p-5 space-y-4 shadow-2xs">
             <div className="flex items-center justify-between flex-wrap gap-2 border-b border-amber-100 pb-3">
               <div>
@@ -2509,6 +2512,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
             </div>
           </div>
+          )}
         </div>
       )}
 
