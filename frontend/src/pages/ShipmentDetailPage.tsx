@@ -2315,7 +2315,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm">
                     <FileText className="w-4 h-4" />
-                    <span>STEP 10 &bull; CUSTOMER QUOTATIONS (PDF)</span>
+                    <span>CUSTOMER QUOTATIONS (PDF)</span>
                   </div>
                   <p className="text-xs text-slate-500">Download customer-specific quotation documents with negotiated final prices.</p>
 
