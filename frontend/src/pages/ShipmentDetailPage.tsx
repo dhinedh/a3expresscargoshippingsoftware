@@ -964,9 +964,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const VENDOR_SUB_STEPS = [
     { id: 'allocation' as const, subNo: '3.1', label: '3.1 Requirement Allocation' },
     { id: 'proforma' as const, subNo: '3.2', label: '3.2 Vendor Proforma Invoice (PI)' },
-    { id: 'quotation' as const, subNo: '3.3', label: '3.3 Quotation Approval' },
-    { id: 'payments' as const, subNo: '3.4', label: '3.4 Advance & TT Payments' },
-    { id: 'packing_lists' as const, subNo: '3.5', label: '3.5 Continuous Packing Lists' },
+    { id: 'payments' as const, subNo: '3.3', label: '3.3 Advance & TT Payments' },
+    { id: 'packing_lists' as const, subNo: '3.4', label: '3.4 Continuous Packing Lists' },
   ];
 
   const flatSteps = [
