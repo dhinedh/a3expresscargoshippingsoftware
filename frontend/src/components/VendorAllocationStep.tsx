@@ -2126,7 +2126,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {paymentSummaryList.map(vPymt => (
+              {paymentSummaryList
+                .filter(vPymt => Number(vPymt.total_purchase_amount || 0) > 0 || Number(vPymt.advance_paid || 0) > 0 || (vPymt.transactions && vPymt.transactions.length > 0))
+                .map(vPymt => (
                 <div key={vPymt.vendor_id} className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                     <div>
