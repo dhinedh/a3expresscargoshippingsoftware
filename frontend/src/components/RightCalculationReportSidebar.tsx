@@ -418,12 +418,25 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                   <span>Financial Summary Report</span>
                 </h4>
 
-                {onOpenTraceability && (
-                  <span className="text-[10px] text-indigo-300 font-extrabold flex items-center gap-1 bg-indigo-950 border border-indigo-500/40 px-2 py-0.5 rounded-md group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                    <ArrowUpRight className="w-3 h-3" />
-                    Trace Graph
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {shipment?.id && (
+                    <a
+                      href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/${shipment.id}/documents/quotation-pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-[10px] text-emerald-300 font-extrabold flex items-center gap-1 bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded-md hover:bg-emerald-600 hover:text-white transition-all"
+                    >
+                      Quotation PDF
+                    </a>
+                  )}
+                  {onOpenTraceability && (
+                    <span className="text-[10px] text-indigo-300 font-extrabold flex items-center gap-1 bg-indigo-950 border border-indigo-500/40 px-2 py-0.5 rounded-md group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                      <ArrowUpRight className="w-3 h-3" />
+                      Trace Graph
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2.5 text-xs font-medium">
