@@ -1472,7 +1472,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             </div>
                           </td>
                         </tr>
-                        {group.items.map(item => {
+                        {[...group.items]
+                          .sort((a, b) => {
+                            const aApp = piItemDecisions[a.id] === 'APPROVED' ? 1 : 0;
+                            const bApp = piItemDecisions[b.id] === 'APPROVED' ? 1 : 0;
+                            return aApp - bApp;
+                          })
+                          .map(item => {
+                      const isApprovedItem = piItemDecisions[item.id] === 'APPROVED';
                       const totalQty = Math.abs(Number(item.proforma_qty) || 0);
                       let unitWt = Math.abs(Number(item.unit_weight_val) || 0);
                       if (unitWt <= 0 && item.product_name) {
@@ -1492,11 +1499,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       const currSymbol = item.currency === 'USD' ? '$' : '₹';
 
                       return (
-                        <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
+                        <tr key={item.id} className={`${isApprovedItem ? 'bg-slate-100/90 opacity-60' : 'hover:bg-blue-50/50'} transition-colors`}>
                           <td className="py-3 px-2 text-center">
                             <input
                               type="checkbox"
-                              checked={selectedPiIds.includes(item.id)}
+                              disabled={isApprovedItem}
+                              checked={!isApprovedItem && selectedPiIds.includes(item.id)}
                               onChange={(e) =>
                                 setSelectedPiIds((prev) =>
                                   e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id)
@@ -1546,15 +1554,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">
+                            {isApprovedItem ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600 border border-slate-300">
+                                ✓ Approved (Locked)
+                              </span>
+                            ) : (
                             <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => setPiItemDecisions((prev) => ({ ...prev, [item.id]: 'APPROVED' }))}
-                                className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap ${
-                                  piItemDecisions[item.id] === 'APPROVED'
-                                    ? 'bg-emerald-600 text-white border-emerald-600'
-                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                }`}
+                                className="px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                               >
                                 Approve
                               </button>
@@ -1577,6 +1586,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 Remove
                               </button>
                             </div>
+                            )}
                           </td>
                         </tr>
                       );
