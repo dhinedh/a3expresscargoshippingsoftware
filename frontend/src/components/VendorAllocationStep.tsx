@@ -1580,6 +1580,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               </button>
                               <button
                                 type="button"
+                                onClick={() => openPiModal(item)}
+                                className="p-1 text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                                title="Edit Proforma Item"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleDeletePiItem(item.id)}
                                 className="px-2 py-1 rounded-md text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
                               >
