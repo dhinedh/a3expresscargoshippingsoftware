@@ -1605,19 +1605,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900 text-xs">
                     <tr>
                       <td colSpan={2} className="py-3 px-3 font-sans">Total ({proformaItems.length} Items)</td>
-                      <td className="py-3 px-3 text-center font-mono">
-                        {proformaItems.reduce((acc, it) => acc + (Number(it.cartons_count) || 0), 0)}
-                      </td>
                       <td className="py-3 px-3 text-center">-</td>
                       <td className="py-3 px-3 text-center font-mono">
                         {proformaItems.reduce((acc, it) => acc + (Number(it.proforma_qty) || 0), 0).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-3 text-right">-</td>
-                      <td className="py-3 px-3 text-right font-mono text-emerald-800">
-                        {proformaItems.reduce((acc, it) => acc + (Number(it.net_weight_kg) || 0), 0).toFixed(2)} KG
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono text-slate-700">
-                        {proformaItems.reduce((acc, it) => acc + (Number(it.gross_weight_kg) || 0), 0).toFixed(2)} KG
                       </td>
                       <td className="py-3 px-3 text-right">-</td>
                       <td className="py-3 px-3 text-right font-mono text-purple-900 bg-purple-100/60 font-extrabold">
