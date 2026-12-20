@@ -1414,33 +1414,13 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const approved = proformaItems.filter((it) => piItemDecisions[it.id] === 'APPROVED');
-                        const rowsHtml = approved
-                          .map((it, i) => {
-                            const qty = Math.abs(Number(it.proforma_qty) || 0);
-                            const price = Number(it.proforma_price) || 0;
-                            const total = Number(it.total_payable) || qty * price;
-                            return `<tr>
-                              <td style="padding:6px;border:1px solid #cbd5e1;">${i + 1}</td>
-                              <td style="padding:6px;border:1px solid #cbd5e1;font-weight:bold;">${it.product_name}</td>
-                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">${qty}</td>
-                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">₹${price.toFixed(2)}</td>
-                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">₹${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                            </tr>`;
-                          })
-                          .join('');
-                        const w = window.open('', '_blank');
-                        if (w) {
-                          w.document.write(`<html><head><title>Approved Quotation - Shipment #${shipmentId}</title></head><body style="font-family:sans-serif;padding:24px;">
-                            <h2>Approved Products Quotation (Shipment #${shipmentId})</h2>
-                            <table style="width:100%;border-collapse:collapse;font-size:12px;">
-                              <thead><tr style="background:#f1f5f9;"><th style="padding:6px;border:1px solid #cbd5e1;">#</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:left;">Product</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Qty</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Unit Price</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Total</th></tr></thead>
-                              <tbody>${rowsHtml}</tbody>
-                            </table>
-                            <script>window.print();</script>
-                          </body></html>`);
-                          w.document.close();
-                        }
+                        const approvedNames = proformaItems
+                          .filter((it) => piItemDecisions[it.id] === 'APPROVED')
+                          .map((it) => it.product_name)
+                          .filter(Boolean);
+                        const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+                        const url = `${baseUrl}/api/v1/shipments/${shipmentId}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1&approved_names=${encodeURIComponent(approvedNames.join(','))}`;
+                        window.open(url, '_blank');
                       }}
                       className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer inline-flex items-center gap-1"
                     >
