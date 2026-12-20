@@ -396,14 +396,17 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                     /* ignore */
                   }
                   const hasApproved = approvedNames.length > 0;
-                  let hasPacking = (shipment.products?.length || 0) > 0;
+                  let allDecided = false;
                   try {
-                    const rawPl = localStorage.getItem(`a3_packing_batches_${shipment.id}`);
-                    const arrPl = rawPl ? JSON.parse(rawPl) : [];
-                    if (Array.isArray(arrPl) && arrPl.length > 0) hasPacking = true;
+                    const rawDec = localStorage.getItem(`a3_pi_decisions_${shipment.id}`);
+                    const decObj = rawDec ? JSON.parse(rawDec) : {};
+                    const decidedCount = Object.keys(decObj).length;
+                    const totalPi = proformaItems?.length || 0;
+                    allDecided = totalPi > 0 && decidedCount >= totalPi;
                   } catch {
                     /* ignore */
                   }
+                  const hasPacking = allDecided;
                   const namesParam = hasApproved ? `&approved_names=${encodeURIComponent(approvedNames.join(','))}` : '';
                   const docs = [
                     { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1`, available: hasItems },
