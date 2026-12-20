@@ -1278,3 +1278,42 @@ shipmentsRouter.post('/:id/promote-delivery', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// Incremental Packing Batches (synced across browsers)
+shipmentsRouter.get('/:id/packing-batches', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    db.exec(`CREATE TABLE IF NOT EXISTS shipment_packing_batches (
+      shipment_id INTEGER PRIMARY KEY,
+      batches_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+    const row = db.get<any>(`SELECT batches_json FROM shipment_packing_batches WHERE shipment_id = ?`, id);
+    const batches = row ? JSON.parse(row.batches_json || '[]') : [];
+    res.json({ batches });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+shipmentsRouter.put('/:id/packing-batches', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const batches = Array.isArray(req.body?.batches) ? req.body.batches : [];
+    db.exec(`CREATE TABLE IF NOT EXISTS shipment_packing_batches (
+      shipment_id INTEGER PRIMARY KEY,
+      batches_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+    db.run(
+      `INSERT INTO shipment_packing_batches (shipment_id, batches_json, updated_at)
+       VALUES (?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(shipment_id) DO UPDATE SET batches_json = excluded.batches_json, updated_at = CURRENT_TIMESTAMP`,
+      id,
+      JSON.stringify(batches)
+    );
+    res.json({ ok: true, count: batches.length });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});

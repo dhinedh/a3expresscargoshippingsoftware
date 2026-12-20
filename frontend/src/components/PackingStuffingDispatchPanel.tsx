@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { ArrowDown, ArrowUp, Download, GripVertical, Layers, ListOrdered, Plus, Truck } from 'lucide-react';
 import { toast } from '../utils/toast';
 
@@ -34,7 +35,26 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
     }
   });
 
-  React.useEffect(() => {
+  const loadedFromServer = useRef(false);
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+
+  useEffect(() => {
+    if (!shipmentId) return;
+    axios
+      .get(`${baseUrl}/api/v1/shipments/${shipmentId}/packing-batches`)
+      .then((res) => {
+        const serverBatches = res.data?.batches;
+        if (Array.isArray(serverBatches) && serverBatches.length > 0) {
+          setEntries(serverBatches);
+        }
+        loadedFromServer.current = true;
+      })
+      .catch(() => {
+        loadedFromServer.current = true;
+      });
+  }, [shipmentId]);
+
+  useEffect(() => {
     if (storageKey) {
       try {
         localStorage.setItem(storageKey, JSON.stringify(entries));
@@ -42,7 +62,14 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
         /* ignore */
       }
     }
-  }, [entries, storageKey]);
+    if (shipmentId && loadedFromServer.current) {
+      axios
+        .put(`${baseUrl}/api/v1/shipments/${shipmentId}/packing-batches`, { batches: entries })
+        .catch(() => {
+          /* ignore */
+        });
+    }
+  }, [entries, storageKey, shipmentId]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeView, setActiveView] = useState<'packing' | 'stuffing' | 'dispatch'>('packing');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
