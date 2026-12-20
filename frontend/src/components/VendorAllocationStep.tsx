@@ -3448,11 +3448,18 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
                 >
                   <option value={0}>-- Select Vendor --</option>
-                  {vendors.map(v => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.code})
-                    </option>
-                  ))}
+                  {(() => {
+                    const allocatedIds = new Set([
+                      ...allocations.map((a) => a.vendor_id),
+                      ...proformaItems.map((pi) => pi.vendor_id),
+                    ]);
+                    const filtered = allocatedIds.size > 0 ? vendors.filter((v) => allocatedIds.has(v.id)) : vendors;
+                    return filtered.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.code})
+                      </option>
+                    ));
+                  })()}
                 </select>
               </div>
 
@@ -3602,11 +3609,18 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
                 >
                   <option value={0}>-- Select Vendor --</option>
-                  {vendors.map(v => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.code})
-                    </option>
-                  ))}
+                  {(() => {
+                    const allocatedIds = new Set([
+                      ...allocations.map((a) => a.vendor_id),
+                      ...proformaItems.map((pi) => pi.vendor_id),
+                    ]);
+                    const filtered = allocatedIds.size > 0 ? vendors.filter((v) => allocatedIds.has(v.id)) : vendors;
+                    return filtered.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.code})
+                      </option>
+                    ));
+                  })()}
                 </select>
               </div>
 
