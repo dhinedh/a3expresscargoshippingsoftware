@@ -27,7 +27,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [priceAdjExpanded, setPriceAdjExpanded] = useState(true);
+  const [priceAdjExpanded, setPriceAdjExpanded] = useState(false);
   type MainTabType = 'config' | 'requirements' | 'customer_alloc' | 'documents' | 'actuals' | 'delivery' | 'settlement' | 'ebrc' | 'audit' | 'tracking';
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => {
     const saved = localStorage.getItem(`a3_shipment_${shipmentId}_main_tab`);
