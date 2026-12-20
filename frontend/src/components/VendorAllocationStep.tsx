@@ -1387,6 +1387,48 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
             ) : (
               <div className="space-y-2">
+                {proformaItems.some((it) => piItemDecisions[it.id] === 'APPROVED') && (
+                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-xs">
+                    <span className="font-bold text-emerald-900">
+                      {proformaItems.filter((it) => piItemDecisions[it.id] === 'APPROVED').length} Approved Item(s) Ready for Quotation
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const approved = proformaItems.filter((it) => piItemDecisions[it.id] === 'APPROVED');
+                        const rowsHtml = approved
+                          .map((it, i) => {
+                            const qty = Math.abs(Number(it.proforma_qty) || 0);
+                            const price = Number(it.proforma_price) || 0;
+                            const total = Number(it.total_payable) || qty * price;
+                            return `<tr>
+                              <td style="padding:6px;border:1px solid #cbd5e1;">${i + 1}</td>
+                              <td style="padding:6px;border:1px solid #cbd5e1;font-weight:bold;">${it.product_name}</td>
+                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">${qty}</td>
+                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">₹${price.toFixed(2)}</td>
+                              <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">₹${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                            </tr>`;
+                          })
+                          .join('');
+                        const w = window.open('', '_blank');
+                        if (w) {
+                          w.document.write(`<html><head><title>Approved Quotation - Shipment #${shipmentId}</title></head><body style="font-family:sans-serif;padding:24px;">
+                            <h2>Approved Products Quotation (Shipment #${shipmentId})</h2>
+                            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                              <thead><tr style="background:#f1f5f9;"><th style="padding:6px;border:1px solid #cbd5e1;">#</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:left;">Product</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Qty</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Unit Price</th><th style="padding:6px;border:1px solid #cbd5e1;text-align:right;">Total</th></tr></thead>
+                              <tbody>${rowsHtml}</tbody>
+                            </table>
+                            <script>window.print();</script>
+                          </body></html>`);
+                          w.document.close();
+                        }
+                      }}
+                      className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Generate Approved Quotation
+                    </button>
+                  </div>
+                )}
                 {selectedPiIds.length > 0 && (
                   <div className="flex items-center justify-between bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl text-xs">
                     <span className="font-bold text-blue-900">{selectedPiIds.length} item(s) selected</span>
