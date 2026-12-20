@@ -2293,7 +2293,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               {/* Document Generator Grid */}
               <div className="grid grid-cols-1 gap-6">
                 {/* Shipment-level Documents */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <div className="bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs space-y-3">
                   <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
                     <Download className="w-4 h-4" />
                     <span>STEP 4 &bull; SHIPMENT INVOICES & REPORTS</span>
@@ -2580,7 +2580,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               {/* OCR Upload & Manual Form Grid */}
               <div className="grid grid-cols-1 gap-6">
                 {/* Step 15 PDF OCR Reader */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <div className="bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs space-y-3">
                   <div className="flex items-center gap-2 text-purple-600 font-semibold text-sm">
                     <Sparkles className="w-4 h-4" />
                     <span>AUTOMATED PDF INVOICE READER / OCR</span>
