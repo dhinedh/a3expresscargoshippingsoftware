@@ -106,6 +106,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       return {};
     }
   });
+  const [showApprovedPaymentList, setShowApprovedPaymentList] = useState<boolean>(false);
   useEffect(() => {
     try {
       localStorage.setItem(`a3_pi_decisions_${shipmentId}`, JSON.stringify(piItemDecisions));
@@ -2141,9 +2142,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
             }
             return (
               <div className="border border-emerald-200 rounded-xl overflow-hidden bg-emerald-50/30">
-                <div className="px-3 py-2 bg-emerald-100/70 border-b border-emerald-200 flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowApprovedPaymentList((prev) => !prev)}
+                  className="w-full px-3 py-2 bg-emerald-100/70 hover:bg-emerald-100 border-b border-emerald-200 flex items-center justify-between text-xs cursor-pointer"
+                >
                   <span className="font-bold text-emerald-900">Approved Products ({approvedItems.length}) — Ready for Advance Payment</span>
-                </div>
+                  <span className="text-emerald-800 font-bold">{showApprovedPaymentList ? '▾ Hide' : '▸ Show'}</span>
+                </button>
+                {showApprovedPaymentList && (
                 <div className="divide-y divide-emerald-100">
                   {approvedItems.map((item) => {
                     const lineTotal = Number(item.total_payable) || (Number(item.proforma_qty || 0) * Number(item.proforma_price || 0));
@@ -2187,6 +2194,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     );
                   })}
                 </div>
+                )}
               </div>
             );
           })()}
