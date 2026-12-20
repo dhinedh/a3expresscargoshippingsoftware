@@ -2311,7 +2311,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
-                            Margin: {shipment.colombo_invoice_margin_pct ?? 15}%
+                            Under-Value: {shipment.colombo_invoice_margin_pct ?? 15}%
                           </span>
                           <span className="bg-emerald-200 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">Bank Ready</span>
                         </div>
@@ -2346,7 +2346,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-blue-950 flex items-center gap-1.5">
                           <FileSpreadsheet className="w-4 h-4 text-blue-700" />
-                          <span>Official AEC-10 Indian Export Invoice</span>
+                          <span>Indian Export Invoice (USD)</span>
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
