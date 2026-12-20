@@ -2292,30 +2292,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
               {/* Document Generator Grid */}
               <div className="grid grid-cols-1 gap-6">
-                {/* Customer Quotation PDF Downloads */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm">
-                    <FileText className="w-4 h-4" />
-                    <span>CUSTOMER QUOTATIONS (PDF)</span>
-                  </div>
-                  <p className="text-xs text-slate-500">Download customer-specific quotation documents with negotiated final prices.</p>
-
-                  <div className="space-y-2">
-                    {shipment.customers.map(c => (
-                      <a
-                        key={c.id}
-                        href={apiClient.getQuotationUrl(shipment.id, c.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors text-xs font-semibold text-blue-800"
-                      >
-                        <span>Quotation for {c.name} ({c.code})</span>
-                        <Download className="w-4 h-4" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Shipment-level Documents */}
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
