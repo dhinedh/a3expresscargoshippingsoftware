@@ -213,7 +213,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
       const id = it.id ?? idx;
       const qty = Number(it.total_units || it.quantity || 0);
       const unitPrice = Number(
-        it.selling_price_lkr ||
+        it.final_quotation_price ||
+          it.selling_price_lkr ||
           it.unit_price_lkr ||
           it.final_price_lkr ||
           it.quoted_price_lkr ||
@@ -490,7 +491,8 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                     const id = it.id ?? idx;
                     const qty = Number(it.total_units || it.quantity || 0);
                     const unitPrice = Number(
-                      it.selling_price_lkr ||
+                      it.final_quotation_price ||
+                        it.selling_price_lkr ||
                         it.unit_price_lkr ||
                         it.final_price_lkr ||
                         it.quoted_price_lkr ||
