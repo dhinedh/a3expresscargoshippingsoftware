@@ -2215,24 +2215,44 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                      <span className="text-[10px] text-slate-500 block font-semibold">Vendor Total</span>
-                      <span className="font-mono font-bold text-slate-900">₹{vPymt.total_purchase_amount?.toLocaleString()}</span>
-                    </div>
-                    <div className="bg-emerald-50/80 p-2.5 rounded-lg border border-emerald-200">
-                      <span className="text-[10px] text-emerald-800 block font-semibold">Advance Paid</span>
-                      <span className="font-mono font-bold text-emerald-900">₹{vPymt.advance_amount?.toLocaleString()}</span>
-                    </div>
-                    <div className="bg-amber-50/80 p-2.5 rounded-lg border border-amber-200">
-                      <span className="text-[10px] text-amber-800 block font-semibold">Balance Pending</span>
-                      <span className="font-mono font-bold text-amber-900">₹{vPymt.pending_amount?.toLocaleString()}</span>
-                    </div>
+                    {(() => {
+                      const approvedVendorItems = proformaItems.filter(
+                        (pi) => pi.vendor_id === vPymt.vendor_id && piItemDecisions[pi.id] === 'APPROVED'
+                      );
+                      const effectiveTotal =
+                        approvedVendorItems.length > 0
+                          ? approvedVendorItems.reduce(
+                              (s, it) => s + (Number(it.total_payable) || Number(it.proforma_qty || 0) * Number(it.proforma_price || 0)),
+                              0
+                            )
+                          : Number(vPymt.total_purchase_amount || 0);
+                      const effectivePaid = Number(vPymt.advance_amount || 0);
+                      const effectivePending = Math.max(0, effectiveTotal - effectivePaid);
+                      return (
+                        <>
+                          <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block font-semibold">Vendor Total</span>
+                            <span className="font-mono font-bold text-slate-900">₹{effectiveTotal.toLocaleString()}</span>
+                          </div>
+                          <div className="bg-emerald-50/80 p-2.5 rounded-lg border border-emerald-200">
+                            <span className="text-[10px] text-emerald-800 block font-semibold">Advance Paid</span>
+                            <span className="font-mono font-bold text-emerald-900">₹{effectivePaid.toLocaleString()}</span>
+                          </div>
+                          <div className="bg-amber-50/80 p-2.5 rounded-lg border border-amber-200">
+                            <span className="text-[10px] text-amber-800 block font-semibold">Balance Pending</span>
+                            <span className="font-mono font-bold text-amber-900">₹{effectivePending.toLocaleString()}</span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
 
-                  {vPymt.payments_list && vPymt.payments_list.length > 0 && (
+                  {vPymt.payments_list && vPymt.payments_list.filter((tx: any) => Number(tx.paid_amount || tx.amount || 0) > 0).length > 0 && (
                     <div className="space-y-1.5 pt-1">
                       <span className="text-[11px] font-bold text-slate-700 block">Transaction Ledger:</span>
-                      {vPymt.payments_list.map((tx: any) => (
+                      {vPymt.payments_list
+                        .filter((tx: any) => Number(tx.paid_amount || tx.amount || 0) > 0)
+                        .map((tx: any) => (
                         <div key={tx.id} className="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-md border border-slate-200 text-[11px] font-mono">
                           <div>
                             <span className="font-bold text-purple-900">{tx.payment_ref}</span>
