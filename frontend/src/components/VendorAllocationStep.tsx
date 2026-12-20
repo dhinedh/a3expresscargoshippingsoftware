@@ -2208,17 +2208,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <h4 className="font-bold text-slate-900 text-sm">{vPymt.vendor_name}</h4>
                       <span className="text-[11px] font-mono text-slate-500">{vPymt.vendor_code}</span>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${vPymt.payment_status === 'OVERPAID'
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${vPymt.payment_status === 'OVERPAID' && (vPymt.excess_amount ?? Math.max(0, (vPymt.paid_amount || 0) - (vPymt.total_purchase_amount || 0))) > 5
                         ? 'bg-rose-100 text-rose-900 border-rose-300'
-                        : vPymt.payment_status === 'FULLY_PAID'
+                        : vPymt.payment_status === 'FULLY_PAID' || vPymt.payment_status === 'OVERPAID'
                           ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
                           : vPymt.payment_status === 'PARTIALLY_PAID'
                             ? 'bg-amber-100 text-amber-900 border-amber-300'
                             : 'bg-rose-100 text-rose-900 border-rose-300'
                       }`}>
-                      {vPymt.payment_status === 'OVERPAID'
+                      {vPymt.payment_status === 'OVERPAID' && (vPymt.excess_amount ?? Math.max(0, (vPymt.paid_amount || 0) - (vPymt.total_purchase_amount || 0))) > 5
                         ? `⚠ OVERPAID (+₹${(vPymt.excess_amount ?? Math.max(0, (vPymt.paid_amount || 0) - (vPymt.total_purchase_amount || 0))).toLocaleString()})`
-                        : vPymt.payment_status === 'FULLY_PAID'
+                        : vPymt.payment_status === 'FULLY_PAID' || vPymt.payment_status === 'OVERPAID'
                           ? '✓ FULLY PAID'
                           : vPymt.payment_status === 'PARTIALLY_PAID'
                             ? 'PARTIALLY PAID'
