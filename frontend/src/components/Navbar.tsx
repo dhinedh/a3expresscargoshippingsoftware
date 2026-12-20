@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Navigation Menus (Optimized inline navbar for lg+) */}
-          <nav className="hidden lg:flex items-center gap-0.5 min-w-0 overflow-x-auto">
+          <nav className="hidden lg:flex items-center gap-0.5 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {/* 1. SHIPMENTS */}
             <div className="relative">
               <button
