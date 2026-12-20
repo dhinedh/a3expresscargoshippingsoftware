@@ -79,8 +79,36 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   const [ebrcRemittanceId, setEbrcRemittanceId] = useState<string>('');
   const [ebrcLetterheadName, setEbrcLetterheadName] = useState<string>('');
   const [ebrcClosed, setEbrcClosed] = useState<boolean>(false);
+  const stageStateLoaded = React.useRef(false);
 
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+
+  useEffect(() => {
+    axios
+      .get(`${baseUrl}/api/v1/shipments/${shipmentId}/stage-state`)
+      .then((res) => {
+        const st = res.data?.state;
+        if (st && typeof st === 'object') {
+          if (st.deliveryEdits) setDeliveryEdits(st.deliveryEdits);
+          if (st.ebrcRemittanceId) setEbrcRemittanceId(st.ebrcRemittanceId);
+          if (st.ebrcLetterheadName) setEbrcLetterheadName(st.ebrcLetterheadName);
+          if (typeof st.ebrcClosed === 'boolean') setEbrcClosed(st.ebrcClosed);
+        }
+        stageStateLoaded.current = true;
+      })
+      .catch(() => {
+        stageStateLoaded.current = true;
+      });
+  }, [shipmentId]);
+
+  useEffect(() => {
+    if (!stageStateLoaded.current) return;
+    axios
+      .put(`${baseUrl}/api/v1/shipments/${shipmentId}/stage-state`, {
+        state: { deliveryEdits, ebrcRemittanceId, ebrcLetterheadName, ebrcClosed },
+      })
+      .catch(() => {});
+  }, [deliveryEdits, ebrcRemittanceId, ebrcLetterheadName, ebrcClosed, shipmentId]);
 
   const loadSettlements = async () => {
     try {

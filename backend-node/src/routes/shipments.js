@@ -1105,3 +1105,38 @@ shipmentsRouter.put('/:id/pi-decisions', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// Shipment Stage State (Delivery shortage/discount + EBRC, synced across browsers)
+shipmentsRouter.get('/:id/stage-state', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        db.exec(`CREATE TABLE IF NOT EXISTS shipment_stage_state (
+      shipment_id INTEGER PRIMARY KEY,
+      state_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+        const row = db.get(`SELECT state_json FROM shipment_stage_state WHERE shipment_id = ?`, id);
+        const state = row ? JSON.parse(row.state_json || '{}') : {};
+        res.json({ state });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+shipmentsRouter.put('/:id/stage-state', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        const state = req.body?.state && typeof req.body.state === 'object' ? req.body.state : {};
+        db.exec(`CREATE TABLE IF NOT EXISTS shipment_stage_state (
+      shipment_id INTEGER PRIMARY KEY,
+      state_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+        db.run(`INSERT INTO shipment_stage_state (shipment_id, state_json, updated_at)
+       VALUES (?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(shipment_id) DO UPDATE SET state_json = excluded.state_json, updated_at = CURRENT_TIMESTAMP`, id, JSON.stringify(state));
+        res.json({ ok: true });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
