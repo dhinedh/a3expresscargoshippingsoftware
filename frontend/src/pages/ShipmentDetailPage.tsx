@@ -2213,12 +2213,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {activeTab === 'documents' && (
             <div className="space-y-6">
               {/* Price Override Studio */}
-              {false && (
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
                 <div className="flex justify-between items-center mb-4">
                   <div>
-                    <h3 className="font-bold text-slate-800 text-lg">Interactive Suggested Price Adjustment</h3>
-                    <p className="text-xs text-slate-500">Modify quoted price per item before generating official Customer Quotations.</p>
+                    <h3 className="font-bold text-slate-800 text-sm">Price Adjustment</h3>
+                    <p className="text-xs text-slate-500">Edit final quoted price per item.</p>
                   </div>
                   <button
                     type="button"
@@ -2290,7 +2289,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </div>
                 )}
               </div>
-              )}
 
               {/* Document Generator Grid */}
               <div className="grid grid-cols-1 gap-6">
