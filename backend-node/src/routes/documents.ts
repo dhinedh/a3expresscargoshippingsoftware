@@ -1624,8 +1624,17 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
   try {
     const shipmentId = parseInt(req.params.shipmentId, 10);
     const quotationOnly = req.query.quotation_only === '1';
+    const approvedOnly = req.query.approved_only === '1';
+    const approvedNamesRaw = String(req.query.approved_names || '').trim();
     const data = buildBankDocData(shipmentId, quotationOnly);
     if (!data) return res.status(404).send('Shipment not found');
+
+    if (approvedOnly && approvedNamesRaw) {
+      const allowed = new Set(approvedNamesRaw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+      data.invoiceItems = data.invoiceItems.filter((r) => allowed.has(String(r.description || '').trim().toLowerCase()));
+      data.totalCnfUsd = data.invoiceItems.reduce((s, r) => s + Number(r.amountUsd || 0), 0) + Number(data.freightUsd || 0);
+      data.totalPkgs = data.invoiceItems.reduce((s, r) => s + Number((r as any).qty || (r as any).quantity || 0), 0);
+    }
 
     const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
@@ -1680,7 +1689,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
     const invPageHeader = () => {
       let y = Y0;
       // Row 1: Title
-      txt('INVOICE', X0, y + 3, W, { bold: true, size: 11.5, align: 'center' });
+      txt(quotationOnly ? 'QUOTATION' : 'INVOICE', X0, y + 3, W, { bold: true, size: 11.5, align: 'center' });
       y += 18;
       line(X0, y, X_END, y, 0.7);
 

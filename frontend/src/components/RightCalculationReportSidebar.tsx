@@ -387,7 +387,22 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
               <div className="space-y-2 text-xs">
                 {[
                   { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1` },
-                  { label: 'Updated Quotation (Approved)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1` },
+                  {
+                    label: 'Updated Quotation (Approved)',
+                    path: (() => {
+                      let namesParam = '';
+                      try {
+                        const raw = localStorage.getItem(`a3_pi_approved_names_${shipment.id}`);
+                        const arr = raw ? JSON.parse(raw) : [];
+                        if (Array.isArray(arr) && arr.length > 0) {
+                          namesParam = `&approved_names=${encodeURIComponent(arr.join(','))}`;
+                        }
+                      } catch {
+                        /* ignore */
+                      }
+                      return `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1${namesParam}`;
+                    })(),
+                  },
                   { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel` },
                   { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf` },
                   { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel` },

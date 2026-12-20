@@ -109,10 +109,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem(`a3_pi_decisions_${shipmentId}`, JSON.stringify(piItemDecisions));
+      const approvedNames = proformaItems
+        .filter((pi) => piItemDecisions[pi.id] === 'APPROVED')
+        .map((pi) => pi.product_name)
+        .filter(Boolean);
+      localStorage.setItem(`a3_pi_approved_names_${shipmentId}`, JSON.stringify(approvedNames));
     } catch {
       /* ignore */
     }
-  }, [piItemDecisions, shipmentId]);
+  }, [piItemDecisions, proformaItems, shipmentId]);
   const [selectedPiIds, setSelectedPiIds] = useState<number[]>([]);
 
   // Preliminary Quotation & Customer Approval State
