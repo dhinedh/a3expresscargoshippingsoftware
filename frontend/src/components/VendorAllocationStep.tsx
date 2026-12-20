@@ -108,6 +108,22 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     }
   });
   const [showApprovedPaymentList, setShowApprovedPaymentList] = useState<boolean>(false);
+  const piDecisionsLoaded = React.useRef(false);
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    fetch(`${baseUrl}/api/v1/shipments/${shipmentId}/pi-decisions`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.decisions && Object.keys(d.decisions).length > 0) {
+          setPiItemDecisions(d.decisions);
+        }
+        piDecisionsLoaded.current = true;
+      })
+      .catch(() => {
+        piDecisionsLoaded.current = true;
+      });
+  }, [shipmentId]);
+
   useEffect(() => {
     try {
       localStorage.setItem(`a3_pi_decisions_${shipmentId}`, JSON.stringify(piItemDecisions));
@@ -118,6 +134,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       localStorage.setItem(`a3_pi_approved_names_${shipmentId}`, JSON.stringify(approvedNames));
     } catch {
       /* ignore */
+    }
+    if (piDecisionsLoaded.current) {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      fetch(`${baseUrl}/api/v1/shipments/${shipmentId}/pi-decisions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decisions: piItemDecisions }),
+      }).catch(() => {
+        /* ignore */
+      });
     }
   }, [piItemDecisions, proformaItems, shipmentId]);
   const [selectedPiIds, setSelectedPiIds] = useState<number[]>([]);
@@ -1632,9 +1658,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDeletePiItem(item.id)}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
+                                className="p-1 text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                title="Remove Proforma Item"
                               >
-                                Remove
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                             )}

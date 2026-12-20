@@ -1070,3 +1070,38 @@ shipmentsRouter.put('/:id/packing-batches', (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// Proforma Item Decisions (synced across browsers)
+shipmentsRouter.get('/:id/pi-decisions', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        db.exec(`CREATE TABLE IF NOT EXISTS shipment_pi_decisions (
+      shipment_id INTEGER PRIMARY KEY,
+      decisions_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+        const row = db.get(`SELECT decisions_json FROM shipment_pi_decisions WHERE shipment_id = ?`, id);
+        const decisions = row ? JSON.parse(row.decisions_json || '{}') : {};
+        res.json({ decisions });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+shipmentsRouter.put('/:id/pi-decisions', (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        const decisions = req.body?.decisions && typeof req.body.decisions === 'object' ? req.body.decisions : {};
+        db.exec(`CREATE TABLE IF NOT EXISTS shipment_pi_decisions (
+      shipment_id INTEGER PRIMARY KEY,
+      decisions_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+        db.run(`INSERT INTO shipment_pi_decisions (shipment_id, decisions_json, updated_at)
+       VALUES (?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(shipment_id) DO UPDATE SET decisions_json = excluded.decisions_json, updated_at = CURRENT_TIMESTAMP`, id, JSON.stringify(decisions));
+        res.json({ ok: true });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
