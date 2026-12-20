@@ -30,6 +30,7 @@ import { apiClient } from '../api/client';
 import { ProductSearchSelect } from './ProductSearchSelect';
 import { QuotationSimulatorModal } from './QuotationSimulatorModal';
 import { PackingStuffingDispatchPanel } from './PackingStuffingDispatchPanel';
+import { VendorPaymentTable } from './VendorPaymentTable';
 import type { ProductOption } from './ProductSearchSelect';
 import type {
   ShipmentCustomerRequirement,
@@ -2209,6 +2210,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <p className="text-slate-400">Click <b>+ Record Vendor Payment</b> above to record TT/LC advance or balance payments.</p>
             </div>
           ) : (
+            <VendorPaymentTable
+              shipmentId={shipmentId}
+              paymentSummaryList={paymentSummaryList}
+              proformaItems={proformaItems}
+              piItemDecisions={piItemDecisions}
+              onRefresh={loadVendorPayments}
+            />
+          )}
+          {false && (
             <div className="order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
               {paymentSummaryList
                 .filter(vPymt => Number(vPymt.total_purchase_amount || 0) > 0 || Number(vPymt.advance_paid || 0) > 0 || (vPymt.transactions && vPymt.transactions.length > 0))
