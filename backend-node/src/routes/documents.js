@@ -104,7 +104,7 @@ function splitConsigneeAddress(cust) {
     }
     return lines.slice(0, 4);
 }
-function buildBankDocData(shipmentId) {
+function buildBankDocData(shipmentId, fullQuotation = false) {
     const s = db.get(`SELECT * FROM shipments WHERE id = ?`, shipmentId);
     if (!s)
         return null;
@@ -127,7 +127,7 @@ function buildBankDocData(shipmentId) {
             unitInr = unitInr / lkrInrRate;
         }
         const isSclItem = Boolean(p.scl_rate && Number(p.scl_rate) > 0) || /\b(ghee|honey)\b/i.test(String(p.product_name || ''));
-        const effectiveFactor = isSclItem ? 1 : underValuePct / 100;
+        const effectiveFactor = fullQuotation || isSclItem ? 1 : underValuePct / 100;
         const baseUsd = (unitInr * (1 + quotationMarginPct / 100)) / usdRateInr;
         const rateUsd = Math.round(baseUsd * effectiveFactor * 100) / 100;
         const amountUsd = Math.round(qty * rateUsd * 100) / 100;
@@ -1634,11 +1634,11 @@ function getShipmentProductsForDocs(shipmentId) {
 documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) => {
     try {
         const shipmentId = parseInt(req.params.shipmentId, 10);
-        const data = buildBankDocData(shipmentId);
+        const quotationOnly = req.query.quotation_only === '1';
+        const data = buildBankDocData(shipmentId, quotationOnly);
         if (!data)
             return res.status(404).send('Shipment not found');
         const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
-        const quotationOnly = req.query.quotation_only === '1';
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `inline; filename=${quotationOnly ? `Quotation_${safeNo}.pdf` : `A3_${safeNo}_INVOICE_BANK_DOC.pdf`}`);
         const doc = new PDFDocument({ size: 'A4', margin: 0 });
