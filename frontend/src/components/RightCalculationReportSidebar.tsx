@@ -386,15 +386,15 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
             ) : (
               <div className="space-y-2 text-xs">
                 {[
-                  { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/quotation-pdf` },
+                  { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/quotation?customer_id=${shipment.customers?.[0]?.id || 1}` },
                   { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel` },
                   { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf` },
-                  { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/aec10-excel` },
-                  { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/aec10-pdf` },
+                  { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel` },
+                  { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/indian-export-pdf` },
                   { label: 'Packing List (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list-pdf` },
-                  { label: 'Packing List (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list-excel` },
-                  { label: 'Duty Report (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/duty-report-pdf` },
-                  { label: 'Master Dossier (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/master-dossier-pdf` },
+                  { label: 'Packing List (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list` },
+                  { label: 'Duty Report (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/duty-report` },
+                  { label: 'Master Dossier (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/full-summary-pdf` },
                 ].map((doc) => (
                   <a
                     key={doc.path}
@@ -470,7 +470,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                 <div className="flex items-center gap-1.5">
                   {shipment?.id && (
                     <a
-                      href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/${shipment.id}/documents/quotation-pdf`}
+                      href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/${shipment.id}/documents/quotation?customer_id=${shipment.customers?.[0]?.id || 1}`}
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
