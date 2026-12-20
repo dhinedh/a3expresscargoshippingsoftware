@@ -46,6 +46,8 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
         const serverBatches = res.data?.batches;
         if (Array.isArray(serverBatches) && serverBatches.length > 0) {
           setEntries(serverBatches);
+        } else if (entries.length > 0) {
+          axios.put(`${baseUrl}/api/v1/shipments/${shipmentId}/packing-batches`, { batches: entries }).catch(() => {});
         }
         loadedFromServer.current = true;
       })
