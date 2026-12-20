@@ -2471,12 +2471,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
             </div>
           )}
 
-          {/* Tab 5: Audit (Duty & Clearing) */}
-          {activeTab === 'actuals' && (
+          {/* Tab 5: Audit (Duty & Clearing) & Tab 8: EBRC & Close */}
+          {(activeTab === 'actuals' || activeTab === 'ebrc') && (
             <div className="space-y-5">
               <ShipmentSettlementPanel
                 shipmentId={shipment.id}
-                forcedStage="audit"
+                forcedStage={activeTab === 'actuals' ? 'audit' : 'ebrc'}
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
                 predictedClearingLkr={Number(shipment.sl_clearing_lkr) || 0}
                 defaultQuotedTotalLkr={totalPredictedRevenue || Number(shipment.total_predicted_revenue_lkr) || 0}
@@ -2484,6 +2484,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 exchangeRate={Number(shipment.lkr_per_inr) || 3.61}
                 items={shipment.products || []}
               />
+              {activeTab === 'ebrc' && (
+              <>
               {/* Settlement Overview & 1-Click Pre-fill Banner */}
               {(() => {
                 const actDuty = Number(shipment.actuals?.actual_duty_lkr) || 0;
@@ -2652,11 +2654,13 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
+              </>
+              )}
             </div>
           )}
 
-          {/* Step 9: Product Removal Audit Trail (Req 15) */}
-          {(activeTab === 'delivery' || activeTab === 'settlement' || activeTab === 'ebrc') && (
+          {/* Step 6 & 7: Delivery & Settlement */}
+          {(activeTab === 'delivery' || activeTab === 'settlement') && (
             <div className="space-y-5">
               <ShipmentSettlementPanel
                 shipmentId={shipment.id}
