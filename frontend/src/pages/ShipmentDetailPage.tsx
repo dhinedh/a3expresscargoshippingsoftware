@@ -948,17 +948,31 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const totalPredictedRevenue = shipment.products.reduce((acc, p) => acc + ((p.final_quotation_price || 0) * p.quantity), 0);
   const totalPredictedProfit = totalPredictedRevenue - totalPredictedCost;
 
-  const PIPELINE_STEPS = [
-    { id: 'config' as const, stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0 },
-    { id: 'requirements' as const, stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package },
-    { id: 'customer_alloc' as const, stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users },
-    { id: 'documents' as const, stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText },
-    { id: 'actuals' as const, stepNo: 5, title: '5. Audit (Duty & Clearing)', subtitle: 'Incremental duty & clearing', icon: TrendingUp },
-    { id: 'delivery' as const, stepNo: 6, title: '6. Delivery (Shortage & Discount)', subtitle: 'Post-delivery stock & offers', icon: Package },
-    { id: 'settlement' as const, stepNo: 7, title: '7. Settlement (TT & Currency)', subtitle: 'White / SG / ID & TT loss', icon: DollarSign },
-    { id: 'ebrc' as const, stepNo: 8, title: '8. EBRC & Close', subtitle: 'Bank remittance & letterhead', icon: FileCheck },
-    { id: 'audit' as const, stepNo: 9, title: '9. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
-    { id: 'tracking' as const, stepNo: 10, title: '10. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork },
+  const totalProductsCount = shipment?.products?.length || 0;
+  const allocatedProductsCount = shipment?.products?.filter((p: any) => p.vendor_id).length || 0;
+  const doneMilestonesCount = shipment?.milestones?.filter((m: any) => m.is_completed).length || 0;
+  const totalMilestonesCount = shipment?.milestones?.length || 23;
+
+  const PIPELINE_STEPS: Array<{
+    id: MainTabType;
+    stepNo: number;
+    title: string;
+    subtitle: string;
+    icon: any;
+    badge?: number;
+    isComplete?: boolean;
+    progressText?: string;
+  }> = [
+    { id: 'config', stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0, isComplete: Boolean(shipment?.lkr_per_inr && (shipment?.customers?.length || 0) > 0) },
+    { id: 'requirements', stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package, isComplete: totalProductsCount > 0, progressText: totalProductsCount === 0 ? '0' : undefined },
+    { id: 'customer_alloc', stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users, isComplete: totalProductsCount > 0 && allocatedProductsCount === totalProductsCount, progressText: totalProductsCount > 0 && allocatedProductsCount < totalProductsCount ? `${allocatedProductsCount}/${totalProductsCount}` : undefined },
+    { id: 'documents', stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText, isComplete: totalProductsCount > 0 },
+    { id: 'actuals', stepNo: 5, title: '5. Audit (Duty & Clearing)', subtitle: 'Incremental duty & clearing', icon: TrendingUp, isComplete: Number(shipment?.actuals?.duty_paid_lkr || 0) > 0 || Number(shipment?.actuals?.clearing_paid_lkr || 0) > 0 },
+    { id: 'delivery', stepNo: 6, title: '6. Delivery (Shortage & Discount)', subtitle: 'Post-delivery stock & offers', icon: Package, isComplete: shipment?.status === 'DELIVERED' || shipment?.status === 'COMPLETED' },
+    { id: 'settlement', stepNo: 7, title: '7. Settlement (TT & Currency)', subtitle: 'White / SG / ID & TT loss', icon: DollarSign, isComplete: Number(shipment?.total_settled_lkr || 0) > 0 && Number(shipment?.total_settled_lkr || 0) >= Number(shipment?.total_predicted_revenue_lkr || 0) },
+    { id: 'ebrc', stepNo: 8, title: '8. EBRC & Close', subtitle: 'Bank remittance & letterhead', icon: FileCheck, isComplete: shipment?.status === 'COMPLETED' },
+    { id: 'audit', stepNo: 9, title: '9. Audit Trail (Req 15)', subtitle: 'Removal history trail', icon: History },
+    { id: 'tracking', stepNo: 10, title: '10. Operational Tracking', subtitle: '23 Milestones & Traceability', icon: GitFork, isComplete: totalMilestonesCount > 0 && doneMilestonesCount === totalMilestonesCount, progressText: doneMilestonesCount < totalMilestonesCount ? `${doneMilestonesCount}/${totalMilestonesCount}` : undefined },
   ];
 
   const VENDOR_SUB_STEPS = [
@@ -1142,11 +1156,19 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0C66E4]' : 'text-slate-400'}`} />
                       <span className="truncate">{step.title}</span>
                     </div>
-                    {step.badge !== undefined && step.badge > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-extrabold flex items-center justify-center shrink-0">
-                        {step.badge}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {step.isComplete ? (
+                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : step.progressText ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                          {step.progressText}
+                        </span>
+                      ) : step.badge !== undefined && step.badge > 0 ? (
+                        <span className="w-5 h-5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-extrabold flex items-center justify-center">
+                          {step.badge}
+                        </span>
+                      ) : null}
+                    </div>
                   </button>
 
                   {/* Render Sub-Steps for Step 3 (Vendor Process) - Always open */}
