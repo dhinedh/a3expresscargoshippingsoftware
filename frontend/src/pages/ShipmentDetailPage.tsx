@@ -1866,10 +1866,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('quotations')}
+                  onClick={() => setActiveTab('documents')}
                   className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span>Proceed to Step 6: Duty & Quotations</span>
+                  <span>Proceed to Step 4: Invoices &amp; Export Studio</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1884,13 +1884,13 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 setVendorSubTab(tab);
                 localStorage.setItem(`a3_shipment_${shipment.id}_sub_tab`, tab);
               }}
-              onFinish={() => setActiveTab('quotations')}
+              onFinish={() => setActiveTab('documents')}
               onBack={() => setActiveTab('requirements')}
             />
           )}
 
           {/* Tab: Customer Quotations (P_1, P_2 Sheets Breakdown) */}
-          {activeTab === 'quotations' && (
+          {(activeTab as string) === 'quotations' && (
             <div className="space-y-6">
               {/* Customer Sub-Tabs Header */}
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
@@ -2453,7 +2453,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
               <div className="flex justify-between items-center pt-4 border-t border-slate-100 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('quotations')}
+                  onClick={() => setActiveTab('customer_alloc')}
                   className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
                   ← Step 3.6: Continuous Packing Lists

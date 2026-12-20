@@ -358,6 +358,10 @@ export interface ShipmentVendorAllocation {
 }
 
 export interface Shipment {
+  total_predicted_duty_lkr(total_predicted_duty_lkr: any): number;
+  sl_clearing_lkr(sl_clearing_lkr: any): number;
+  total_predicted_revenue_lkr(total_predicted_revenue_lkr: any): number;
+  lkr_per_inr(lkr_per_inr: any): number;
   invoice_date: string;
   item_count: any;
   total_items: any;
