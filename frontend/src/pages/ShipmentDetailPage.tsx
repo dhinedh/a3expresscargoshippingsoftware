@@ -2451,6 +2451,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {(activeTab === 'actuals' || activeTab === 'ebrc') && (
             <div className="space-y-5">
               <ShipmentSettlementPanel
+                onStageChange={(st) => setActiveTab(st as MainTabType)}
                 shipmentId={shipment.id}
                 forcedStage={activeTab === 'actuals' ? 'audit' : 'ebrc'}
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
@@ -2618,7 +2619,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('documents')}
                   className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
-                  ← Step 4: Invoices & Export Studio
+                  ← Step 7: Settlement (TT & Currency)
                 </button>
 
                 <button
@@ -2626,7 +2627,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('audit')}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span>Next: Step 6: Audit Trail</span>
+                  <span>Next: Step 9: Audit Trail</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -2639,6 +2640,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {(activeTab === 'delivery' || activeTab === 'settlement') && (
             <div className="space-y-5">
               <ShipmentSettlementPanel
+                onStageChange={(st) => setActiveTab(st as MainTabType)}
                 shipmentId={shipment.id}
                 forcedStage={activeTab}
                 predictedDutyLkr={Number(shipment.total_predicted_duty_lkr) || 0}
@@ -2724,7 +2726,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('actuals')}
                   className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
-                  ← Step 5: Actuals & Settlement
+                  ← Step 8: EBRC & Close
                 </button>
 
                 <button
@@ -2732,7 +2734,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('tracking')}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span>Next: Step 7 Operational Tracking</span>
+                  <span>Next: Step 10: Operational Tracking</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>

@@ -23,6 +23,7 @@ interface ShipmentSettlementPanelProps {
   underValuedPct?: number;
   exchangeRate?: number;
   items?: any[];
+  onStageChange?: (stage: StageKey) => void;
 }
 
 interface DeliveryRowState {
@@ -40,9 +41,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   underValuedPct = 30,
   exchangeRate: defaultRate = 3.61,
   items = [],
+  onStageChange,
 }) => {
-  const [internalStage, setActiveStage] = useState<StageKey>(forcedStage || 'audit');
+  const [internalStage, setInternalStage] = useState<StageKey>(forcedStage || 'audit');
   const activeStage = forcedStage || internalStage;
+  const goToStage = (stage: StageKey) => {
+    setInternalStage(stage);
+    onStageChange?.(stage);
+  };
 
   // Shared backend data
   const [settlements, setSettlements] = useState<any[]>([]);
@@ -68,7 +74,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
   // Stage 3: Settlement
   const [settlementDate, setSettlementDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [currency, setCurrency] = useState<string>('LKR');
-  const [exchangeRate, setExchangeRate] = useState<number>(defaultRate || 3.61);
+  const [exchangeRate, setExchangeRate] = useState<number>(Number((defaultRate || 3.61).toFixed(4)));
   const [foreignAmount, setForeignAmount] = useState<number>(0);
   const [channel, setChannel] = useState<string>('White (Direct)');
   const [description, setDescription] = useState<string>('');
@@ -103,11 +109,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
 
   useEffect(() => {
     if (!stageStateLoaded.current) return;
-    axios
-      .put(`${baseUrl}/api/v1/shipments/${shipmentId}/stage-state`, {
-        state: { deliveryEdits, ebrcRemittanceId, ebrcLetterheadName, ebrcClosed },
-      })
-      .catch(() => {});
+    const timer = setTimeout(() => {
+      axios
+        .put(`${baseUrl}/api/v1/shipments/${shipmentId}/stage-state`, {
+          state: { deliveryEdits, ebrcRemittanceId, ebrcLetterheadName, ebrcClosed },
+        })
+        .catch(() => {});
+    }, 400);
+    return () => clearTimeout(timer);
   }, [deliveryEdits, ebrcRemittanceId, ebrcLetterheadName, ebrcClosed, shipmentId]);
 
   const loadSettlements = async () => {
@@ -187,7 +196,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     try {
       await axios.post(`${baseUrl}/api/v1/shipments/${shipmentId}/promote-delivery`);
       toast.success('Promoted to Delivery stage');
-      setActiveStage('delivery');
+      goToStage('delivery');
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to promote');
     } finally {
@@ -203,7 +212,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     items.forEach((it, idx) => {
       const id = it.id ?? idx;
       const qty = Number(it.total_units || it.quantity || 0);
-      const unitPrice = Number(it.selling_price_lkr || it.unit_price_lkr || 0);
+      const unitPrice = Number(
+        it.selling_price_lkr ||
+          it.unit_price_lkr ||
+          it.final_price_lkr ||
+          it.quoted_price_lkr ||
+          (Number(it.unit_price_inr || it.price_inr || 0) * (defaultRate || 3.61)) ||
+          0
+      );
       const row = deliveryEdits[id] || { shortQty: 0, discountPerUnit: 0, reason: '' };
       totalQuoted += qty * unitPrice;
       totalShortage += row.shortQty * unitPrice;
@@ -438,12 +454,12 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">2. Delivery — Product Shortage &amp; Discount</h3>
+              <h3 className="text-sm font-bold text-slate-900">Step 6: Delivery — Product Shortage &amp; Discount</h3>
               <p className="text-xs text-slate-500">Enter short quantities and per-unit discounts (LKR) to calculate the final Net To Be Settled amount.</p>
             </div>
             <button
               type="button"
-              onClick={() => setActiveStage('settlement')}
+              onClick={() => goToStage('settlement')}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer"
             >
               Proceed to Settlement →
@@ -473,7 +489,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                   items.map((it, idx) => {
                     const id = it.id ?? idx;
                     const qty = Number(it.total_units || it.quantity || 0);
-                    const unitPrice = Number(it.selling_price_lkr || it.unit_price_lkr || 0);
+                    const unitPrice = Number(
+                      it.selling_price_lkr ||
+                        it.unit_price_lkr ||
+                        it.final_price_lkr ||
+                        it.quoted_price_lkr ||
+                        (Number(it.unit_price_inr || it.price_inr || 0) * (defaultRate || 3.61)) ||
+                        0
+                    );
                     const row = deliveryEdits[id] || { shortQty: 0, discountPerUnit: 0, reason: '' };
                     const shortAmt = row.shortQty * unitPrice;
                     const discAmt = Math.max(0, qty - row.shortQty) * row.discountPerUnit;
@@ -558,7 +581,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-emerald-600" />
               <div>
-                <h3 className="text-sm font-bold text-slate-900">3. Settlement (TT &amp; Foreign Currency)</h3>
+                <h3 className="text-sm font-bold text-slate-900">Step 7: Settlement (TT &amp; Foreign Currency)</h3>
                 <p className="text-xs text-slate-500">
                   To Be Settled: <strong>LKR {deliverySummary.netToBeSettled.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
                   {' · '}
@@ -679,7 +702,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">4. Settled → EBRC → Close</h3>
+              <h3 className="text-sm font-bold text-slate-900">Step 8: Settled → EBRC → Close</h3>
               <p className="text-xs text-slate-500">Track White (Under-Valued) inward remittance vs. remaining settlement and attach EBRC letterhead.</p>
             </div>
             {ebrcClosed && (
@@ -692,11 +715,11 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
               <span className="text-slate-500 block">White / Direct (Under-Valued {underValuedPct}%)</span>
-              <strong className="font-mono text-slate-900 text-sm">LKR {whiteDirectAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+              <strong className="font-mono text-slate-900 text-sm">LKR {whiteDirectAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
             </div>
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
               <span className="text-slate-500 block">Remaining (Singapore / Indonesia / Other)</span>
-              <strong className="font-mono text-indigo-700 text-sm">LKR {remainingInformalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+              <strong className="font-mono text-indigo-700 text-sm">LKR {remainingInformalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
             </div>
           </div>
 
