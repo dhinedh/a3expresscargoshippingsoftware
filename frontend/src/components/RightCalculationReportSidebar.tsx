@@ -395,8 +395,9 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                   } catch {
                     /* ignore */
                   }
-                  const hasApproved = approvedNames.length > 0;
-                  let allDecided = false;
+                  const isAdvancedStage = ['IN_TRANSIT', 'DELIVERED', 'SETTLED', 'COMPLETED'].includes(String(shipment.status || '').toUpperCase());
+                  const hasApproved = approvedNames.length > 0 || isAdvancedStage;
+                  let allDecided = isAdvancedStage;
                   try {
                     const rawDec = localStorage.getItem(`a3_pi_decisions_${shipment.id}`);
                     const decObj = rawDec ? JSON.parse(rawDec) : {};
