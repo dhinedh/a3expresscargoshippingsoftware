@@ -2213,6 +2213,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           {activeTab === 'documents' && (
             <div className="space-y-6">
               {/* Price Override Studio */}
+              {false && (
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
                 <div className="flex justify-between items-center mb-4">
                   <div>
@@ -2289,6 +2290,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   </div>
                 )}
               </div>
+              )}
 
               {/* Document Generator Grid */}
               <div className="grid grid-cols-1 gap-6">
