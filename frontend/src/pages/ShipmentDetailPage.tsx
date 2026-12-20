@@ -2296,7 +2296,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
                     <Download className="w-4 h-4" />
-                    <span>STEPS 11 & 12 &bull; SHIPMENT INVOICES & REPORTS</span>
+                    <span>STEP 4 &bull; SHIPMENT INVOICES & REPORTS</span>
                   </div>
                   <p className="text-xs text-slate-500">Generate commercial export/import entry invoices and duty reports.</p>
 
@@ -2307,7 +2307,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
                           <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                          <span>Colombo Invoice (LKR)</span>
+                          <span>Colombo Invoice (USD)</span>
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="bg-[#FFC000] text-amber-950 text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
@@ -2432,7 +2432,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('customer_alloc')}
                   className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
-                  ← Step 3.6: Continuous Packing Lists
+                  ← Step 3.4: Continuous Packing Lists
                 </button>
 
                 <button
@@ -2440,7 +2440,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   onClick={() => setActiveTab('actuals')}
                   className="px-4 py-2 bg-[#0C66E4] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span>Continue to Step 5: Actuals & Settlement</span>
+                  <span>Continue to Step 5: Audit (Duty &amp; Clearing)</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
