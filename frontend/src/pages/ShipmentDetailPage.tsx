@@ -2301,7 +2301,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                   <p className="text-xs text-slate-500">Generate commercial export/import entry invoices and duty reports.</p>
 
                   {/* Featured Document Downloads */}
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Colombo Bank Document */}
                     <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
@@ -2317,7 +2317,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         </div>
                       </div>
                       <p className="text-[11px] text-emerald-800">
-                        Exact format matching <b>A3 AEC 14 INVOICE BANK DOC</b> (C&amp;F USD Invoice + Packing List).
+                        C&amp;F USD Invoice + Packing List for Colombo customs &amp; bank.
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <a
@@ -2356,7 +2356,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                         </div>
                       </div>
                       <p className="text-[11px] text-blue-800">
-                        Exact format matching <b>AEC-10 CMB.xls</b> with FOB USD Invoice.
+                        FOB USD Commercial Export Invoice.
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <a
