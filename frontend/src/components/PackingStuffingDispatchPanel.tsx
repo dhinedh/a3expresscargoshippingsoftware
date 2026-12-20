@@ -331,7 +331,7 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
                       />
                     </td>
                   )}
-                  <td className="py-2 px-3 font-mono font-bold text-blue-700">
+                  <td className="py-2 px-3 font-mono font-bold text-blue-700 whitespace-nowrap">
                     {row.pkgStart}–{row.pkgEnd}
                   </td>
                   <td className="py-2 px-3 font-semibold text-slate-900">
@@ -344,10 +344,10 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
                     </div>
                   </td>
                   <td className="py-2 px-3 text-center font-mono font-bold">{row.cartons}</td>
-                  <td className="py-2 px-3 text-right font-mono">
+                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap">
                     {row.netWtKg.toFixed(2)} / {row.grossWtKg.toFixed(2)}
                   </td>
-                  <td className="py-2 px-3 text-[11px] text-slate-600">{row.orientation}</td>
+                  <td className="py-2 px-3 text-[11px] text-slate-600 whitespace-nowrap">{row.orientation}</td>
                   {activeView === 'packing' && (
                     <td className="py-2 px-3 text-center">
                       <div className="inline-flex items-center gap-1">
