@@ -14,7 +14,9 @@ import {
   TrendingUp,
   Percent,
   Layers,
-  Package
+  Package,
+  Download,
+  FileText
 } from 'lucide-react';
 import type { Shipment, ShipmentCustomerRequirement, ShipmentVendorProformaItem } from '../types';
 
