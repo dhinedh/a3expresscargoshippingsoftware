@@ -2082,6 +2082,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </h3>
               <p className="text-xs text-slate-500">Track total purchase amount, advance paid, and balance pending per vendor.</p>
             </div>
+            {paymentSummaryList.length > 0 &&
+            paymentSummaryList.every(
+              (v: any) =>
+                Number(v.total_purchase_amount || 0) === 0 ||
+                Number(v.paid_amount ?? v.advance_amount ?? 0) >= Number(v.total_purchase_amount || 0)
+            ) ? (
+              <span className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                ✓ All Vendor Payments Completed
+              </span>
+            ) : (
             <button
               type="button"
               onClick={() => {
@@ -2116,6 +2126,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               <Plus className="w-4 h-4" />
               Record Vendor Payment
             </button>
+            )}
           </div>
 
           {/* Approved Products Ready for Advance Payment */}
