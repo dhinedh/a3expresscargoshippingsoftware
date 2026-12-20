@@ -2564,6 +2564,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           )}
 
           {/* Req 25 & 26: Continuous Packing List Studio (Post-Receiving Sequence) */}
+          {false && (
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
@@ -2690,6 +2691,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
             )}
           </div>
+          )}
 
           {/* Req 27: Shipment Modification Control Panel After Partial Arrival */}
           {false && (
