@@ -2136,6 +2136,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <div className="divide-y divide-emerald-100">
                   {approvedItems.map((item) => {
                     const lineTotal = Number(item.total_payable) || (Number(item.proforma_qty || 0) * Number(item.proforma_price || 0));
+                    const vendorPymt = paymentSummaryList.find((vp) => vp.vendor_id === item.vendor_id);
+                    const vendorPaid = Number(vendorPymt?.paid_amount ?? vendorPymt?.advance_amount ?? 0);
+                    const vendorTotal = Number(vendorPymt?.total_purchase_amount || lineTotal);
+                    const isVendorFullyPaid = vendorPaid > 0 && vendorPaid >= vendorTotal;
                     return (
                       <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                         <div>
@@ -2144,23 +2148,29 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="font-mono font-bold text-slate-800">₹{lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentForm((prev) => ({
-                                ...prev,
-                                vendor_id: item.vendor_id,
-                                total_purchase_amount: lineTotal,
-                                advance_paid: lineTotal,
-                                payment_ref: 'TT-' + Math.floor(100000 + Math.random() * 900000),
-                                notes: `[${new Date().toISOString().slice(0, 10)}] Advance for ${item.product_name}`,
-                              }));
-                              setShowPaymentModal(true);
-                            }}
-                            className="px-2.5 py-1 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-lg cursor-pointer text-[11px]"
-                          >
-                            Pay Advance
-                          </button>
+                          {isVendorFullyPaid ? (
+                            <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-lg text-[11px]">
+                              ✓ Paid
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentForm((prev) => ({
+                                  ...prev,
+                                  vendor_id: item.vendor_id,
+                                  total_purchase_amount: lineTotal,
+                                  advance_paid: lineTotal,
+                                  payment_ref: 'TT-' + Math.floor(100000 + Math.random() * 900000),
+                                  notes: `[${new Date().toISOString().slice(0, 10)}] Advance for ${item.product_name}`,
+                                }));
+                                setShowPaymentModal(true);
+                              }}
+                              className="px-2.5 py-1 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-lg cursor-pointer text-[11px]"
+                            >
+                              Pay Advance
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
