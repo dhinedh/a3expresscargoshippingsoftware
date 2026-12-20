@@ -98,7 +98,21 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     return () => window.removeEventListener('storage', handleStorage);
   }, [shipmentId, activeTab]);
 
-  const [piItemDecisions, setPiItemDecisions] = useState<Record<number, 'APPROVED' | 'NEGOTIATED' | 'REMOVED'>>({});
+  const [piItemDecisions, setPiItemDecisions] = useState<Record<number, 'APPROVED' | 'NEGOTIATED' | 'REMOVED'>>(() => {
+    try {
+      const saved = localStorage.getItem(`a3_pi_decisions_${shipmentId}`);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(`a3_pi_decisions_${shipmentId}`, JSON.stringify(piItemDecisions));
+    } catch {
+      /* ignore */
+    }
+  }, [piItemDecisions, shipmentId]);
   const [selectedPiIds, setSelectedPiIds] = useState<number[]>([]);
 
   // Preliminary Quotation & Customer Approval State
@@ -1605,14 +1619,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setPiItemDecisions((prev) => ({ ...prev, [item.id]: 'APPROVED' }))}
-                                className="px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
                                 onClick={() => openPiModal(item)}
-                                className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer whitespace-nowrap ${
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer whitespace-nowrap ${
                                   piItemDecisions[item.id] === 'NEGOTIATED'
                                     ? 'bg-amber-600 text-white border-amber-600'
                                     : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
@@ -1623,15 +1637,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openPiModal(item)}
-                                className="p-1 text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                                className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer"
                                 title="Edit Proforma Item"
                               >
-                                <Edit2 className="w-3.5 h-3.5" />
+                                <Edit2 className="w-3 h-3" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeletePiItem(item.id)}
-                                className="px-2 py-1 rounded-md text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
                               >
                                 Remove
                               </button>
