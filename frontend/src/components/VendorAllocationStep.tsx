@@ -2217,7 +2217,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                               0
                             )
                           : Number(vPymt.total_purchase_amount || 0);
-                      const effectivePaid = Number(vPymt.advance_amount || 0);
+                      const effectivePaid = Number(vPymt.paid_amount ?? vPymt.advance_amount ?? 0);
                       const effectivePending = Math.max(0, effectiveTotal - effectivePaid);
                       return (
                         <>
