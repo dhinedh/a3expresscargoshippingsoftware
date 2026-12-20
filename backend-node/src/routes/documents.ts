@@ -1627,8 +1627,12 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
     if (!data) return res.status(404).send('Shipment not found');
 
     const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const quotationOnly = req.query.quotation_only === '1';
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename=A3_${safeNo}_INVOICE_BANK_DOC.pdf`);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename=${quotationOnly ? `Quotation_${safeNo}.pdf` : `A3_${safeNo}_INVOICE_BANK_DOC.pdf`}`
+    );
 
     const doc = new PDFDocument({ size: 'A4', margin: 0 });
     doc.pipe(res);
@@ -1863,6 +1867,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
     // ═══════════════════════════════════════════════════════════════════════════
     // PAGE 2: PACKING LIST (Exact A3 AEC 14 PACKING LIST layout)
     // ═══════════════════════════════════════════════════════════════════════════
+    if (!quotationOnly) {
     doc.addPage({ size: 'A4', margin: 0 });
     const plWeights = [14.09, 7.55, 8.27, 26.73, 6.09, 16.18, 7.18, 9.73, 9.91];
     const plTotalW = plWeights.reduce((a, b) => a + b, 0);
@@ -2042,6 +2047,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
     txt('described and that all particulars are true and correct.', X0 + 4, plSigTop + 68, plSigX - X0 - 8, { size: 9 });
     outerFrame(Y0, Y_END);
 
+    }
     doc.end();
   } catch (err: any) {
     res.status(500).json({ error: err.message });

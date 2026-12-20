@@ -1638,8 +1638,9 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) 
         if (!data)
             return res.status(404).send('Shipment not found');
         const safeNo = data.shipmentNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const quotationOnly = req.query.quotation_only === '1';
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `inline; filename=A3_${safeNo}_INVOICE_BANK_DOC.pdf`);
+        res.setHeader('Content-Disposition', `inline; filename=${quotationOnly ? `Quotation_${safeNo}.pdf` : `A3_${safeNo}_INVOICE_BANK_DOC.pdf`}`);
         const doc = new PDFDocument({ size: 'A4', margin: 0 });
         doc.pipe(res);
         const X0 = 36;
@@ -1835,155 +1836,157 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req, res) 
         // ═══════════════════════════════════════════════════════════════════════════
         // PAGE 2: PACKING LIST (Exact A3 AEC 14 PACKING LIST layout)
         // ═══════════════════════════════════════════════════════════════════════════
-        doc.addPage({ size: 'A4', margin: 0 });
-        const plWeights = [14.09, 7.55, 8.27, 26.73, 6.09, 16.18, 7.18, 9.73, 9.91];
-        const plTotalW = plWeights.reduce((a, b) => a + b, 0);
-        const plCols = [X0];
-        let pAcc = X0;
-        for (const cw of plWeights) {
-            pAcc += (cw / plTotalW) * W;
-            plCols.push(pAcc);
+        if (!quotationOnly) {
+            doc.addPage({ size: 'A4', margin: 0 });
+            const plWeights = [14.09, 7.55, 8.27, 26.73, 6.09, 16.18, 7.18, 9.73, 9.91];
+            const plTotalW = plWeights.reduce((a, b) => a + b, 0);
+            const plCols = [X0];
+            let pAcc = X0;
+            for (const cw of plWeights) {
+                pAcc += (cw / plTotalW) * W;
+                plCols.push(pAcc);
+            }
+            const pX = (colIdx1Based) => plCols[colIdx1Based - 1];
+            const plPageHeader = () => {
+                let y = Y0;
+                txt('PACKING LIST', X0, y + 4, W, { bold: true, size: 13, align: 'center' });
+                y += 22;
+                line(X0, y, X_END, y, 0.7);
+                const splitX = pX(5); // Right of D
+                const refSplitX = pX(8); // Start of H
+                txt('EXPORTER', X0 + 3, y + 2, splitX - X0 - 6, { bold: true, size: 9 });
+                txt('Invoice No.& Date', splitX + 3, y + 2, refSplitX - splitX - 6, { bold: true, size: 9 });
+                txt("Exporter's Ref", refSplitX + 3, y + 2, X_END - refSplitX - 6, { bold: true, size: 9 });
+                y += 14;
+                line(X0, y, X_END, y, 0.6);
+                txt('A3 EXPRESS CARGO,', X0 + 3, y + 2, splitX - X0 - 6, { size: 9 });
+                txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
+                line(X0, y + 13, X_END, y + 13, 0.6);
+                txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 15, splitX - X0 - 6, { size: 9 });
+                txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 27, splitX - X0 - 6, { size: 9 });
+                txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
+                txt('CHENNAI-600 039', X0 + 3, y + 39, splitX - X0 - 6, { size: 9 });
+                txt('INDIA', X0 + 3, y + 51, splitX - X0 - 6, { size: 9 });
+                const originY = y + 61;
+                const destSplitX = pX(7);
+                line(splitX, originY, X_END, originY, 0.6);
+                txt('Country of Origin', splitX + 3, originY + 2, destSplitX - splitX - 6, { bold: true, size: 8.5 });
+                txt('Country of Final Destination', destSplitX + 2, originY + 2, X_END - destSplitX - 4, { bold: true, size: 8.5, align: 'center' });
+                const branchTop = originY + 12;
+                line(X0, branchTop, X_END, branchTop, 0.6);
+                txt('BRANCH OFFICE :', X0 + 3, branchTop + 2, splitX - X0 - 6, { size: 9 });
+                txt('INDIA', splitX + 2, branchTop + 2, destSplitX - splitX - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('SRI LANKA', destSplitX + 2, branchTop + 2, X_END - destSplitX - 4, { size: 9, align: 'center' });
+                line(destSplitX, originY, destSplitX, branchTop + 12, 0.6);
+                line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
+                txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
+                txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
+                const consigneeTop = branchTop + 37;
+                line(X0, consigneeTop, X_END, consigneeTop, 0.7);
+                line(splitX, Y0 + 22, splitX, consigneeTop, 0.6);
+                line(refSplitX, Y0 + 22, refSplitX, Y0 + 22 + 27, 0.6);
+                txt('Consignee', X0 + 3, consigneeTop + 2, splitX - X0 - 6, { bold: true, size: 9 });
+                const conValY = consigneeTop + 13;
+                line(X0, conValY, X_END, conValY, 0.6);
+                data.consigneeLines.forEach((ln, idx) => {
+                    txt(ln, X0 + 3, conValY + 2 + idx * 12, splitX - X0 - 6, { size: 9 });
+                });
+                txt('Buyer (if other than consignee)', splitX + 3, conValY + 2, X_END - splitX - 6, { bold: true, size: 9 });
+                const vesselTop = conValY + 60;
+                line(X0, vesselTop, X_END, vesselTop, 0.7);
+                line(splitX, consigneeTop, splitX, vesselTop, 0.6);
+                const midX = pX(3);
+                txt('Vessel / Flight No', X0 + 2, vesselTop + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('Port of Loading', midX + 2, vesselTop + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('Terms of Delivery and Payment', splitX + 3, vesselTop + 2, X_END - splitX - 6, { bold: true, size: 9 });
+                line(X0, vesselTop + 13, splitX, vesselTop + 13, 0.6);
+                txt('BY SEA', X0 + 2, vesselTop + 15, midX - X0 - 4, { size: 9, align: 'center' });
+                txt('CHENNAI, INDIA', midX + 2, vesselTop + 15, splitX - midX - 4, { size: 9, align: 'center' });
+                const dischY = vesselTop + 27;
+                line(X0, dischY, splitX, dischY, 0.6);
+                txt('Port of Discharge', X0 + 2, dischY + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('Place of Delivery', midX + 2, dischY + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('C&F DA 180 DAYS', splitX + 2, dischY + 4, X_END - splitX - 4, { size: 9, align: 'center' });
+                line(X0, dischY + 13, splitX, dischY + 13, 0.6);
+                txt(data.destinationUpper, X0 + 2, dischY + 15, midX - X0 - 4, { size: 9, align: 'center' });
+                txt(data.destinationUpper, midX + 2, dischY + 15, splitX - midX - 4, { size: 9, align: 'center' });
+                const tblTop = dischY + 30;
+                line(X0, tblTop, X_END, tblTop, 0.7);
+                line(midX, vesselTop, midX, tblTop, 0.6);
+                line(splitX, vesselTop, splitX, tblTop, 0.6);
+                // Packing List Table Header (3 sub-rows)
+                const hdrEndY = tblTop + 42;
+                txt('Marks & Nos.', X0 + 2, tblTop + 4, pX(2) - X0 - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('AT/CMB', X0 + 2, tblTop + 17, pX(2) - X0 - 4, { size: 9, align: 'center' });
+                txt(`1 TO ${Math.max(1, data.totalPkgs)}`, X0 + 2, tblTop + 29, pX(2) - X0 - 4, { size: 9, align: 'center' });
+                txt('No & kind of Pkgs.', pX(2) + 2, tblTop + 4, pX(4) - pX(2) - 4, { bold: true, size: 8.5, align: 'center' });
+                txt(String(data.totalPkgs), pX(2) + 2, tblTop + 17, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
+                txt('PKGS ONLY', pX(2) + 2, tblTop + 29, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
+                txt('Description of Goods', pX(4) + 2, tblTop + 4, pX(6) - pX(4) - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('QTY', pX(6) + 2, tblTop + 15, pX(7) - pX(6) - 4, { bold: true, size: 9, align: 'center' });
+                doc.font('Times-Bold').fontSize(8.5).text('KGS /\nPCS/\nLTR', pX(7) + 2, tblTop + 5, { width: pX(8) - pX(7) - 4, align: 'center' });
+                txt('NET WT', pX(8) + 2, tblTop + 16, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('IN KGS', pX(8) + 2, tblTop + 28, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('GRS WT', pX(9) + 2, tblTop + 16, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
+                txt('IN KGS', pX(9) + 2, tblTop + 28, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
+                line(X0, hdrEndY, X_END, hdrEndY, 0.7);
+                for (const c of [2, 4, 6, 7, 8, 9]) {
+                    line(pX(c), tblTop, pX(c), hdrEndY, 0.6);
+                }
+                return hdrEndY;
+            };
+            const drawPlColumns = (topY, bottomY) => {
+                for (const c of [2, 3, 4, 6, 7, 8, 9]) {
+                    line(pX(c), topY, pX(c), bottomY, 0.6);
+                }
+            };
+            const plFooterTop = 708;
+            const plTotBarY = 678;
+            let pY = plPageHeader();
+            let pBodyTop = pY;
+            pY += 8;
+            const plRowStep = 11.5;
+            for (const item of data.packingItems) {
+                if (pY + plRowStep > plTotBarY - 6) {
+                    drawPlColumns(pBodyTop, Y_END);
+                    outerFrame(Y0, Y_END);
+                    doc.addPage({ size: 'A4', margin: 0 });
+                    pY = plPageHeader();
+                    pBodyTop = pY;
+                    pY += 8;
+                }
+                txt(item.markRange, X0 + 2, pY, pX(2) - X0 - 4, { size: 8.5, align: 'center' });
+                txt(String(item.pkgsCount), pX(2) + 2, pY, pX(3) - pX(2) - 4, { size: 8.5, align: 'center' });
+                txt(item.pkgKind, pX(3) + 2, pY, pX(4) - pX(3) - 4, { size: 8.5, align: 'center' });
+                txt(item.description, pX(4) + 3, pY, pX(6) - pX(4) - 6, { size: 8.5, align: 'left' });
+                txt(Number.isInteger(item.qty) ? String(item.qty) : String(item.qty), pX(6) + 2, pY, pX(7) - pX(6) - 4, { size: 8.5, align: 'center' });
+                txt(item.unit, pX(7) + 2, pY, pX(8) - pX(7) - 4, { size: 8.5, align: 'center' });
+                txt(item.netWt.toFixed(3), pX(8) + 2, pY, pX(9) - pX(8) - 4, { size: 8.5, align: 'center' });
+                txt(item.grossWt.toFixed(3), pX(9) + 2, pY, X_END - pX(9) - 4, { size: 8.5, align: 'center' });
+                pY += plRowStep;
+            }
+            drawPlColumns(pBodyTop, plFooterTop);
+            // Totals Bar in Row 62 equivalent
+            line(pX(2), plTotBarY, pX(3), plTotBarY, 0.6);
+            line(pX(2), plTotBarY + 13, pX(3), plTotBarY + 13, 0.6);
+            txt(String(data.totalPkgs), pX(2) + 2, plTotBarY + 2, pX(3) - pX(2) - 4, { bold: true, size: 9, align: 'center' });
+            line(pX(8), plTotBarY, X_END, plTotBarY, 0.6);
+            line(pX(8), plTotBarY + 13, X_END, plTotBarY + 13, 0.6);
+            txt(data.totalNetWt.toFixed(3), pX(8) + 2, plTotBarY + 2, pX(9) - pX(8) - 4, { bold: true, size: 9, align: 'center' });
+            txt(data.totalGrossWt.toFixed(3), pX(9) + 2, plTotBarY + 2, X_END - pX(9) - 4, { bold: true, size: 9, align: 'center' });
+            line(X0, plFooterTop, X_END, plFooterTop, 0.7);
+            const plSigX = pX(6);
+            const plSigTop = plFooterTop + 12;
+            line(plSigX, plSigTop, X_END, plSigTop, 0.6);
+            line(plSigX, plSigTop, plSigX, Y_END, 0.6);
+            txt(`TOTAL NETT WEIGHT  :  ${data.totalNetWt.toFixed(3)} KGS`, pX(3), plSigTop + 3, plSigX - pX(3) - 6, { bold: true, size: 9 });
+            txt(`TOTAL GROSS WEIGHT : ${data.totalGrossWt.toFixed(3)} KGS`, pX(3), plSigTop + 16, plSigX - pX(3) - 6, { bold: true, size: 9 });
+            txt('Signature & Date :', plSigX + 4, plSigTop + 3, X_END - plSigX - 8, { bold: true, size: 9 });
+            txt('Declaration :', X0 + 4, plSigTop + 42, plSigX - X0 - 8, { bold: true, size: 9 });
+            txt('We declare that this Invoice shows the actual price of the goods', X0 + 4, plSigTop + 55, plSigX - X0 - 8, { size: 9 });
+            txt('described and that all particulars are true and correct.', X0 + 4, plSigTop + 68, plSigX - X0 - 8, { size: 9 });
+            outerFrame(Y0, Y_END);
         }
-        const pX = (colIdx1Based) => plCols[colIdx1Based - 1];
-        const plPageHeader = () => {
-            let y = Y0;
-            txt('PACKING LIST', X0, y + 4, W, { bold: true, size: 13, align: 'center' });
-            y += 22;
-            line(X0, y, X_END, y, 0.7);
-            const splitX = pX(5); // Right of D
-            const refSplitX = pX(8); // Start of H
-            txt('EXPORTER', X0 + 3, y + 2, splitX - X0 - 6, { bold: true, size: 9 });
-            txt('Invoice No.& Date', splitX + 3, y + 2, refSplitX - splitX - 6, { bold: true, size: 9 });
-            txt("Exporter's Ref", refSplitX + 3, y + 2, X_END - refSplitX - 6, { bold: true, size: 9 });
-            y += 14;
-            line(X0, y, X_END, y, 0.6);
-            txt('A3 EXPRESS CARGO,', X0 + 3, y + 2, splitX - X0 - 6, { size: 9 });
-            txt(data.invoiceNoDate, splitX + 3, y + 2, refSplitX - splitX - 6, { size: 9 });
-            line(X0, y + 13, X_END, y + 13, 0.6);
-            txt('NO.20, SUNDRAM 3RD STREET,', X0 + 3, y + 15, splitX - X0 - 6, { size: 9 });
-            txt('FIRST LINE, VYASARPADI,', X0 + 3, y + 27, splitX - X0 - 6, { size: 9 });
-            txt('Other Reference(s):', splitX + 3, y + 27, X_END - splitX - 6, { bold: true, size: 9 });
-            txt('CHENNAI-600 039', X0 + 3, y + 39, splitX - X0 - 6, { size: 9 });
-            txt('INDIA', X0 + 3, y + 51, splitX - X0 - 6, { size: 9 });
-            const originY = y + 61;
-            const destSplitX = pX(7);
-            line(splitX, originY, X_END, originY, 0.6);
-            txt('Country of Origin', splitX + 3, originY + 2, destSplitX - splitX - 6, { bold: true, size: 8.5 });
-            txt('Country of Final Destination', destSplitX + 2, originY + 2, X_END - destSplitX - 4, { bold: true, size: 8.5, align: 'center' });
-            const branchTop = originY + 12;
-            line(X0, branchTop, X_END, branchTop, 0.6);
-            txt('BRANCH OFFICE :', X0 + 3, branchTop + 2, splitX - X0 - 6, { size: 9 });
-            txt('INDIA', splitX + 2, branchTop + 2, destSplitX - splitX - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('SRI LANKA', destSplitX + 2, branchTop + 2, X_END - destSplitX - 4, { size: 9, align: 'center' });
-            line(destSplitX, originY, destSplitX, branchTop + 12, 0.6);
-            line(splitX, branchTop + 12, X_END, branchTop + 12, 0.6);
-            txt('OLD NO.127, NEW NO.20, NEW STREET,', X0 + 3, branchTop + 14, splitX - X0 - 6, { size: 9 });
-            txt('MANNADY, CHENNAI - 600001.', X0 + 3, branchTop + 26, splitX - X0 - 6, { size: 9 });
-            const consigneeTop = branchTop + 37;
-            line(X0, consigneeTop, X_END, consigneeTop, 0.7);
-            line(splitX, Y0 + 22, splitX, consigneeTop, 0.6);
-            line(refSplitX, Y0 + 22, refSplitX, Y0 + 22 + 27, 0.6);
-            txt('Consignee', X0 + 3, consigneeTop + 2, splitX - X0 - 6, { bold: true, size: 9 });
-            const conValY = consigneeTop + 13;
-            line(X0, conValY, X_END, conValY, 0.6);
-            data.consigneeLines.forEach((ln, idx) => {
-                txt(ln, X0 + 3, conValY + 2 + idx * 12, splitX - X0 - 6, { size: 9 });
-            });
-            txt('Buyer (if other than consignee)', splitX + 3, conValY + 2, X_END - splitX - 6, { bold: true, size: 9 });
-            const vesselTop = conValY + 60;
-            line(X0, vesselTop, X_END, vesselTop, 0.7);
-            line(splitX, consigneeTop, splitX, vesselTop, 0.6);
-            const midX = pX(3);
-            txt('Vessel / Flight No', X0 + 2, vesselTop + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('Port of Loading', midX + 2, vesselTop + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('Terms of Delivery and Payment', splitX + 3, vesselTop + 2, X_END - splitX - 6, { bold: true, size: 9 });
-            line(X0, vesselTop + 13, splitX, vesselTop + 13, 0.6);
-            txt('BY SEA', X0 + 2, vesselTop + 15, midX - X0 - 4, { size: 9, align: 'center' });
-            txt('CHENNAI, INDIA', midX + 2, vesselTop + 15, splitX - midX - 4, { size: 9, align: 'center' });
-            const dischY = vesselTop + 27;
-            line(X0, dischY, splitX, dischY, 0.6);
-            txt('Port of Discharge', X0 + 2, dischY + 2, midX - X0 - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('Place of Delivery', midX + 2, dischY + 2, splitX - midX - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('C&F DA 180 DAYS', splitX + 2, dischY + 4, X_END - splitX - 4, { size: 9, align: 'center' });
-            line(X0, dischY + 13, splitX, dischY + 13, 0.6);
-            txt(data.destinationUpper, X0 + 2, dischY + 15, midX - X0 - 4, { size: 9, align: 'center' });
-            txt(data.destinationUpper, midX + 2, dischY + 15, splitX - midX - 4, { size: 9, align: 'center' });
-            const tblTop = dischY + 30;
-            line(X0, tblTop, X_END, tblTop, 0.7);
-            line(midX, vesselTop, midX, tblTop, 0.6);
-            line(splitX, vesselTop, splitX, tblTop, 0.6);
-            // Packing List Table Header (3 sub-rows)
-            const hdrEndY = tblTop + 42;
-            txt('Marks & Nos.', X0 + 2, tblTop + 4, pX(2) - X0 - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('AT/CMB', X0 + 2, tblTop + 17, pX(2) - X0 - 4, { size: 9, align: 'center' });
-            txt(`1 TO ${Math.max(1, data.totalPkgs)}`, X0 + 2, tblTop + 29, pX(2) - X0 - 4, { size: 9, align: 'center' });
-            txt('No & kind of Pkgs.', pX(2) + 2, tblTop + 4, pX(4) - pX(2) - 4, { bold: true, size: 8.5, align: 'center' });
-            txt(String(data.totalPkgs), pX(2) + 2, tblTop + 17, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
-            txt('PKGS ONLY', pX(2) + 2, tblTop + 29, pX(4) - pX(2) - 4, { size: 9, align: 'center' });
-            txt('Description of Goods', pX(4) + 2, tblTop + 4, pX(6) - pX(4) - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('QTY', pX(6) + 2, tblTop + 15, pX(7) - pX(6) - 4, { bold: true, size: 9, align: 'center' });
-            doc.font('Times-Bold').fontSize(8.5).text('KGS /\nPCS/\nLTR', pX(7) + 2, tblTop + 5, { width: pX(8) - pX(7) - 4, align: 'center' });
-            txt('NET WT', pX(8) + 2, tblTop + 16, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('IN KGS', pX(8) + 2, tblTop + 28, pX(9) - pX(8) - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('GRS WT', pX(9) + 2, tblTop + 16, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
-            txt('IN KGS', pX(9) + 2, tblTop + 28, X_END - pX(9) - 4, { bold: true, size: 8.5, align: 'center' });
-            line(X0, hdrEndY, X_END, hdrEndY, 0.7);
-            for (const c of [2, 4, 6, 7, 8, 9]) {
-                line(pX(c), tblTop, pX(c), hdrEndY, 0.6);
-            }
-            return hdrEndY;
-        };
-        const drawPlColumns = (topY, bottomY) => {
-            for (const c of [2, 3, 4, 6, 7, 8, 9]) {
-                line(pX(c), topY, pX(c), bottomY, 0.6);
-            }
-        };
-        const plFooterTop = 708;
-        const plTotBarY = 678;
-        let pY = plPageHeader();
-        let pBodyTop = pY;
-        pY += 8;
-        const plRowStep = 11.5;
-        for (const item of data.packingItems) {
-            if (pY + plRowStep > plTotBarY - 6) {
-                drawPlColumns(pBodyTop, Y_END);
-                outerFrame(Y0, Y_END);
-                doc.addPage({ size: 'A4', margin: 0 });
-                pY = plPageHeader();
-                pBodyTop = pY;
-                pY += 8;
-            }
-            txt(item.markRange, X0 + 2, pY, pX(2) - X0 - 4, { size: 8.5, align: 'center' });
-            txt(String(item.pkgsCount), pX(2) + 2, pY, pX(3) - pX(2) - 4, { size: 8.5, align: 'center' });
-            txt(item.pkgKind, pX(3) + 2, pY, pX(4) - pX(3) - 4, { size: 8.5, align: 'center' });
-            txt(item.description, pX(4) + 3, pY, pX(6) - pX(4) - 6, { size: 8.5, align: 'left' });
-            txt(Number.isInteger(item.qty) ? String(item.qty) : String(item.qty), pX(6) + 2, pY, pX(7) - pX(6) - 4, { size: 8.5, align: 'center' });
-            txt(item.unit, pX(7) + 2, pY, pX(8) - pX(7) - 4, { size: 8.5, align: 'center' });
-            txt(item.netWt.toFixed(3), pX(8) + 2, pY, pX(9) - pX(8) - 4, { size: 8.5, align: 'center' });
-            txt(item.grossWt.toFixed(3), pX(9) + 2, pY, X_END - pX(9) - 4, { size: 8.5, align: 'center' });
-            pY += plRowStep;
-        }
-        drawPlColumns(pBodyTop, plFooterTop);
-        // Totals Bar in Row 62 equivalent
-        line(pX(2), plTotBarY, pX(3), plTotBarY, 0.6);
-        line(pX(2), plTotBarY + 13, pX(3), plTotBarY + 13, 0.6);
-        txt(String(data.totalPkgs), pX(2) + 2, plTotBarY + 2, pX(3) - pX(2) - 4, { bold: true, size: 9, align: 'center' });
-        line(pX(8), plTotBarY, X_END, plTotBarY, 0.6);
-        line(pX(8), plTotBarY + 13, X_END, plTotBarY + 13, 0.6);
-        txt(data.totalNetWt.toFixed(3), pX(8) + 2, plTotBarY + 2, pX(9) - pX(8) - 4, { bold: true, size: 9, align: 'center' });
-        txt(data.totalGrossWt.toFixed(3), pX(9) + 2, plTotBarY + 2, X_END - pX(9) - 4, { bold: true, size: 9, align: 'center' });
-        line(X0, plFooterTop, X_END, plFooterTop, 0.7);
-        const plSigX = pX(6);
-        const plSigTop = plFooterTop + 12;
-        line(plSigX, plSigTop, X_END, plSigTop, 0.6);
-        line(plSigX, plSigTop, plSigX, Y_END, 0.6);
-        txt(`TOTAL NETT WEIGHT  :  ${data.totalNetWt.toFixed(3)} KGS`, pX(3), plSigTop + 3, plSigX - pX(3) - 6, { bold: true, size: 9 });
-        txt(`TOTAL GROSS WEIGHT : ${data.totalGrossWt.toFixed(3)} KGS`, pX(3), plSigTop + 16, plSigX - pX(3) - 6, { bold: true, size: 9 });
-        txt('Signature & Date :', plSigX + 4, plSigTop + 3, X_END - plSigX - 8, { bold: true, size: 9 });
-        txt('Declaration :', X0 + 4, plSigTop + 42, plSigX - X0 - 8, { bold: true, size: 9 });
-        txt('We declare that this Invoice shows the actual price of the goods', X0 + 4, plSigTop + 55, plSigX - X0 - 8, { size: 9 });
-        txt('described and that all particulars are true and correct.', X0 + 4, plSigTop + 68, plSigX - X0 - 8, { size: 9 });
-        outerFrame(Y0, Y_END);
         doc.end();
     }
     catch (err) {
