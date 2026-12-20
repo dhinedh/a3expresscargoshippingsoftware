@@ -949,7 +949,12 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   const totalPredictedProfit = totalPredictedRevenue - totalPredictedCost;
 
   const totalProductsCount = shipment?.products?.length || 0;
-  const allocatedProductsCount = shipment?.products?.filter((p: any) => p.vendor_id).length || 0;
+  const allocatedProductIds = new Set(
+    (shipment?.vendor_allocations || []).map((a: any) => a.product_id || a.shipment_product_id).filter(Boolean)
+  );
+  const allocatedProductsCount = shipment?.products?.filter(
+    (p: any) => p.vendor_id || p.allocated_vendor_id || p.vendor_name || p.assigned_vendor_id || allocatedProductIds.has(p.id)
+  ).length || 0;
   const doneMilestonesCount = shipment?.milestones?.filter((m: any) => m.is_completed).length || 0;
   const totalMilestonesCount = shipment?.milestones?.length || 23;
 
