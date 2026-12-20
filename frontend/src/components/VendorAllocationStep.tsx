@@ -1216,7 +1216,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {vendors.map(v => {
                   const vAllocs = allocations.filter(a => a.vendor_id === v.id);
                   if (vAllocs.length === 0) return null;
@@ -2131,6 +2131,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
           </div>
 
           {/* Approved Products Ready for Advance Payment */}
+          <div className="flex flex-col gap-4">
+          <div className="order-2">
           {(() => {
             const approvedItems = proformaItems.filter((pi) => piItemDecisions[pi.id] === 'APPROVED');
             if (approvedItems.length === 0) {
@@ -2198,15 +2200,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
             );
           })()}
+          </div>
 
           {paymentSummaryList.length === 0 ? (
-            <div className="p-8 bg-slate-50 border border-slate-200/80 rounded-xl text-center text-slate-500 text-xs space-y-2">
+            <div className="order-1 p-8 bg-slate-50 border border-slate-200/80 rounded-xl text-center text-slate-500 text-xs space-y-2">
               <CreditCard className="w-8 h-8 text-purple-300 mx-auto" />
               <div className="font-bold text-slate-700">No vendor payments recorded yet.</div>
               <p className="text-slate-400">Click <b>+ Record Vendor Payment</b> above to record TT/LC advance or balance payments.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
               {paymentSummaryList
                 .filter(vPymt => Number(vPymt.total_purchase_amount || 0) > 0 || Number(vPymt.advance_paid || 0) > 0 || (vPymt.transactions && vPymt.transactions.length > 0))
                 .map(vPymt => (
@@ -2305,6 +2308,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               ))}
             </div>
           )}
+          </div>
         </div>
       )}
 
@@ -2590,7 +2594,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <p className="text-slate-400">Click <b>+ Generate Continuous Packing List</b> above to generate PL from actual receiving & weight data.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {packingListRecords.map((pl: any) => (
                   <div key={pl.id} className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-2">
