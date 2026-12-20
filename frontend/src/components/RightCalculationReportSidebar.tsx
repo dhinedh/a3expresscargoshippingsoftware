@@ -385,44 +385,62 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
               <div className="text-xs text-slate-400">Open a shipment to download documents.</div>
             ) : (
               <div className="space-y-2 text-xs">
-                {[
-                  { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1` },
-                  {
-                    label: 'Updated Quotation (Approved)',
-                    path: (() => {
-                      let namesParam = '';
-                      try {
-                        const raw = localStorage.getItem(`a3_pi_approved_names_${shipment.id}`);
-                        const arr = raw ? JSON.parse(raw) : [];
-                        if (Array.isArray(arr) && arr.length > 0) {
-                          namesParam = `&approved_names=${encodeURIComponent(arr.join(','))}`;
-                        }
-                      } catch {
-                        /* ignore */
-                      }
-                      return `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1${namesParam}`;
-                    })(),
-                  },
-                  { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel` },
-                  { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf` },
-                  { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel` },
-                  { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/indian-export-pdf` },
-                  { label: 'Packing List (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list-pdf` },
-                  { label: 'Packing List (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list` },
-                  { label: 'Duty Report (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/duty-report` },
-                  { label: 'Master Dossier (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/full-summary-pdf` },
-                ].map((doc) => (
-                  <a
-                    key={doc.path}
-                    href={`${import.meta.env.VITE_API_BASE_URL || ''}${doc.path}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition-colors"
-                  >
-                    <span>{doc.label}</span>
-                    <Download className="w-3.5 h-3.5 text-emerald-400" />
-                  </a>
-                ))}
+                {(() => {
+                  const hasItems = (shipment.products?.length || 0) > 0 || (proformaItems?.length || 0) > 0;
+                  let approvedNames: string[] = [];
+                  try {
+                    const raw = localStorage.getItem(`a3_pi_approved_names_${shipment.id}`);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    if (Array.isArray(arr)) approvedNames = arr;
+                  } catch {
+                    /* ignore */
+                  }
+                  const hasApproved = approvedNames.length > 0;
+                  let hasPacking = (shipment.products?.length || 0) > 0;
+                  try {
+                    const rawPl = localStorage.getItem(`a3_packing_batches_${shipment.id}`);
+                    const arrPl = rawPl ? JSON.parse(rawPl) : [];
+                    if (Array.isArray(arrPl) && arrPl.length > 0) hasPacking = true;
+                  } catch {
+                    /* ignore */
+                  }
+                  const namesParam = hasApproved ? `&approved_names=${encodeURIComponent(approvedNames.join(','))}` : '';
+                  const docs = [
+                    { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1`, available: hasItems },
+                    { label: 'Updated Quotation (Approved)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1${namesParam}`, available: hasApproved },
+                    { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel`, available: hasItems },
+                    { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf`, available: hasItems },
+                    { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel`, available: hasItems },
+                    { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/indian-export-pdf`, available: hasItems },
+                    { label: 'Packing List (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list-pdf`, available: hasPacking },
+                    { label: 'Packing List (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list`, available: hasPacking },
+                    { label: 'Duty Report (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/duty-report`, available: hasItems },
+                    { label: 'Master Dossier (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/full-summary-pdf`, available: hasItems },
+                  ];
+                  return docs.map((doc) =>
+                    doc.available ? (
+                      <a
+                        key={doc.label}
+                        href={`${import.meta.env.VITE_API_BASE_URL || ''}${doc.path}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition-colors"
+                      >
+                        <span>{doc.label}</span>
+                        <Download className="w-3.5 h-3.5 text-emerald-400" />
+                      </a>
+                    ) : (
+                      <div
+                        key={doc.label}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/50 border border-slate-800 text-slate-500 font-semibold opacity-50 cursor-not-allowed"
+                        title="Not yet available for this shipment"
+                      >
+                        <span>{doc.label}</span>
+                        <span className="text-[10px] uppercase">Pending</span>
+                      </div>
+                    )
+                  );
+                })()}
               </div>
             )}
           </div>
