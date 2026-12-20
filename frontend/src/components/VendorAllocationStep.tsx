@@ -1030,9 +1030,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
   const subTabLabels: Record<TabType, string> = {
     allocation: '3.1 Requirement Allocation',
     proforma: '3.2 Vendor Proforma Invoice (PI)',
-    quotation: '3.3 Preliminary Quotation & Approval',
-    payments: '3.4 Advance & TT Payments',
-    packing_lists: '3.5 Continuous Packing Lists',
+    quotation: '3.2 Vendor Proforma Invoice (PI)',
+    payments: '3.3 Advance & TT Payments',
+    packing_lists: '3.4 Continuous Packing Lists',
     audit: ''
   };
 
