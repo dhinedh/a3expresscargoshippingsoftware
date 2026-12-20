@@ -386,7 +386,8 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
             ) : (
               <div className="space-y-2 text-xs">
                 {[
-                  { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/quotation?customer_id=${shipment.customers?.[0]?.id || 1}` },
+                  { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf` },
+                  { label: 'Updated Quotation (Approved)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?approved_only=1` },
                   { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel` },
                   { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf` },
                   { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel` },
