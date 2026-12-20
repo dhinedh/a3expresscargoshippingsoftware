@@ -2544,11 +2544,13 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </div>
               <button
                 type="button"
+                disabled={proformaItems.length === 0 || Object.keys(piItemDecisions).length < proformaItems.length}
                 onClick={() => handleGenerateNextPackingList()}
-                className="flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                title={proformaItems.length === 0 || Object.keys(piItemDecisions).length < proformaItems.length ? 'Approve, negotiate, or remove all Proforma items first' : 'Generate Continuous Packing List'}
               >
                 <Plus className="w-4 h-4" />
-                + Generate Continuous Packing List
+                Generate Continuous Packing List
               </button>
             </div>
 
