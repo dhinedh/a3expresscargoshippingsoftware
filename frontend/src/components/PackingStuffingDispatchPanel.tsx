@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, Layers, ListOrdered, Plus, Truck } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, GripVertical, Layers, ListOrdered, Plus, Truck } from 'lucide-react';
 import { toast } from '../utils/toast';
 
 export interface PackingBatchEntry {
@@ -176,6 +176,26 @@ export const PackingStuffingDispatchPanel: React.FC<PackingStuffingDispatchPanel
           >
             <Truck className="w-3.5 h-3.5" /> Dispatch List (Reverse)
           </button>
+          {shipmentId && entries.length > 0 && (
+            <>
+              <a
+                href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/${shipmentId}/documents/packing-list-pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-1"
+              >
+                <Download className="w-3.5 h-3.5" /> PL PDF
+              </a>
+              <a
+                href={`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/shipments/${shipmentId}/documents/packing-list`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white flex items-center gap-1"
+              >
+                <Download className="w-3.5 h-3.5" /> PL Excel
+              </a>
+            </>
+          )}
         </div>
       </div>
 
