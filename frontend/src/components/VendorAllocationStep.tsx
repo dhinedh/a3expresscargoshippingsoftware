@@ -2248,11 +2248,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     })()}
                   </div>
 
-                  {vPymt.payments_list && vPymt.payments_list.filter((tx: any) => Number(tx.paid_amount || tx.amount || 0) > 0).length > 0 && (
+                  {vPymt.payments_list && vPymt.payments_list.filter((tx: any) => Number(tx.amount_paid ?? tx.paid_amount ?? tx.amount ?? 0) > 0).length > 0 && (
                     <div className="space-y-1.5 pt-1">
                       <span className="text-[11px] font-bold text-slate-700 block">Transaction Ledger:</span>
                       {vPymt.payments_list
-                        .filter((tx: any) => Number(tx.paid_amount || tx.amount || 0) > 0)
+                        .filter((tx: any) => Number(tx.amount_paid ?? tx.paid_amount ?? tx.amount ?? 0) > 0)
                         .map((tx: any) => (
                         <div key={tx.id} className="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-md border border-slate-200 text-[11px] font-mono">
                           <div>
