@@ -266,8 +266,14 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     const totalSettledInr = settlements.reduce((acc, s) => acc + Number(s.amount_inr || 0), 0);
     const pendingReceivableInr = Math.max(0, netReceivableInr - totalSettledInr);
 
-    const dutyInr = rate > 0 ? totalDutyLkr / rate : 0;
-    const clearingInr = rate > 0 ? totalClearingLkr / rate : 0;
+    const dutyLkr = expenses
+      .filter((e) => String(e.expense_type || '').toUpperCase().includes('DUTY'))
+      .reduce((acc, e) => acc + Number(e.amount_lkr || 0), 0);
+    const clearingLkr = expenses
+      .filter((e) => !String(e.expense_type || '').toUpperCase().includes('DUTY'))
+      .reduce((acc, e) => acc + Number(e.amount_lkr || 0), 0);
+    const dutyInr = rate > 0 ? dutyLkr / rate : 0;
+    const clearingInr = rate > 0 ? clearingLkr / rate : 0;
     const dutyClearingInr = dutyInr + clearingInr;
     const totalTtLossLkr = settlements.reduce((acc, s) => acc + Number(s.tt_loss_lkr || 0), 0);
     const ttLossInr = rate > 0 ? totalTtLossLkr / rate : 0;
@@ -296,7 +302,7 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
       netProfitInr,
       netMarginPct,
     };
-  }, [items, totalDutyLkr, totalClearingLkr, settlements, defaultRate, deliverySummary]);
+  }, [items, expenses, settlements, defaultRate, deliverySummary]);
 
   const handleDownloadPnl = () => {
     const fmt = (n: number) => `₹ ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
