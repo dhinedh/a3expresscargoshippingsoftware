@@ -861,13 +861,15 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       // Recalculate weights & total quantity when packing fields change
       const cartons = field === 'cartons_count' ? Math.abs(Number(finalVal) || 0) : Math.abs(prev.cartons_count || 0);
       const unitsPerCarton = field === 'units_per_carton' ? Math.abs(Number(val) || 0) : Math.abs(prev.units_per_carton || 0);
-      const uWeight = field === 'unit_weight_val' ? Math.abs(Number(val) || 0) : Math.abs(prev.unit_weight_val || 0);
+      const uWeightRaw = field === 'unit_weight_val' ? Math.abs(Number(val) || 0) : Math.abs(prev.unit_weight_val || 0);
+      const wtUnit = field === 'unit_weight_unit' ? String(val || 'KG') : String(prev.unit_weight_unit || 'KG');
+      const uWeight = wtUnit.toLowerCase() === 'g' ? uWeightRaw / 1000 : uWeightRaw;
 
       const totalUnits = cartons * unitsPerCarton;
       const netWt = Number((totalUnits * uWeight).toFixed(2));
       const grossWt = Number((netWt * 1.05).toFixed(2));
 
-      if (field === 'cartons_count' || field === 'units_per_carton' || field === 'unit_weight_val') {
+      if (field === 'cartons_count' || field === 'units_per_carton' || field === 'unit_weight_val' || field === 'unit_weight_unit') {
         updated.proforma_qty = totalUnits;
         updated.net_weight_kg = netWt;
         updated.gross_weight_kg = grossWt;
