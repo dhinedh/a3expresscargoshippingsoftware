@@ -1401,9 +1401,31 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                       {/* Freight / Expenses */}
                       <div className="">
-                        <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">
-                          Freight / Expenses
-                        </label>
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider whitespace-nowrap">
+                            Freight / Expenses
+                          </label>
+                          <select
+                            value={
+                              Number(configData.common_expenses_lkr) === 50000
+                                ? 'LCL'
+                                : Number(configData.common_expenses_lkr) === 120000
+                                  ? 'FCL'
+                                  : 'CUSTOM'
+                            }
+                            onChange={(e) => {
+                              const mode = e.target.value;
+                              if (mode === 'LCL') setConfigData({ ...configData, common_expenses_lkr: 50000 });
+                              else if (mode === 'FCL') setConfigData({ ...configData, common_expenses_lkr: 120000 });
+                            }}
+                            className="px-1.5 py-0.5 bg-blue-50 border border-blue-300 rounded text-[10px] font-bold text-blue-900 cursor-pointer"
+                            title="Select LCL or FCL default freight"
+                          >
+                            <option value="LCL">LCL (50,000)</option>
+                            <option value="FCL">FCL (120,000)</option>
+                            <option value="CUSTOM">Custom</option>
+                          </select>
+                        </div>
 
                         <input
                           type="number"
