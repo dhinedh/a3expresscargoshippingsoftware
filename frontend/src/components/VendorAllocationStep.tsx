@@ -2975,7 +2975,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSavePiItem} className="space-y-2.5">
+            <form onSubmit={handleSavePiItem} className="space-y-3">
               {/* Line 1: Product Dropdown + HSN (read-only) + Ordered Cartons */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div className="sm:col-span-6">
@@ -3029,34 +3029,71 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </div>
               </div>
 
-              {/* Line 2: Vendor Dropdown */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">Select Vendor *</label>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateVendorModal(true)}
-                    className="text-[11px] text-purple-700 hover:text-purple-900 font-bold flex items-center gap-0.5 cursor-pointer underline"
+              {/* Line 2: Vendor Dropdown (left) + Units/Carton & Unit Wt (right) */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-6">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">Select Vendor *</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateVendorModal(true)}
+                      className="text-[11px] text-purple-700 hover:text-purple-900 font-bold flex items-center gap-0.5 cursor-pointer underline"
+                    >
+                      + Create New Vendor
+                    </button>
+                  </div>
+                  <select
+                    required
+                    value={piForm.vendor_id}
+                    onChange={e => updatePiFormField('vendor_id', Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
                   >
-                    + Create New Vendor
-                  </button>
+                    <option value={0}>-- Select Vendor --</option>
+                    {vendors.map(v => {
+                      const isAllocated = allocations.some(a => a.vendor_id === v.id && (a.requirement?.product_name || '').toLowerCase() === piForm.product_name.toLowerCase());
+                      return (
+                        <option key={v.id} value={v.id}>
+                          {isAllocated ? `⭐ [Allocated Supplier] ${v.name}` : `${v.name} (${v.code})`}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </div>
-                <select
-                  required
-                  value={piForm.vendor_id}
-                  onChange={e => updatePiFormField('vendor_id', Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
-                >
-                  <option value={0}>-- Select Vendor --</option>
-                  {vendors.map(v => {
-                    const isAllocated = allocations.some(a => a.vendor_id === v.id && (a.requirement?.product_name || '').toLowerCase() === piForm.product_name.toLowerCase());
-                    return (
-                      <option key={v.id} value={v.id}>
-                        {isAllocated ? `⭐ [Allocated Supplier] ${v.name}` : `${v.name} (${v.code})`}
-                      </option>
-                    );
-                  })}
-                </select>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Units / Carton *</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    min="1"
+                    value={piForm.units_per_carton}
+                    onChange={e => updatePiFormField('units_per_carton', Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">Unit Wt *</label>
+                    <select
+                      value={piForm.unit_weight_unit || 'KG'}
+                      onChange={(e) => updatePiFormField('unit_weight_unit', e.target.value as any)}
+                      className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
+                    >
+                      <option value="KG">KG</option>
+                      <option value="g">g</option>
+                    </select>
+                  </div>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={piForm.unit_weight_val ?? 0}
+                    onChange={e => updatePiFormField('unit_weight_val', Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                  />
+                </div>
               </div>
 
 
@@ -3098,29 +3135,29 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </div>
 
                 {/* Step 1: Unified Price Basis Dropdown */}
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100/80 px-3 py-2 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100/80 p-2.5 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-2">
-                    <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Price Entered As:</label>
+                    <label className="text-xs font-bold text-slate-700">Price Entered As:</label>
                     <select
                       value={piForm.price_basis}
                       onChange={(e) => updatePiFormField('price_basis', e.target.value as any)}
-                      className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 cursor-pointer"
                     >
                       <option value="PER_UNIT">Per Unit</option>
                       <option value="PER_KG">Per KG Net</option>
                       <option value="PER_CARTON">Per Carton</option>
-                      <option value="TOTAL_LOT">Total Net Price</option>
+                      <option value="TOTAL_LOT">Total Net Price (Whole Lot)</option>
                     </select>
                   </div>
-                  <div className="flex items-center gap-2.5 text-[11px] font-mono text-slate-600">
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600">
                     <span>Unit: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.proforma_price || 0).toFixed(2)}</b></span>
                     <span>KG: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_kg || 0).toFixed(2)}</b></span>
-                    <span>Ctn: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}</b></span>
+                    <span>Carton: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}</b></span>
                   </div>
                 </div>
 
-                {/* Step 2: Compact 4-Column Row (Price, Units/Ctn, Unit Weight g/KG, Total) */}
-                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 bg-white p-3 rounded-xl border border-slate-200 items-start`}>
+                {/* Step 2: Compact 2-Column Row (Price + Total Payable) */}
+                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3 bg-white p-3 rounded-xl border border-slate-200 items-start`}>
                   {/* 1. Unit/Carton/KG Price (hidden in Whole Lot mode so Total isn't duplicated) */}
                   {piForm.price_basis !== 'TOTAL_LOT' && (
                     <div>
@@ -3165,45 +3202,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       </span>
                     </div>
                   )}
-
-                  {/* 2b. Units per Carton */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Units / Carton *
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      required
-                      min="1"
-                      value={piForm.units_per_carton}
-                      onChange={e => updatePiFormField('units_per_carton', Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
-                    />
-                  </div>
-
-                  {/* 2c. Unit Weight (KG / g) */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-700">Unit Wt *</label>
-                      <select
-                        value={piForm.unit_weight_unit || 'KG'}
-                        onChange={(e) => updatePiFormField('unit_weight_unit', e.target.value as any)}
-                        className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
-                      >
-                        <option value="KG">KG</option>
-                        <option value="g">g</option>
-                      </select>
-                    </div>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      value={piForm.unit_weight_val ?? 0}
-                      onChange={e => updatePiFormField('unit_weight_val', Math.max(0, Number(e.target.value) || 0))}
-                      className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
-                    />
-                  </div>
 
                   {/* 3. Total Price */}
                   <div>
