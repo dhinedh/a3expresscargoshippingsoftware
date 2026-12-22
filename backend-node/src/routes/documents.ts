@@ -1685,23 +1685,34 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
       let grandTotal = 0;
       const rate = Number(shipmentRow?.lkr_per_inr || 3.61);
 
+      const parseGms = (name: string): number => {
+        const mKg = name.match(/(\d+(?:\.\d+)?)\s*(?:KG|KGS|L|LTR)\b/i);
+        if (mKg) return Math.round(parseFloat(mKg[1]) * 1000);
+        const mG = name.match(/(\d+(?:\.\d+)?)\s*(?:G|GM|GMS|ML)\b/i);
+        if (mG) return Math.round(parseFloat(mG[1]));
+        return 0;
+      };
+
       qItems.forEach((p, idx) => {
         if (y > 780) {
           doc.addPage({ size: 'A4', margin: 0 });
           y = drawHeader(32);
         }
         const rowH = 20;
-        const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0);
+        const prodName = String(p.product_name || '');
+        const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || 0);
-        const totalUnits = Number(p.total_units || bags * Number(p.units_per_carton || 1) || bags);
-        const pricePktLkr = Number(p.final_quotation_price || 0) || (Number(p.unit_price_inr || 0) * rate);
-        const netSellLkr = pricePktLkr * totalUnits;
+        const unitsPerCtn = Number(p.units_per_carton || 1);
+        const totalUnits = Number(p.total_units || 0) > bags ? Number(p.total_units) : (bags * unitsPerCtn);
+        const rawUnitPrice = Number(p.final_quotation_price || 0) || (Number(p.unit_price_inr || 0) * rate);
+        const netSellLkr = rawUnitPrice * bags;
+        const pricePktLkr = totalUnits > 0 ? netSellLkr / totalUnits : rawUnitPrice;
         grandTotal += netSellLkr;
 
         doc.save().lineWidth(0.4).strokeColor('#CBD5E1').rect(margin, y, tableW, rowH).stroke().restore();
         const vals = [
           String(idx + 1),
-          String(p.product_name || ''),
+          prodName,
           pktGms > 0 ? String(pktGms) : '-',
           String(bags),
           String(totalUnits),
