@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import axios from 'axios';
 import {
   PanelRightClose,
   PanelRightOpen,
@@ -50,6 +51,20 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
   proformaItems
 }) => {
   const [activeTab, setActiveTab] = useState<'duty' | 'breakdown' | 'rates' | 'unit_metrics' | 'downloads' | 'pnl'>('duty');
+  const [liveSettlements, setLiveSettlements] = useState<any[]>([]);
+  const [liveExpenses, setLiveExpenses] = useState<any[]>([]);
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+
+  useEffect(() => {
+    if (!shipment?.id) return;
+    Promise.all([
+      axios.get(`${baseUrl}/api/v1/shipments/${shipment.id}/settlements`).catch(() => ({ data: [] })),
+      axios.get(`${baseUrl}/api/v1/shipments/${shipment.id}/expenses`).catch(() => ({ data: [] })),
+    ]).then(([sRes, eRes]) => {
+      setLiveSettlements(Array.isArray(sRes.data) ? sRes.data : []);
+      setLiveExpenses(Array.isArray(eRes.data) ? eRes.data : []);
+    });
+  }, [shipment?.id, activeTab]);
   const [expandedHsn, setExpandedHsn] = useState<string | null>(null);
 
   // Exchange rate simulator state
@@ -338,7 +353,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
       </div>
 
       {/* Segmented Control Navigation Tabs */}
-      <div className="grid grid-cols-4 bg-slate-950 p-1.5 border-b border-slate-800 text-xs font-semibold shrink-0 gap-1">
+      <div className="grid grid-cols-5 bg-slate-950 p-1.5 border-b border-slate-800 text-[11px] font-semibold shrink-0 gap-1">
         <button
           onClick={() => setActiveTab('duty')}
           className={`py-1.5 px-1 text-center rounded-lg transition-all cursor-pointer font-bold ${
@@ -409,29 +424,85 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
             const gstPct = Number(p.gst_pct || p.gst_rate || p.gst_percentage || 0);
             return acc + (Number(p.gst_amount_inr || 0) || qty * unitInr * (gstPct / 100));
           }, 0);
-          const quotedRevInr = rate > 0 ? (calculations.totalQuotedLkr || Number(shipment?.total_predicted_revenue_lkr || 0)) / rate : 0;
-          const settledInr = rate > 0 ? Number(shipment?.total_settled_lkr || 0) / rate : 0;
-          const dutyClearingInr = rate > 0 ? (Number(shipment?.actuals?.duty_paid_lkr || 0) + Number(shipment?.actuals?.clearing_paid_lkr || 0)) / rate : 0;
+          const quotedLkr = products.reduce((acc: number, p: any) => acc + Number(p.final_quotation_price || 0) * Number(p.total_units || p.quantity || 0), 0) || Number(shipment?.total_predicted_revenue_lkr || 0);
+          const quotedRevInr = rate > 0 ? quotedLkr / rate : 0;
+          const settledInr = liveSettlements.reduce((acc: number, s: any) => acc + Number(s.amount_inr || 0), 0);
+          const pendingInr = Math.max(0, quotedRevInr - settledInr);
+          const dutyLkr = liveExpenses.filter((e: any) => String(e.expense_type || '').toUpperCase().includes('DUTY')).reduce((acc: number, e: any) => acc + Number(e.amount_lkr || 0), 0);
+          const clearingLkr = liveExpenses.filter((e: any) => !String(e.expense_type || '').toUpperCase().includes('DUTY')).reduce((acc: number, e: any) => acc + Number(e.amount_lkr || 0), 0);
+          const dutyInr = rate > 0 ? dutyLkr / rate : 0;
+          const clearingInr = rate > 0 ? clearingLkr / rate : 0;
+          const ttLossInr = rate > 0 ? liveSettlements.reduce((acc: number, s: any) => acc + Number(s.tt_loss_lkr || 0), 0) / rate : 0;
           const effectiveRevInr = settledInr > 0 ? settledInr : quotedRevInr;
-          const netProfitInr = effectiveRevInr - purchaseInr - gstInr - dutyClearingInr;
-          const marginPct = effectiveRevInr > 0 ? (netProfitInr / effectiveRevInr) * 100 : 0;
+          const grossProfitInr = effectiveRevInr - purchaseInr - gstInr;
+          const grossMarginPct = effectiveRevInr > 0 ? (grossProfitInr / effectiveRevInr) * 100 : 0;
+          const netProfitInr = grossProfitInr - dutyInr - clearingInr - ttLossInr;
+          const netMarginPct = effectiveRevInr > 0 ? (netProfitInr / effectiveRevInr) * 100 : 0;
           const fmt = (n: number) => `₹ ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+          const handlePrintPnl = () => {
+            const html = `<!DOCTYPE html><html><head><title>Shipment P&L - ${shipment?.shipment_number || shipment?.id}</title>
+              <style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}h1{font-size:20px;margin-bottom:4px}p{color:#475569;font-size:12px;margin-top:0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px}th{text-align:left;background:#f8fafc}td.num{text-align:right;font-family:monospace}tr.sec td{background:#f1f5f9;font-weight:bold;font-size:11px;text-transform:uppercase;color:#475569}tr.total td{font-weight:bold;font-size:15px;border-top:2px solid #0f172a;background:#f8fafc}</style>
+              </head><body>
+              <h1>Shipment Profit &amp; Loss (P&amp;L) Statement</h1>
+              <p>Shipment: ${shipment?.shipment_number || shipment?.id} · Generated: ${new Date().toLocaleDateString('en-IN')} · 1 INR = ${rate.toFixed(2)} LKR</p>
+              <table>
+                <thead><tr><th>Particulars</th><th style="text-align:right">Amount (INR)</th></tr></thead>
+                <tbody>
+                  <tr class="sec"><td colspan="2">1. Revenue &amp; Collections</td></tr>
+                  <tr><td>Quoted Revenue (INR Eqv.)</td><td class="num">${fmt(quotedRevInr)}</td></tr>
+                  <tr><td>Actual Settled Received</td><td class="num">${fmt(settledInr)}</td></tr>
+                  <tr><td>Pending / Unsettled Balance</td><td class="num">${fmt(pendingInr)}</td></tr>
+                  <tr class="sec"><td colspan="2">2. Direct Purchase &amp; GST (COGS)</td></tr>
+                  <tr><td>Purchase Cost (${products.length} items)</td><td class="num">- ${fmt(purchaseInr)}</td></tr>
+                  <tr><td>Additional GST Charges</td><td class="num">- ${fmt(gstInr)}</td></tr>
+                  <tr><td><strong>Gross Profit (${grossMarginPct.toFixed(1)}%)</strong></td><td class="num"><strong>${fmt(grossProfitInr)}</strong></td></tr>
+                  <tr class="sec"><td colspan="2">3. Duty, Clearing &amp; FX</td></tr>
+                  <tr><td>Sri Lanka Duty (INR Eqv.)</td><td class="num">- ${fmt(dutyInr)}</td></tr>
+                  <tr><td>Clearing &amp; Port Charges (INR Eqv.)</td><td class="num">- ${fmt(clearingInr)}</td></tr>
+                  <tr><td>TT / FX Loss (INR Eqv.)</td><td class="num">- ${fmt(ttLossInr)}</td></tr>
+                  <tr class="total"><td>Net Profit / (Loss) (${netMarginPct.toFixed(1)}%)</td><td class="num" style="color:${netProfitInr >= 0 ? '#059669' : '#e11d48'}">${fmt(netProfitInr)}</td></tr>
+                </tbody>
+              </table>
+              <script>window.onload=()=>window.print();</script>
+              </body></html>`;
+            const w = window.open('', '_blank');
+            if (w) { w.document.write(html); w.document.close(); }
+          };
 
           return (
             <div className="space-y-3">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>Shipment P&amp;L (INR)</span>
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  <span>Shipment P&amp;L (INR)</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePrintPnl}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>PDF</span>
+                </button>
               </div>
               <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-                <div className="flex justify-between"><span className="text-slate-400">Quoted Revenue (INR)</span><span className="font-mono text-white">{fmt(quotedRevInr)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Settled Received (INR)</span><span className="font-mono text-emerald-400">{fmt(settledInr)}</span></div>
+                <div className="text-[10px] font-bold uppercase text-slate-500">Revenue &amp; Collections</div>
+                <div className="flex justify-between"><span className="text-slate-400">Quoted Revenue</span><span className="font-mono text-white">{fmt(quotedRevInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Settled Received</span><span className="font-mono text-emerald-400">{fmt(settledInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Pending Balance</span><span className="font-mono text-amber-400">{fmt(pendingInr)}</span></div>
                 <div className="border-t border-slate-800 my-1" />
-                <div className="flex justify-between"><span className="text-slate-400">Purchase Cost ({products.length} items)</span><span className="font-mono text-slate-200">- {fmt(purchaseInr)}</span></div>
+                <div className="text-[10px] font-bold uppercase text-slate-500">Purchase &amp; GST (COGS)</div>
+                <div className="flex justify-between"><span className="text-slate-400">Purchase Cost ({products.length})</span><span className="font-mono text-slate-200">- {fmt(purchaseInr)}</span></div>
                 <div className="flex justify-between"><span className="text-slate-400">GST Charges</span><span className="font-mono text-slate-200">- {fmt(gstInr)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Duty &amp; Clearing (INR Eqv.)</span><span className="font-mono text-slate-200">- {fmt(dutyClearingInr)}</span></div>
+                <div className="flex justify-between font-semibold"><span className="text-slate-300">Gross Profit ({grossMarginPct.toFixed(1)}%)</span><span className="font-mono text-indigo-300">{fmt(grossProfitInr)}</span></div>
+                <div className="border-t border-slate-800 my-1" />
+                <div className="text-[10px] font-bold uppercase text-slate-500">Duty, Clearing &amp; FX</div>
+                <div className="flex justify-between"><span className="text-slate-400">Sri Lanka Duty</span><span className="font-mono text-slate-200">- {fmt(dutyInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Clearing Charges</span><span className="font-mono text-slate-200">- {fmt(clearingInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">TT / FX Loss</span><span className="font-mono text-rose-400">- {fmt(ttLossInr)}</span></div>
                 <div className="border-t border-slate-700 pt-2 flex justify-between items-center font-bold">
-                  <span className="text-slate-200">Net Profit ({marginPct.toFixed(1)}%)</span>
+                  <span className="text-slate-200">Net Profit ({netMarginPct.toFixed(1)}%)</span>
                   <span className={`font-mono text-sm ${netProfitInr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmt(netProfitInr)}</span>
                 </div>
               </div>
