@@ -247,37 +247,82 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
     let totalGstInr = 0;
     items.forEach((it) => {
       const qty = Number(it.total_units || it.quantity || 0);
-      const unitInr = Number(it.unit_price_inr || it.price_inr || 0);
-      const gstPct = Number(it.gst_pct || it.gst_rate || 0);
+      const unitInr = Number(
+        it.purchase_price_inr ||
+          it.vendor_price_inr ||
+          it.cost_price_inr ||
+          it.unit_price_inr ||
+          it.price_inr ||
+          0
+      );
+      const gstPct = Number(it.gst_pct || it.gst_rate || it.gst_percentage || 0);
       const base = qty * unitInr;
       totalPurchaseInr += base;
-      totalGstInr += base * (gstPct / 100);
+      totalGstInr += Number(it.gst_amount_inr || 0) || base * (gstPct / 100);
     });
-    const totalDutyClearingLkr = expenses.reduce((acc, e) => acc + Number(e.amount_lkr || 0), 0);
-    const dutyClearingInr = rate > 0 ? totalDutyClearingLkr / rate : 0;
+    const grossQuotedInr = rate > 0 ? deliverySummary.totalQuoted / rate : 0;
+    const shortageDiscountInr = rate > 0 ? (deliverySummary.totalShortage + deliverySummary.totalDiscount) / rate : 0;
+    const netReceivableInr = rate > 0 ? deliverySummary.netToBeSettled / rate : 0;
+    const totalSettledInr = settlements.reduce((acc, s) => acc + Number(s.amount_inr || 0), 0);
+    const pendingReceivableInr = Math.max(0, netReceivableInr - totalSettledInr);
+
+    const dutyInr = rate > 0 ? totalDutyLkr / rate : 0;
+    const clearingInr = rate > 0 ? totalClearingLkr / rate : 0;
+    const dutyClearingInr = dutyInr + clearingInr;
     const totalTtLossLkr = settlements.reduce((acc, s) => acc + Number(s.tt_loss_lkr || 0), 0);
     const ttLossInr = rate > 0 ? totalTtLossLkr / rate : 0;
-    const totalSettledInr = settlements.reduce((acc, s) => acc + Number(s.amount_inr || 0), 0);
-    const netProfitInr = totalSettledInr - totalPurchaseInr - totalGstInr - dutyClearingInr - ttLossInr;
-    return { totalPurchaseInr, totalGstInr, dutyClearingInr, ttLossInr, totalSettledInr, netProfitInr };
-  }, [items, expenses, settlements, defaultRate]);
+
+    const effectiveRevenueInr = totalSettledInr > 0 ? totalSettledInr : netReceivableInr;
+    const grossProfitInr = effectiveRevenueInr - totalPurchaseInr - totalGstInr;
+    const grossMarginPct = effectiveRevenueInr > 0 ? (grossProfitInr / effectiveRevenueInr) * 100 : 0;
+    const netProfitInr = grossProfitInr - dutyClearingInr - ttLossInr;
+    const netMarginPct = effectiveRevenueInr > 0 ? (netProfitInr / effectiveRevenueInr) * 100 : 0;
+
+    return {
+      grossQuotedInr,
+      shortageDiscountInr,
+      netReceivableInr,
+      totalSettledInr,
+      pendingReceivableInr,
+      totalPurchaseInr,
+      totalGstInr,
+      dutyInr,
+      clearingInr,
+      dutyClearingInr,
+      ttLossInr,
+      effectiveRevenueInr,
+      grossProfitInr,
+      grossMarginPct,
+      netProfitInr,
+      netMarginPct,
+    };
+  }, [items, totalDutyLkr, totalClearingLkr, settlements, defaultRate, deliverySummary]);
 
   const handleDownloadPnl = () => {
     const fmt = (n: number) => `₹ ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const html = `<!DOCTYPE html><html><head><title>Shipment P&L - #${shipmentId}</title>
-      <style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}h1{font-size:20px;margin-bottom:4px}p{color:#475569;font-size:12px;margin-top:0}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;font-size:13px}th{text-align:left;background:#f8fafc}td.num{text-align:right;font-family:monospace}tr.total td{font-weight:bold;font-size:15px;border-top:2px solid #0f172a;background:#f8fafc}</style>
+      <style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}h1{font-size:20px;margin-bottom:4px}p{color:#475569;font-size:12px;margin-top:0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px}th{text-align:left;background:#f8fafc}td.num{text-align:right;font-family:monospace}tr.sec td{background:#f1f5f9;font-weight:bold;font-size:11px;text-transform:uppercase;color:#475569}tr.total td{font-weight:bold;font-size:15px;border-top:2px solid #0f172a;background:#f8fafc}</style>
       </head><body>
       <h1>Shipment Profit &amp; Loss (P&amp;L) Statement</h1>
-      <p>Shipment ID: #${shipmentId} · Generated: ${new Date().toLocaleDateString('en-IN')} · Currency: INR</p>
+      <p>Shipment ID: #${shipmentId} · Generated: ${new Date().toLocaleDateString('en-IN')} · Base Currency: INR (1 INR = ${(defaultRate || 3.61).toFixed(2)} LKR)</p>
       <table>
         <thead><tr><th>Particulars</th><th style="text-align:right">Amount (INR)</th></tr></thead>
         <tbody>
-          <tr><td>Settled Revenue (Inward Remittance)</td><td class="num">${fmt(pnlSummary.totalSettledInr)}</td></tr>
-          <tr><td>Less: Purchase Cost (Vendor Products)</td><td class="num">- ${fmt(pnlSummary.totalPurchaseInr)}</td></tr>
-          <tr><td>Less: Additional GST Charges</td><td class="num">- ${fmt(pnlSummary.totalGstInr)}</td></tr>
-          <tr><td>Less: Duty &amp; Clearing Expenses (INR Eqv.)</td><td class="num">- ${fmt(pnlSummary.dutyClearingInr)}</td></tr>
-          <tr><td>Less: TT / FX Loss (INR Eqv.)</td><td class="num">- ${fmt(pnlSummary.ttLossInr)}</td></tr>
-          <tr class="total"><td>Net Profit / (Loss)</td><td class="num" style="color:${pnlSummary.netProfitInr >= 0 ? '#059669' : '#e11d48'}">${fmt(pnlSummary.netProfitInr)}</td></tr>
+          <tr class="sec"><td colspan="2">1. Revenue &amp; Collections</td></tr>
+          <tr><td>Gross Quoted / Invoiced Value</td><td class="num">${fmt(pnlSummary.grossQuotedInr)}</td></tr>
+          <tr><td>Less: Delivery Shortages &amp; Discounts</td><td class="num">- ${fmt(pnlSummary.shortageDiscountInr)}</td></tr>
+          <tr><td><strong>Net Receivable Revenue</strong></td><td class="num"><strong>${fmt(pnlSummary.netReceivableInr)}</strong></td></tr>
+          <tr><td>Actual Settled Revenue (Inward Remittance)</td><td class="num">${fmt(pnlSummary.totalSettledInr)}</td></tr>
+          <tr><td>Pending / Unsettled Balance</td><td class="num">${fmt(pnlSummary.pendingReceivableInr)}</td></tr>
+          <tr class="sec"><td colspan="2">2. Direct Purchase &amp; GST Costs (COGS)</td></tr>
+          <tr><td>Vendor Purchase Cost (${items.length} items)</td><td class="num">- ${fmt(pnlSummary.totalPurchaseInr)}</td></tr>
+          <tr><td>Additional GST Charges</td><td class="num">- ${fmt(pnlSummary.totalGstInr)}</td></tr>
+          <tr><td><strong>Gross Profit (${pnlSummary.grossMarginPct.toFixed(1)}%)</strong></td><td class="num"><strong>${fmt(pnlSummary.grossProfitInr)}</strong></td></tr>
+          <tr class="sec"><td colspan="2">3. Logistics, Customs &amp; FX Adjustments</td></tr>
+          <tr><td>Sri Lanka Customs Duty (INR Eqv.)</td><td class="num">- ${fmt(pnlSummary.dutyInr)}</td></tr>
+          <tr><td>Clearing Agent &amp; Port Charges (INR Eqv.)</td><td class="num">- ${fmt(pnlSummary.clearingInr)}</td></tr>
+          <tr><td>TT / Bank Charges &amp; FX Loss (INR Eqv.)</td><td class="num">- ${fmt(pnlSummary.ttLossInr)}</td></tr>
+          <tr class="total"><td>Net Profit / (Loss) (${pnlSummary.netMarginPct.toFixed(1)}%)</td><td class="num" style="color:${pnlSummary.netProfitInr >= 0 ? '#059669' : '#e11d48'}">${fmt(pnlSummary.netProfitInr)}</td></tr>
         </tbody>
       </table>
       <script>window.onload=()=>window.print();</script>
@@ -761,13 +806,21 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                 <span>Download P&amp;L (PDF)</span>
               </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
               <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                <span className="text-[10px] text-slate-500 block">Settled Revenue</span>
-                <strong className="font-mono text-slate-900">₹ {pnlSummary.totalSettledInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                <span className="text-[10px] text-slate-500 block">Net Receivable (INR)</span>
+                <strong className="font-mono text-slate-900">₹ {pnlSummary.netReceivableInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
               </div>
               <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                <span className="text-[10px] text-slate-500 block">Purchase Cost</span>
+                <span className="text-[10px] text-slate-500 block">Settled Revenue</span>
+                <strong className="font-mono text-emerald-700">₹ {pnlSummary.totalSettledInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              </div>
+              <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                <span className="text-[10px] text-slate-500 block">Pending Balance</span>
+                <strong className="font-mono text-amber-700">₹ {pnlSummary.pendingReceivableInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              </div>
+              <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                <span className="text-[10px] text-slate-500 block">Purchase Cost ({items.length})</span>
                 <strong className="font-mono text-slate-700">₹ {pnlSummary.totalPurchaseInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
               </div>
               <div className="bg-white p-2.5 rounded-lg border border-slate-200">
@@ -779,11 +832,11 @@ export const ShipmentSettlementPanel: React.FC<ShipmentSettlementPanelProps> = (
                 <strong className="font-mono text-slate-700">₹ {pnlSummary.dutyClearingInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
               </div>
               <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                <span className="text-[10px] text-slate-500 block">TT Loss</span>
+                <span className="text-[10px] text-slate-500 block">TT / FX Loss</span>
                 <strong className="font-mono text-rose-600">₹ {pnlSummary.ttLossInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
               </div>
               <div className={`p-2.5 rounded-lg border ${pnlSummary.netProfitInr >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
-                <span className="text-[10px] text-slate-600 block">Net Profit / Loss</span>
+                <span className="text-[10px] text-slate-600 block">Net Profit ({pnlSummary.netMarginPct.toFixed(1)}%)</span>
                 <strong className={`font-mono ${pnlSummary.netProfitInr >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                   ₹ {pnlSummary.netProfitInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </strong>
