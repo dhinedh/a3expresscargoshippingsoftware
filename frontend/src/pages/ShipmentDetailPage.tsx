@@ -1401,9 +1401,9 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
                       {/* Freight / Expenses */}
                       <div className="">
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider whitespace-nowrap">
-                            Freight / Expenses
+                        <div className="flex items-center justify-between gap-1 mb-1 min-w-0">
+                          <label className="block text-[11px] font-bold text-blue-900 uppercase tracking-wider truncate">
+                            Freight
                           </label>
                           <select
                             value={
@@ -1418,11 +1418,11 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                               if (mode === 'LCL') setConfigData({ ...configData, common_expenses_lkr: 50000 });
                               else if (mode === 'FCL') setConfigData({ ...configData, common_expenses_lkr: 120000 });
                             }}
-                            className="px-1.5 py-0.5 bg-blue-50 border border-blue-300 rounded text-[10px] font-bold text-blue-900 cursor-pointer"
+                            className="px-1 py-0.5 bg-blue-50 border border-blue-300 rounded text-[10px] font-bold text-blue-900 cursor-pointer max-w-[82px] shrink-0"
                             title="Select LCL or FCL default freight"
                           >
-                            <option value="LCL">LCL (50,000)</option>
-                            <option value="FCL">FCL (120,000)</option>
+                            <option value="LCL">LCL (50k)</option>
+                            <option value="FCL">FCL (120k)</option>
                             <option value="CUSTOM">Custom</option>
                           </select>
                         </div>
