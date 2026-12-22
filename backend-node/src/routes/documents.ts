@@ -1656,29 +1656,29 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         ? rawProducts.filter((p) => allowedSet.has(String(p.product_name || '').trim().toLowerCase()))
         : rawProducts;
 
-      const margin = 30;
-      const tableW = 535;
+      const margin = 18;
+      const tableW = 559;
       // Columns: S.No | PRODUCT NAME | PKT GMS SIZE (G) | NO. BAG (QTY) | TOTAL UNIT | PRICE/PKT (LKR) | NET SELL AMT (LKR)
-      const cols = [32, 195, 58, 56, 56, 68, 70];
+      const cols = [34, 205, 60, 58, 58, 70, 74];
       const headers = ['S.No', 'PRODUCT NAME', 'PKT GMS\nSIZE (G)', 'NO. BAG\n(QTY)', 'TOTAL\nUNIT', 'PRICE/PKT\n(LKR)', 'NET SELL AMT\n(LKR)'];
 
       const drawHeader = (yPos: number) => {
-        doc.save().fillColor('#DCEAF7').rect(margin, yPos, tableW, 24).fill().restore();
-        doc.save().lineWidth(0.8).strokeColor('#334155').rect(margin, yPos, tableW, 24).stroke().restore();
-        doc.font('Helvetica-Bold').fontSize(11).fillColor('#0F172A')
-          .text(`A3 EXPRESS QUOTATION - ${data.shipmentNo}`, margin, yPos + 6, { width: tableW, align: 'center' });
+        doc.save().fillColor('#DCEAF7').rect(margin, yPos, tableW, 30).fill().restore();
+        doc.save().lineWidth(0.9).strokeColor('#334155').rect(margin, yPos, tableW, 30).stroke().restore();
+        doc.font('Helvetica-Bold').fontSize(13).fillColor('#0F172A')
+          .text(`A3 EXPRESS QUOTATION - ${data.shipmentNo}`, margin, yPos + 8, { width: tableW, align: 'center' });
 
-        const hY = yPos + 24;
-        doc.save().fillColor('#DCEAF7').rect(margin, hY, tableW, 26).fill().restore();
-        doc.save().lineWidth(0.6).strokeColor('#334155').rect(margin, hY, tableW, 26).stroke().restore();
+        const hY = yPos + 30;
+        doc.save().fillColor('#DCEAF7').rect(margin, hY, tableW, 32).fill().restore();
+        doc.save().lineWidth(0.7).strokeColor('#334155').rect(margin, hY, tableW, 32).stroke().restore();
         let cx = margin;
         headers.forEach((h, i) => {
-          if (i > 0) doc.save().lineWidth(0.5).strokeColor('#94A3B8').moveTo(cx, hY).lineTo(cx, hY + 26).stroke().restore();
-          doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#0F172A')
-            .text(h, cx + 3, hY + 4, { width: cols[i] - 6, align: i === 1 ? 'left' : 'center' });
+          if (i > 0) doc.save().lineWidth(0.5).strokeColor('#94A3B8').moveTo(cx, hY).lineTo(cx, hY + 32).stroke().restore();
+          doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F172A')
+            .text(h, cx + 3, hY + 5, { width: cols[i] - 6, align: i === 1 ? 'left' : 'center' });
           cx += cols[i];
         });
-        return hY + 26;
+        return hY + 32;
       };
 
       let y = drawHeader(32);
@@ -1698,7 +1698,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
           doc.addPage({ size: 'A4', margin: 0 });
           y = drawHeader(32);
         }
-        const rowH = 20;
+        const rowH = 25;
         const prodName = String(p.product_name || '');
         const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || 0);
@@ -1722,20 +1722,20 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         let cx = margin;
         vals.forEach((v, i) => {
           if (i > 0) doc.save().lineWidth(0.4).strokeColor('#E2E8F0').moveTo(cx, y).lineTo(cx, y + rowH).stroke().restore();
-          doc.font(i === 6 ? 'Helvetica-Bold' : 'Helvetica').fontSize(8).fillColor('#0F172A')
-            .text(v, cx + 4, y + 6, { width: cols[i] - 8, align: i === 1 ? 'left' : i >= 5 ? 'right' : 'center', lineBreak: false, ellipsis: true });
+          doc.font(i === 6 ? 'Helvetica-Bold' : 'Helvetica').fontSize(9.5).fillColor('#0F172A')
+            .text(v, cx + 4, y + 7, { width: cols[i] - 8, align: i === 1 ? 'left' : i >= 5 ? 'right' : 'center', lineBreak: false, ellipsis: true });
           cx += cols[i];
         });
         y += rowH;
       });
 
       // Grand Total row
-      doc.save().fillColor('#F1F5F9').rect(margin, y, tableW, 22).fill().restore();
-      doc.save().lineWidth(0.8).strokeColor('#334155').rect(margin, y, tableW, 22).stroke().restore();
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#0F172A')
-        .text('TOTAL NET SELL AMOUNT (LKR)', margin + 8, y + 6, { width: tableW - cols[6] - 16, align: 'right' });
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#0F172A')
-        .text(grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), margin + tableW - cols[6] + 4, y + 6, { width: cols[6] - 8, align: 'right' });
+      doc.save().fillColor('#F1F5F9').rect(margin, y, tableW, 28).fill().restore();
+      doc.save().lineWidth(0.9).strokeColor('#334155').rect(margin, y, tableW, 28).stroke().restore();
+      doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#0F172A')
+        .text('TOTAL NET SELL AMOUNT (LKR)', margin + 8, y + 8, { width: tableW - cols[6] - 16, align: 'right' });
+      doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#0F172A')
+        .text(grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), margin + tableW - cols[6] + 4, y + 8, { width: cols[6] - 8, align: 'right' });
 
       doc.end();
       return;
