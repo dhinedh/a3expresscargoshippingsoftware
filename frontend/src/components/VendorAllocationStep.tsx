@@ -1375,7 +1375,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
               </a>
 
               <a
-                href={apiClient.getCmbBankPdfUrl(shipmentId)}
+                href={`${apiClient.getCmbBankPdfUrl(shipmentId)}?quotation_only=1`}
                 download
                 target="_blank"
                 rel="noreferrer"
