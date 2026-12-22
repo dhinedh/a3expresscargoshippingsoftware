@@ -49,7 +49,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
   requirements,
   proformaItems
 }) => {
-  const [activeTab, setActiveTab] = useState<'duty' | 'breakdown' | 'rates' | 'unit_metrics' | 'downloads'>('duty');
+  const [activeTab, setActiveTab] = useState<'duty' | 'breakdown' | 'rates' | 'unit_metrics' | 'downloads' | 'pnl'>('duty');
   const [expandedHsn, setExpandedHsn] = useState<string | null>(null);
 
   // Exchange rate simulator state
@@ -292,6 +292,16 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
         >
           <Download className="w-4 h-4" />
         </button>
+        <button
+          onClick={() => {
+            setActiveTab('pnl');
+            onToggle(true);
+          }}
+          className="p-2 rounded-xl bg-slate-800 hover:bg-amber-600 text-amber-400 hover:text-white transition-all border border-slate-700 cursor-pointer"
+          title="Shipment Profit & Loss (P&L)"
+        >
+          <TrendingUp className="w-4 h-4" />
+        </button>
       </aside>
     );
   }
@@ -360,6 +370,16 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
           Items ({calculations.totalProducts})
         </button>
         <button
+          onClick={() => setActiveTab('pnl')}
+          className={`py-1.5 px-1 text-center rounded-lg transition-all cursor-pointer font-bold ${
+            activeTab === 'pnl'
+              ? 'bg-amber-600 text-white shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+          }`}
+        >
+          P&amp;L
+        </button>
+        <button
           onClick={() => setActiveTab('rates')}
           className={`py-1.5 px-1 text-center rounded-lg transition-all cursor-pointer font-bold ${
             activeTab === 'rates'
@@ -373,6 +393,51 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
 
       {/* Main Report Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+
+        {/* TAB: SHIPMENT P&L (INR) */}
+        {activeTab === 'pnl' && (() => {
+          const rate = Number(shipment?.lkr_per_inr || 3.61);
+          const products = shipment?.products || [];
+          const purchaseInr = products.reduce((acc: number, p: any) => {
+            const qty = Number(p.total_units || p.quantity || 0);
+            const unitInr = Number(p.purchase_price_inr || p.vendor_price_inr || p.cost_price_inr || p.unit_price_inr || p.price_inr || 0);
+            return acc + qty * unitInr;
+          }, 0);
+          const gstInr = products.reduce((acc: number, p: any) => {
+            const qty = Number(p.total_units || p.quantity || 0);
+            const unitInr = Number(p.purchase_price_inr || p.vendor_price_inr || p.cost_price_inr || p.unit_price_inr || p.price_inr || 0);
+            const gstPct = Number(p.gst_pct || p.gst_rate || p.gst_percentage || 0);
+            return acc + (Number(p.gst_amount_inr || 0) || qty * unitInr * (gstPct / 100));
+          }, 0);
+          const quotedRevInr = rate > 0 ? (calculations.totalQuotedLkr || Number(shipment?.total_predicted_revenue_lkr || 0)) / rate : 0;
+          const settledInr = rate > 0 ? Number(shipment?.total_settled_lkr || 0) / rate : 0;
+          const dutyClearingInr = rate > 0 ? (Number(shipment?.actuals?.duty_paid_lkr || 0) + Number(shipment?.actuals?.clearing_paid_lkr || 0)) / rate : 0;
+          const effectiveRevInr = settledInr > 0 ? settledInr : quotedRevInr;
+          const netProfitInr = effectiveRevInr - purchaseInr - gstInr - dutyClearingInr;
+          const marginPct = effectiveRevInr > 0 ? (netProfitInr / effectiveRevInr) * 100 : 0;
+          const fmt = (n: number) => `₹ ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+          return (
+            <div className="space-y-3">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>Shipment P&amp;L (INR)</span>
+              </div>
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
+                <div className="flex justify-between"><span className="text-slate-400">Quoted Revenue (INR)</span><span className="font-mono text-white">{fmt(quotedRevInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Settled Received (INR)</span><span className="font-mono text-emerald-400">{fmt(settledInr)}</span></div>
+                <div className="border-t border-slate-800 my-1" />
+                <div className="flex justify-between"><span className="text-slate-400">Purchase Cost ({products.length} items)</span><span className="font-mono text-slate-200">- {fmt(purchaseInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">GST Charges</span><span className="font-mono text-slate-200">- {fmt(gstInr)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Duty &amp; Clearing (INR Eqv.)</span><span className="font-mono text-slate-200">- {fmt(dutyClearingInr)}</span></div>
+                <div className="border-t border-slate-700 pt-2 flex justify-between items-center font-bold">
+                  <span className="text-slate-200">Net Profit ({marginPct.toFixed(1)}%)</span>
+                  <span className={`font-mono text-sm ${netProfitInr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmt(netProfitInr)}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB 1: FINANCIAL OVERVIEW & SUMMARY */}
         {activeTab === 'downloads' && (
