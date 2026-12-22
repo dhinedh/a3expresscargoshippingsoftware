@@ -3134,28 +3134,25 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </div>
                 </div>
 
-                {/* Step 1: Single Segmented Pricing Basis Selector */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600">Price entered as:</span>
-                  <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 border border-slate-200">
-                    {([
-                      { key: 'PER_CARTON', label: 'Per Carton' },
-                      { key: 'PER_UNIT', label: 'Per Unit' },
-                      { key: 'PER_KG', label: 'Per KG Net' },
-                      { key: 'TOTAL_LOT', label: 'Whole Lot' },
-                    ] as const).map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => updatePiFormField('price_basis', opt.key)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${piForm.price_basis === opt.key
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
+                {/* Step 1: Unified Price Basis Dropdown */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100/80 p-2.5 rounded-xl border border-slate-200">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-bold text-slate-700">Price Entered As:</label>
+                    <select
+                      value={piForm.price_basis}
+                      onChange={(e) => updatePiFormField('price_basis', e.target.value as any)}
+                      className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                    >
+                      <option value="PER_UNIT">Per Unit</option>
+                      <option value="PER_KG">Per KG Net</option>
+                      <option value="PER_CARTON">Per Carton</option>
+                      <option value="TOTAL_LOT">Total Net Price (Whole Lot)</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600">
+                    <span>Unit: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.proforma_price || 0).toFixed(2)}</b></span>
+                    <span>KG: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_kg || 0).toFixed(2)}</b></span>
+                    <span>Carton: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}</b></span>
                   </div>
                 </div>
 
