@@ -3207,8 +3207,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   <div>
 
                     <div>
-                      <label className="block text-xs font-bold text-emerald-800 mb-1">
-                        Total Price / Payable ({piForm.currency}) *
+                      <label className="block text-xs font-bold text-emerald-800 mb-1 whitespace-nowrap">
+                        Total Payable ({piForm.currency}) *
                       </label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
@@ -3224,12 +3224,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                           className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
                         />
                       </div>
-                      <span className="block text-[10px] text-emerald-700 mt-1 font-medium">
-                        {piForm.currency === 'USD' ? '$' : '₹'}
-                        {Number(piForm.price_per_carton || 0).toFixed(2)}/ctn &bull;{' '}
-                        {piForm.currency === 'USD' ? '$' : '₹'}
-                        {Number(piForm.proforma_price || 0).toFixed(2)}/unit
-                      </span>
                     </div>
                   </div>
                 </div>
