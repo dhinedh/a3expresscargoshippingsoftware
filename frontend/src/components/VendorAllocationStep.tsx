@@ -3178,9 +3178,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       onChange={e => updatePiFormField('units_per_carton', Math.max(1, Number(e.target.value) || 1))}
                       className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
                     />
-                    <span className="block text-[10px] text-slate-500 mt-1">
-                      = {Number(piForm.proforma_qty || 0).toLocaleString()} units
-                    </span>
                   </div>
 
                   {/* 2c. Unit Weight (KG / g) */}
@@ -3204,9 +3201,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       onChange={e => updatePiFormField('unit_weight_val', Math.max(0, Number(e.target.value) || 0))}
                       className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
                     />
-                    <span className="block text-[10px] text-slate-500 mt-1">
-                      {Number(piForm.net_weight_kg || 0).toFixed(1)} kg net
-                    </span>
                   </div>
 
                   {/* 3. Total Price */}
