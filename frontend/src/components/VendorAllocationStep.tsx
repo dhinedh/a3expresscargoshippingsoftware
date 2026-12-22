@@ -3117,8 +3117,8 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                   </div>
                 </div>
 
-                {/* Step 2: Smart Input Row (2-col for Whole Lot, 3-col for Unit/Carton/KG) */}
-                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 bg-white p-3.5 rounded-xl border border-slate-200`}>
+                {/* Step 2: Compact 4-Column Row (Price, Units/Ctn, Unit Weight g/KG, Total) */}
+                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 bg-white p-3 rounded-xl border border-slate-200 items-start`}>
                   {/* 1. Unit/Carton/KG Price (hidden in Whole Lot mode so Total isn't duplicated) */}
                   {piForm.price_basis !== 'TOTAL_LOT' && (
                     <div>
@@ -3164,40 +3164,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                     </div>
                   )}
 
-                  {/* 2. Cartons Count */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Cartons *
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      required
-                      min="1"
-                      max={piForm.max_required_qty || undefined}
-                      value={piForm.cartons_count}
-                      onChange={e => {
-                        let val = Number(e.target.value);
-                        if (piForm.max_required_qty && val > piForm.max_required_qty) {
-                          val = piForm.max_required_qty;
-                        }
-                        updatePiFormField('cartons_count', val);
-                      }}
-                      className={`w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold bg-white outline-hidden focus:ring-2 focus:ring-blue-500/20 ${piForm.max_required_qty && piForm.cartons_count >= piForm.max_required_qty
-                          ? 'border-amber-400 text-amber-950'
-                          : 'border-slate-300 focus:border-blue-600 text-slate-900'
-                        }`}
-                    />
-                    <span className="block text-[10px] text-slate-500 mt-1">
-                      = {Number(piForm.proforma_qty || 0).toLocaleString()} units &bull; {Number(piForm.net_weight_kg || 0).toFixed(2)} kg net
-                      {piForm.max_required_qty ? ` (Max ${piForm.max_required_qty})` : ''}
-                    </span>
-                  </div>
-
                   {/* 2b. Units per Carton */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Units per Carton *
+                      Units / Carton *
                     </label>
                     <input
                       type="number"
@@ -3209,15 +3179,23 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
                     />
                     <span className="block text-[10px] text-slate-500 mt-1">
-                      {piForm.unit_weight_val || 0} {piForm.unit_weight_unit || 'KG'} / unit
+                      = {Number(piForm.proforma_qty || 0).toLocaleString()} units
                     </span>
                   </div>
 
-                  {/* 2c. Unit Weight (KG) — editable so products without weight suffix (e.g. JAGGARY) can be corrected */}
+                  {/* 2c. Unit Weight (KG / g) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Unit Weight (KG) *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-700">Unit Wt *</label>
+                      <select
+                        value={piForm.unit_weight_unit || 'KG'}
+                        onChange={(e) => updatePiFormField('unit_weight_unit', e.target.value as any)}
+                        className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        <option value="KG">KG</option>
+                        <option value="g">g</option>
+                      </select>
+                    </div>
                     <input
                       type="number"
                       step="any"
@@ -3227,33 +3205,12 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
                     />
                     <span className="block text-[10px] text-slate-500 mt-1">
-                      Weight of one unit/bag/piece in KG
+                      {Number(piForm.net_weight_kg || 0).toFixed(1)} kg net
                     </span>
                   </div>
 
-                  {/* 3. Net Price / KG & Total Price (Always bi-directional) */}
-                  <div className={piForm.price_basis === 'TOTAL_LOT' ? 'sm:col-span-1 grid grid-cols-2 gap-2' : 'sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100'}>
-                    <div>
-                      <label className="block text-xs font-bold text-emerald-800 mb-1">
-                        Net Price / KG ({piForm.currency})
-                      </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
-                          {piForm.currency === 'USD' ? '$' : '₹'}
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          value={piForm.price_per_kg}
-                          onChange={e => updatePiFormField('price_per_kg', Number(e.target.value))}
-                          placeholder="0.00"
-                          className="w-full pl-7 pr-2.5 py-2 border border-emerald-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-bold text-emerald-900 bg-emerald-50/30 outline-hidden"
-                        />
-                      </div>
-                      <span className="block text-[10px] text-slate-500 mt-1">
-                        Auto-calculates Total Price ({Number(piForm.net_weight_kg || 0).toFixed(2)} kg net)
-                      </span>
-                    </div>
+                  {/* 3. Total Price */}
+                  <div>
 
                     <div>
                       <label className="block text-xs font-bold text-emerald-800 mb-1">
