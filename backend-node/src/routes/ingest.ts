@@ -50,40 +50,44 @@ ingestRouter.post('/bulk-excel', (req: Request, res: Response) => {
     if (items.length === 0) {
       return res.status(400).json({ error: 'No tariff items provided' });
     }
+    const cols = new Set(db.all<any>(`PRAGMA table_info(tariff_lines)`).map((c: any) => c.name));
     let upserted = 0;
     for (const item of items) {
       const hsCode = String(item.hs_code || '').trim();
       const description = String(item.description || '').trim();
       if (!hsCode || !description) continue;
+
+      const candidate: Record<string, any> = {
+        hs_code: hsCode,
+        description,
+        gen_duty: String(item.gen_duty || ''),
+        gen_duty_rate: String(item.gen_duty || ''),
+        vat: String(item.vat || ''),
+        vat_rate: String(item.vat || ''),
+        pal_gen: String(item.pal_gen || ''),
+        pal_rate: String(item.pal_gen || ''),
+        pal_sg: String(item.pal_sg || ''),
+        cess_gen: String(item.cess_gen || ''),
+        cess_rate: String(item.cess_gen || ''),
+        cess_sg: String(item.cess_sg || ''),
+        scl: String(item.scl || ''),
+        scl_rate: String(item.scl || ''),
+        icl_slsi: String(item.icl_slsi || ''),
+      };
+
+      const validKeys = Object.keys(candidate).filter((k) => cols.has(k));
+      if (!validKeys.includes('hs_code')) continue;
+
       const existing = db.get<{ id: number }>(`SELECT id FROM tariff_lines WHERE hs_code = ?`, hsCode);
       if (existing) {
-        db.run(
-          `UPDATE tariff_lines SET description = ?, gen_duty = ?, vat = ?, pal_gen = ?, pal_sg = ?, cess_gen = ?, cess_sg = ?, scl = ?, icl_slsi = ? WHERE id = ?`,
-          description,
-          String(item.gen_duty || ''),
-          String(item.vat || ''),
-          String(item.pal_gen || ''),
-          String(item.pal_sg || ''),
-          String(item.cess_gen || ''),
-          String(item.cess_sg || ''),
-          String(item.scl || ''),
-          String(item.icl_slsi || ''),
-          existing.id
-        );
+        const updateKeys = validKeys.filter((k) => k !== 'hs_code');
+        if (updateKeys.length > 0) {
+          const setClause = updateKeys.map((k) => `${k} = ?`).join(', ');
+          db.run(`UPDATE tariff_lines SET ${setClause} WHERE id = ?`, ...updateKeys.map((k) => candidate[k]), existing.id);
+        }
       } else {
-        db.run(
-          `INSERT INTO tariff_lines (hs_code, description, gen_duty, vat, pal_gen, pal_sg, cess_gen, cess_sg, scl, icl_slsi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          hsCode,
-          description,
-          String(item.gen_duty || ''),
-          String(item.vat || ''),
-          String(item.pal_gen || ''),
-          String(item.pal_sg || ''),
-          String(item.cess_gen || ''),
-          String(item.cess_sg || ''),
-          String(item.scl || ''),
-          String(item.icl_slsi || '')
-        );
+        const placeholders = validKeys.map(() => '?').join(', ');
+        db.run(`INSERT INTO tariff_lines (${validKeys.join(', ')}) VALUES (${placeholders})`, ...validKeys.map((k) => candidate[k]));
       }
       upserted++;
     }
