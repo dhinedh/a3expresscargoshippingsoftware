@@ -834,7 +834,14 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                 <div className="bg-indigo-950/80 border border-indigo-500/40 p-3.5 rounded-xl flex justify-between items-center mt-3">
                   <span className="font-extrabold text-indigo-200">Total Customs Duty Payable:</span>
                   <span className="font-mono font-black text-base text-emerald-400">
-                    LKR {fmt(calculations.totalCalculatedDutyLkr, 0)}
+                    LKR {fmt(
+                      calculations.dutyBreakdown.iddLkr +
+                        calculations.dutyBreakdown.vatLkr +
+                        calculations.dutyBreakdown.palLkr +
+                        calculations.dutyBreakdown.ssclLkr +
+                        calculations.dutyBreakdown.cessLkr,
+                      0
+                    )}
                   </span>
                 </div>
               </div>
