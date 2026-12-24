@@ -51,6 +51,7 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
   proformaItems
 }) => {
   const [activeTab, setActiveTab] = useState<'duty' | 'breakdown' | 'rates' | 'unit_metrics' | 'downloads' | 'pnl'>('duty');
+  const [pnlCurrency, setPnlCurrency] = useState<'INR' | 'LKR' | 'USD'>('INR');
   const [liveSettlements, setLiveSettlements] = useState<any[]>([]);
   const [liveExpenses, setLiveExpenses] = useState<any[]>([]);
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
@@ -445,7 +446,10 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
           const grossMarginPct = effectiveRevInr > 0 ? (grossProfitInr / effectiveRevInr) * 100 : 0;
           const netProfitInr = grossProfitInr - dutyInr - clearingInr - ttLossInr;
           const netMarginPct = effectiveRevInr > 0 ? (netProfitInr / effectiveRevInr) * 100 : 0;
-          const fmt = (n: number) => `₹ ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          const usdInr = Number((shipment as any)?.usd_inr_rate || (rate > 0 ? Number((shipment as any)?.usd_rate || 332.99) / rate : 92.5));
+          const mult = pnlCurrency === 'LKR' ? rate : pnlCurrency === 'USD' ? (usdInr > 0 ? 1 / usdInr : 1 / 92.5) : 1;
+          const sym = pnlCurrency === 'LKR' ? 'LKR ' : pnlCurrency === 'USD' ? '$ ' : '₹ ';
+          const fmt = (n: number) => `${sym}${(n * mult).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
           const handlePrintPnl = () => {
             const html = `<!DOCTYPE html><html><head><title>Shipment P&L - ${shipment?.shipment_number || shipment?.id}</title>
@@ -479,19 +483,31 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
 
           return (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Shipment P&amp;L (INR)</span>
+                  <span>Shipment P&amp;L ({pnlCurrency})</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handlePrintPnl}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg cursor-pointer"
-                >
-                  <Download className="w-3 h-3" />
-                  <span>PDF</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={pnlCurrency}
+                    onChange={(e) => setPnlCurrency(e.target.value as 'INR' | 'LKR' | 'USD')}
+                    className="px-2 py-1 bg-slate-800 border border-slate-700 text-slate-100 text-[10px] font-bold rounded-lg cursor-pointer"
+                    title="Choose P&L Currency"
+                  >
+                    <option value="INR">INR (₹)</option>
+                    <option value="LKR">LKR</option>
+                    <option value="USD">USD ($)</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handlePrintPnl}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>PDF</span>
+                  </button>
+                </div>
               </div>
               <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
                 <div className="text-[10px] font-bold uppercase text-slate-500">Revenue &amp; Collections</div>
