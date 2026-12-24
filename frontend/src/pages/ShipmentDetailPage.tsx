@@ -968,7 +968,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
     isComplete?: boolean;
     progressText?: string;
   }> = [
-    { id: 'config', stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0, isComplete: Boolean(shipment?.lkr_per_inr && ((shipment?.customers?.length || 0) > 0 || totalProductsCount > 0 || shipment?.status !== 'DRAFT')) },
+    { id: 'config', stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0, isComplete: Boolean(shipment?.lkr_per_inr && ((shipment?.customers?.length || 0) > 0 || totalProductsCount > 0)) },
     { id: 'requirements', stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package, isComplete: totalProductsCount > 0, progressText: totalProductsCount === 0 ? '0' : undefined },
     { id: 'customer_alloc', stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users, isComplete: totalProductsCount > 0 && (allocatedProductsCount === totalProductsCount || shipment?.status === 'DELIVERED' || shipment?.status === 'COMPLETED' || (shipment?.packing_batches?.length || 0) >= totalProductsCount), progressText: totalProductsCount > 0 && allocatedProductsCount < totalProductsCount && shipment?.status !== 'DELIVERED' && shipment?.status !== 'COMPLETED' && (shipment?.packing_batches?.length || 0) < totalProductsCount ? `${allocatedProductsCount}/${totalProductsCount}` : undefined },
     { id: 'documents', stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText, isComplete: totalProductsCount > 0 },

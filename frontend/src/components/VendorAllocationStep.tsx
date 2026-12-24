@@ -1633,8 +1633,10 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
+                                disabled={lineTotal <= 0}
+                                title={lineTotal <= 0 ? 'Enter unit price first' : 'Approve item'}
                                 onClick={() => setPiItemDecisions((prev) => ({ ...prev, [item.id]: 'APPROVED' }))}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                               >
                                 Approve
                               </button>
