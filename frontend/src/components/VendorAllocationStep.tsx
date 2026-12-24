@@ -3013,7 +3013,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <div className="sm:col-span-3">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code</label>
                   <div className="px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg text-xs font-mono font-semibold text-slate-600 truncate">
-                    {piForm.hsn_code || '—'}
+                    {piForm.hsn_code ||
+                      (piForm as any).hs_code ||
+                      (requirements.find((r) => r.product_name.toLowerCase().trim() === piForm.product_name.toLowerCase().trim()) as any)?.hs_code ||
+                      (requirements.find((r) => r.product_name.toLowerCase().trim() === piForm.product_name.toLowerCase().trim()) as any)?.hsn_code ||
+                      '—'}
                   </div>
                 </div>
 
