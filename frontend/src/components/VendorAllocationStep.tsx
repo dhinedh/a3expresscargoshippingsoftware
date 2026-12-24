@@ -1610,7 +1610,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {unitPrice > 0 ? `${currSymbol}${unitPrice.toFixed(2)}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40 whitespace-nowrap">
-                            {Number(item.calculated_duty_lkr) > 0 ? (
+                            {unitPrice > 0 && Number(item.calculated_duty_lkr) > 0 ? (
                               <div>
                                 <div>LKR {Number(item.calculated_duty_lkr).toFixed(2)} <span className="text-[10px] text-purple-600 font-normal">/ u</span></div>
                                 <div className="text-[10px] text-slate-500 font-normal">
@@ -1622,7 +1622,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             )}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
-                            {lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
+                            {unitPrice > 0 ? `${currSymbol}${(Math.round(unitPrice * totalQty * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">
                             {isApprovedItem ? (
