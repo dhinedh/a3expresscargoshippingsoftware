@@ -3113,119 +3113,77 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 </div>
               </div>
 
-              {/* Clear Single-Source Pricing & Total Section */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3.5">
-                {/* Header + Currency */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Calculator className="w-4 h-4 text-blue-600" />
-                    <span>Pricing &amp; Total</span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-slate-500">Currency:</span>
+              {/* Clear Single-Source 3-Field Pricing & Total Section */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Currency *</label>
                     <select
                       value={piForm.currency}
                       onChange={e => updatePiFormField('currency', e.target.value)}
-                      className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white cursor-pointer"
+                      className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white cursor-pointer"
                     >
                       <option value="INR">INR (₹)</option>
                       <option value="USD">USD ($)</option>
                     </select>
                   </div>
-                </div>
 
-                {/* Step 1: Unified Price Basis Dropdown */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100/80 p-2.5 rounded-xl border border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs font-bold text-slate-700">Price Entered As:</label>
+                  <div className="sm:col-span-5">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Price Entered As *</label>
                     <select
                       value={piForm.price_basis}
                       onChange={(e) => updatePiFormField('price_basis', e.target.value as any)}
-                      className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 cursor-pointer"
                     >
                       <option value="PER_UNIT">Per Unit</option>
                       <option value="PER_KG">Per KG Net</option>
                       <option value="PER_CARTON">Per Carton</option>
-                      <option value="TOTAL_LOT">Total Net Price (Whole Lot)</option>
+                      <option value="TOTAL_LOT">Total Net Price</option>
                     </select>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600">
+
+                  <div className="sm:col-span-4">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Amount ({piForm.currency}) *</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                        {piForm.currency === 'USD' ? '$' : '₹'}
+                      </span>
+                      <input
+                        type="number"
+                        step="any"
+                        required
+                        value={
+                          piForm.price_basis === 'PER_UNIT'
+                            ? piForm.proforma_price
+                            : piForm.price_basis === 'PER_CARTON'
+                              ? piForm.price_per_carton
+                              : piForm.price_basis === 'PER_KG'
+                                ? piForm.price_per_kg
+                                : piForm.total_payable
+                        }
+                        onChange={e => {
+                          const val = Number(e.target.value);
+                          if (piForm.price_basis === 'PER_UNIT') updatePiFormField('proforma_price', val);
+                          else if (piForm.price_basis === 'PER_CARTON') updatePiFormField('price_per_carton', val);
+                          else if (piForm.price_basis === 'PER_KG') updatePiFormField('price_per_kg', val);
+                          else updatePiFormField('total_payable', val);
+                        }}
+                        placeholder="0.00"
+                        className="w-full pl-7 pr-2.5 py-2 border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/80 text-[11px] font-mono text-slate-600">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span>Unit: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.proforma_price || 0).toFixed(2)}</b></span>
                     <span>KG: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_kg || 0).toFixed(2)}</b></span>
                     <span>Carton: <b>{piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.price_per_carton || 0).toFixed(2)}</b></span>
                   </div>
-                </div>
-
-                {/* Step 2: Compact 2-Column Row (Price + Total Payable) */}
-                <div className={`grid grid-cols-1 ${piForm.price_basis === 'TOTAL_LOT' ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3 bg-white p-3 rounded-xl border border-slate-200 items-start`}>
-                  {/* 1. Unit/Carton/KG Price (hidden in Whole Lot mode so Total isn't duplicated) */}
-                  {piForm.price_basis !== 'TOTAL_LOT' && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        {piForm.price_basis === 'PER_CARTON'
-                          ? 'Price per Carton *'
-                          : piForm.price_basis === 'PER_UNIT'
-                            ? 'Price per Unit *'
-                            : 'Price per KG Net *'}
-                      </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
-                          {piForm.currency === 'USD' ? '$' : '₹'}
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          required
-                          value={
-                            piForm.price_basis === 'PER_UNIT'
-                              ? piForm.proforma_price
-                              : piForm.price_basis === 'PER_CARTON'
-                                ? piForm.price_per_carton
-                                : piForm.price_per_kg
-                          }
-                          onChange={e => {
-                            const val = Number(e.target.value);
-                            if (piForm.price_basis === 'PER_UNIT') updatePiFormField('proforma_price', val);
-                            else if (piForm.price_basis === 'PER_CARTON') updatePiFormField('price_per_carton', val);
-                            else if (piForm.price_basis === 'PER_KG') updatePiFormField('price_per_kg', val);
-                          }}
-                          placeholder="0.00"
-                          className="w-full pl-7 pr-2.5 py-2 border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 rounded-lg text-xs font-mono font-bold text-slate-900 bg-white outline-hidden"
-                        />
-                      </div>
-                      <span className="block text-[10px] text-slate-500 mt-1">
-                        {piForm.price_basis === 'PER_CARTON'
-                          ? `× ${piForm.cartons_count || 0} cartons`
-                          : piForm.price_basis === 'PER_UNIT'
-                            ? `× ${Number(piForm.proforma_qty || 0).toLocaleString()} units`
-                            : `× ${Number(piForm.net_weight_kg || 0).toFixed(2)} kg net`}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* 3. Total Price */}
-                  <div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-emerald-800 mb-1 whitespace-nowrap">
-                        Total Payable ({piForm.currency}) *
-                      </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600">
-                          {piForm.currency === 'USD' ? '$' : '₹'}
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          required
-                          value={piForm.total_payable}
-                          onChange={e => updatePiFormField('total_payable', Number(e.target.value))}
-                          placeholder="0.00"
-                          className="w-full pl-7 pr-2.5 py-2 border border-emerald-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs font-mono font-extrabold text-emerald-950 bg-emerald-50/40 outline-hidden"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  <span className="text-emerald-700 font-bold">
+                    Total Payable: {piForm.currency === 'USD' ? '$' : '₹'}{Number(piForm.total_payable || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
               </div>
 
