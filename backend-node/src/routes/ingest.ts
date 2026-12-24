@@ -51,13 +51,18 @@ ingestRouter.post('/bulk-excel', (req: Request, res: Response) => {
       return res.status(400).json({ error: 'No tariff items provided' });
     }
     const cols = new Set(db.all<any>(`PRAGMA table_info(tariff_lines)`).map((c: any) => c.name));
+    const defaultChapter = db.get<{ id: number }>(`SELECT id FROM chapters LIMIT 1`);
     let upserted = 0;
     for (const item of items) {
       const hsCode = String(item.hs_code || '').trim();
       const description = String(item.description || '').trim();
       if (!hsCode || !description) continue;
 
+      const chapRow = db.get<{ id: number }>(`SELECT id FROM chapters WHERE chapter_number = ? LIMIT 1`, hsCode.slice(0, 2));
+      const chapterId = chapRow?.id || defaultChapter?.id || 1;
+
       const candidate: Record<string, any> = {
+        chapter_id: chapterId,
         hs_code: hsCode,
         description,
         gen_duty: String(item.gen_duty || ''),
