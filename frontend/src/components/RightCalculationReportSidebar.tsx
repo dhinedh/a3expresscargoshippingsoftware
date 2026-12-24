@@ -413,11 +413,18 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
         {activeTab === 'pnl' && (() => {
           const rate = Number(shipment?.lkr_per_inr || 3.61);
           const products = shipment?.products || [];
-          const purchaseInr = products.reduce((acc: number, p: any) => {
+          const piList = proformaItems || [];
+          let purchaseInr = products.reduce((acc: number, p: any) => {
             const qty = Number(p.total_units || p.quantity || 0);
             const unitInr = Number(p.purchase_price_inr || p.vendor_price_inr || p.cost_price_inr || p.unit_price_inr || p.price_inr || 0);
             return acc + qty * unitInr;
           }, 0);
+          if (purchaseInr === 0 && piList.length > 0) {
+            purchaseInr = piList.reduce((acc: number, pi: any) => {
+              const line = Number(pi.total_payable || 0) || Number(pi.proforma_qty || 0) * Number(pi.proforma_price || 0);
+              return acc + line;
+            }, 0);
+          }
           const gstInr = products.reduce((acc: number, p: any) => {
             const qty = Number(p.total_units || p.quantity || 0);
             const unitInr = Number(p.purchase_price_inr || p.vendor_price_inr || p.cost_price_inr || p.unit_price_inr || p.price_inr || 0);
