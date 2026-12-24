@@ -99,6 +99,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
     return () => window.removeEventListener('storage', handleStorage);
   }, [shipmentId, activeTab]);
 
+  const [piDisplayCurrency, setPiDisplayCurrency] = useState<'INR' | 'LKR' | 'USD'>('INR');
   const [piItemDecisions, setPiItemDecisions] = useState<Record<number, 'APPROVED' | 'NEGOTIATED' | 'REMOVED'>>(() => {
     try {
       const saved = localStorage.getItem(`a3_pi_decisions_${shipmentId}`);
@@ -1388,6 +1389,17 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <span>Export Proforma PDF</span>
               </a>
 
+              <select
+                value={piDisplayCurrency}
+                onChange={(e) => setPiDisplayCurrency(e.target.value as 'INR' | 'LKR' | 'USD')}
+                className="px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer"
+                title="Display PI prices in INR, LKR, or USD"
+              >
+                <option value="INR">Currency: INR (₹)</option>
+                <option value="LKR">Currency: LKR</option>
+                <option value="USD">Currency: USD ($)</option>
+              </select>
+
               <label className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
                 <span>Upload PDF / Image (OCR)</span>
@@ -1607,7 +1619,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {totalQty.toLocaleString('en-US')} <span className="text-[10px] text-slate-500 font-semibold">{(item as any).unit_type || 'PCS'}</span>
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                            {unitPrice > 0 ? `${currSymbol}${unitPrice.toFixed(2)}` : <span className="text-slate-400 font-normal italic">-</span>}
+                            {unitPrice > 0 ? (() => {
+                              const mult = piDisplayCurrency === 'LKR' ? 3.6 : piDisplayCurrency === 'USD' ? (1 / 92.5) : 1;
+                              const sym = piDisplayCurrency === 'LKR' ? 'LKR ' : piDisplayCurrency === 'USD' ? '$' : currSymbol;
+                              return `${sym}${(unitPrice * mult).toFixed(2)}`;
+                            })() : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-purple-900 bg-purple-50/40 whitespace-nowrap">
                             {unitPrice > 0 && Number(item.calculated_duty_lkr) > 0 ? (
@@ -1622,7 +1638,11 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             )}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-extrabold text-blue-900 bg-blue-50/60">
-                            {unitPrice > 0 ? `${currSymbol}${(Math.round(unitPrice * totalQty * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
+                            {unitPrice > 0 ? (() => {
+                              const mult = piDisplayCurrency === 'LKR' ? 3.6 : piDisplayCurrency === 'USD' ? (1 / 92.5) : 1;
+                              const sym = piDisplayCurrency === 'LKR' ? 'LKR ' : piDisplayCurrency === 'USD' ? '$' : currSymbol;
+                              return `${sym}${(Math.round(unitPrice * totalQty * mult * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                            })() : lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">
                             {isApprovedItem ? (
