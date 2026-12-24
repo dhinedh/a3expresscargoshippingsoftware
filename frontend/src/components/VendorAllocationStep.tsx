@@ -1641,7 +1641,16 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                             {unitPrice > 0 ? (() => {
                               const mult = piDisplayCurrency === 'LKR' ? 3.6 : piDisplayCurrency === 'USD' ? (1 / 92.5) : 1;
                               const sym = piDisplayCurrency === 'LKR' ? 'LKR ' : piDisplayCurrency === 'USD' ? '$' : currSymbol;
-                              return `${sym}${(Math.round(unitPrice * totalQty * mult * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                              const sellPktLkr = Math.round(((unitPrice * 3.6) + Number(item.calculated_duty_lkr || 0)) * 1.12);
+                              const sellTotalLkr = sellPktLkr * totalQty;
+                              return (
+                                <div>
+                                  <div>{sym}{(Math.round(unitPrice * totalQty * mult * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                  <div className="text-[10px] font-bold text-emerald-700 mt-0.5">
+                                    Sell: LKR {sellPktLkr.toLocaleString('en-US')}/u · {sellTotalLkr.toLocaleString('en-US')}
+                                  </div>
+                                </div>
+                              );
                             })() : lineTotal > 0 ? `${currSymbol}${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-400 font-normal italic">-</span>}
                           </td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">
