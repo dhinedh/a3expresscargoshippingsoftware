@@ -1665,7 +1665,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
       const margin = 18;
       const tableW = 559;
       // Columns: S.No | PRODUCT NAME | PKT GMS SIZE (G) | NO. BAG (QTY) | TOTAL UNIT | PRICE/PKT (LKR) | NET SELL AMT (LKR)
-      const cols = [34, 205, 60, 58, 58, 70, 74];
+      const cols = [34, 193, 60, 58, 58, 70, 86];
       const headers = ['S.No', 'PRODUCT NAME', 'PKT GMS\nSIZE (G)', 'NO. BAG\n(QTY)', 'TOTAL\nUNIT', 'PRICE/PKT\n(LKR)', 'NET SELL AMT\n(LKR)'];
 
       const drawHeader = (yPos: number) => {
