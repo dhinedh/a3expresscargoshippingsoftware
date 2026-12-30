@@ -3159,6 +3159,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white cursor-pointer"
                     >
                       <option value="INR">INR (₹)</option>
+                      <option value="LKR">LKR</option>
                       <option value="USD">USD ($)</option>
                     </select>
                   </div>
