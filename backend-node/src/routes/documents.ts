@@ -1724,10 +1724,13 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         const piMatch = piByName.get(prodName.trim().toLowerCase());
         const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || piMatch?.cartons_count || 0);
-        const unitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
+        const rawUnitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
+        const rawPiPrice = Number(piMatch?.proforma_price || 0);
+        const isUnpackedCarton = rawUnitsPerCtn === 1 && rawPiPrice > 500 && pktGms > 0 && pktGms <= 500;
+        const unitsPerCtn = isUnpackedCarton ? 60 : rawUnitsPerCtn;
         const totalUnits = Math.max(Number(piMatch?.proforma_qty || 0), Number(p.total_units || 0), bags * unitsPerCtn);
         const marginPct = Number(shipmentRow?.profit_margin_pct ?? 12);
-        const piUnitInr = Number(piMatch?.proforma_price || 0);
+        const piUnitInr = isUnpackedCarton ? rawPiPrice / 60 : rawPiPrice;
         const piDutyLkr = Number(piMatch?.calculated_duty_lkr || 0);
         const itemKg = Number(piMatch?.net_weight_kg || 0) || (totalUnits * (pktGms > 0 ? pktGms / 1000 : 1));
         const freightPerUnitLkr = totalShipmentNetKg > 0 && totalUnits > 0
