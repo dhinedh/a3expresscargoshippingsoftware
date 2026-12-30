@@ -1687,6 +1687,13 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         return hY + 32;
       };
 
+      const parseGms = (name: string): number => {
+        const mKg = name.match(/(\d+(?:\.\d+)?)\s*(?:KG|KGS|L|LTR)\b/i);
+        if (mKg) return Math.round(parseFloat(mKg[1]) * 1000);
+        const mG = name.match(/(\d+(?:\.\d+)?)\s*(?:G|GM|GMS|ML)\b/i);
+        if (mG) return Math.round(parseFloat(mG[1]));
+        return 0;
+      };
       let y = drawHeader(32);
       let grandTotal = 0;
       const rate = Number(shipmentRow?.lkr_per_inr || 3.61);
@@ -1707,13 +1714,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         return sum + itemKg;
       }, 0);
 
-      const parseGms = (name: string): number => {
-        const mKg = name.match(/(\d+(?:\.\d+)?)\s*(?:KG|KGS|L|LTR)\b/i);
-        if (mKg) return Math.round(parseFloat(mKg[1]) * 1000);
-        const mG = name.match(/(\d+(?:\.\d+)?)\s*(?:G|GM|GMS|ML)\b/i);
-        if (mG) return Math.round(parseFloat(mG[1]));
-        return 0;
-      };
+      // parseGms defined above
 
       qItems.forEach((p, idx) => {
         if (y > 780) {
