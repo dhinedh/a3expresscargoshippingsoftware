@@ -1647,7 +1647,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                                 <div>
                                   <div>{sym}{(Math.round(unitPrice * totalQty * mult * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                                   <div className="text-[10px] font-bold text-emerald-700 mt-0.5">
-                                    Sell: LKR {sellPktLkr.toLocaleString('en-US')}/u · {sellTotalLkr.toLocaleString('en-US')}
+                                    MRP: LKR {sellPktLkr.toLocaleString('en-US')}/u · {sellTotalLkr.toLocaleString('en-US')}
                                   </div>
                                 </div>
                               );
