@@ -1739,7 +1739,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
           : 0;
         const computedSellPkt = piUnitInr > 0 ? Math.round(((piUnitInr * rate) + piDutyLkr + freightPerUnitLkr) * (1 + marginPct / 100)) : 0;
         const manualQ = Number(p.final_quotation_price || 0);
-        const isStaleQ = piUnitInr > 0 && manualQ < piUnitInr * rate;
+        const isStaleQ = piUnitInr > 0 && (manualQ < piUnitInr * rate || (computedSellPkt > 0 && manualQ > computedSellPkt * 3));
         const pricePktLkr = manualQ > 0 && !isStaleQ ? manualQ : (computedSellPkt > 0 ? computedSellPkt : (manualQ || Number(p.unit_price_inr || 0) * rate));
         const netSellLkr = pricePktLkr * totalUnits;
         grandTotal += netSellLkr;
