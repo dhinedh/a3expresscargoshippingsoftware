@@ -1707,9 +1707,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || piMatch?.cartons_count || 0);
         const unitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
-        const totalUnits = Number(piMatch?.proforma_qty || 0) > bags
-          ? Number(piMatch.proforma_qty)
-          : (Number(p.total_units || 0) > bags ? Number(p.total_units) : (bags * unitsPerCtn));
+        const totalUnits = Math.max(Number(piMatch?.proforma_qty || 0), Number(p.total_units || 0), bags * unitsPerCtn);
         const itemKg = Number(piMatch?.net_weight_kg || 0) || (totalUnits * (pktGms > 0 ? pktGms / 1000 : 1));
         return sum + itemKg;
       }, 0);
@@ -1727,9 +1725,7 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || piMatch?.cartons_count || 0);
         const unitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
-        const totalUnits = Number(piMatch?.proforma_qty || 0) > bags
-          ? Number(piMatch.proforma_qty)
-          : (Number(p.total_units || 0) > bags ? Number(p.total_units) : (bags * unitsPerCtn));
+        const totalUnits = Math.max(Number(piMatch?.proforma_qty || 0), Number(p.total_units || 0), bags * unitsPerCtn);
         const marginPct = Number(shipmentRow?.profit_margin_pct ?? 12);
         const piUnitInr = Number(piMatch?.proforma_price || 0);
         const piDutyLkr = Number(piMatch?.calculated_duty_lkr || 0);
