@@ -1722,10 +1722,13 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         const rowH = 25;
         const prodName = String(p.product_name || '');
         const piMatch = piByName.get(prodName.trim().toLowerCase());
-        const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
         const bags = Number(p.quantity || piMatch?.cartons_count || 0);
         const rawUnitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
         const rawPiPrice = Number(piMatch?.proforma_price || 0);
+        const piUnitWtG = piMatch?.unit_weight_val
+          ? (String(piMatch.unit_weight_unit || 'KG').toLowerCase() === 'g' ? Number(piMatch.unit_weight_val) : Math.round(Number(piMatch.unit_weight_val) * 1000))
+          : 0;
+        const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName) || piUnitWtG;
         const isUnpackedCarton = rawUnitsPerCtn === 1 && rawPiPrice > 500 && pktGms > 0 && pktGms <= 500;
         const unitsPerCtn = isUnpackedCarton ? 60 : rawUnitsPerCtn;
         const totalUnits = Math.max(Number(piMatch?.proforma_qty || 0), Number(p.total_units || 0), bags * unitsPerCtn);
