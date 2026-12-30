@@ -1690,6 +1690,22 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
       let y = drawHeader(32);
       let grandTotal = 0;
       const rate = Number(shipmentRow?.lkr_per_inr || 3.61);
+      const totalFreightClearingLkr =
+        Number(shipmentRow?.common_expenses_lkr || 0) +
+        Number(shipmentRow?.clearance_india_inr || 0) * rate +
+        Number(shipmentRow?.sl_clearing_lkr || 0);
+      const totalShipmentNetKg = qItems.reduce((sum, p) => {
+        const prodName = String(p.product_name || '');
+        const piMatch = piByName.get(prodName.trim().toLowerCase());
+        const pktGms = Number(p.unit_weight_grams || p.pkt_size_gms || p.weight_gms || 0) || parseGms(prodName);
+        const bags = Number(p.quantity || piMatch?.cartons_count || 0);
+        const unitsPerCtn = Number(piMatch?.units_per_carton || p.units_per_carton || 1);
+        const totalUnits = Number(piMatch?.proforma_qty || 0) > bags
+          ? Number(piMatch.proforma_qty)
+          : (Number(p.total_units || 0) > bags ? Number(p.total_units) : (bags * unitsPerCtn));
+        const itemKg = Number(piMatch?.net_weight_kg || 0) || (totalUnits * (pktGms > 0 ? pktGms / 1000 : 1));
+        return sum + itemKg;
+      }, 0);
 
       const parseGms = (name: string): number => {
         const mKg = name.match(/(\d+(?:\.\d+)?)\s*(?:KG|KGS|L|LTR)\b/i);
@@ -1716,7 +1732,11 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         const marginPct = Number(shipmentRow?.profit_margin_pct ?? 12);
         const piUnitInr = Number(piMatch?.proforma_price || 0);
         const piDutyLkr = Number(piMatch?.calculated_duty_lkr || 0);
-        const computedSellPkt = piUnitInr > 0 ? Math.round(((piUnitInr * rate) + piDutyLkr) * (1 + marginPct / 100)) : 0;
+        const itemKg = Number(piMatch?.net_weight_kg || 0) || (totalUnits * (pktGms > 0 ? pktGms / 1000 : 1));
+        const freightPerUnitLkr = totalShipmentNetKg > 0 && totalUnits > 0
+          ? ((itemKg / totalShipmentNetKg) * totalFreightClearingLkr) / totalUnits
+          : 0;
+        const computedSellPkt = piUnitInr > 0 ? Math.round(((piUnitInr * rate) + piDutyLkr + freightPerUnitLkr) * (1 + marginPct / 100)) : 0;
         const pricePktLkr = computedSellPkt > 0 ? computedSellPkt : (Number(p.final_quotation_price || 0) || (Number(p.unit_price_inr || 0) * rate));
         const netSellLkr = pricePktLkr * totalUnits;
         grandTotal += netSellLkr;
