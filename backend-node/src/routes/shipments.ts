@@ -1405,22 +1405,33 @@ shipmentsRouter.post('/:id/recalculate-duty', (req: Request, res: Response) => {
 
     const rate = Number(shipment.lkr_per_inr || 3.6);
     const products = db.all<any>(`SELECT * FROM shipment_products WHERE shipment_id = ?`, id);
+    const piRows = db.all<any>(`SELECT * FROM shipment_vendor_proforma_items WHERE shipment_id = ?`, id);
+    const piByName = new Map<string, any>();
+    piRows.forEach((pi: any) => {
+      const k = String(pi.product_name || '').trim().toLowerCase();
+      if (k && !piByName.has(k)) piByName.set(k, pi);
+    });
     let updated = 0;
 
     for (const p of products) {
-      const hs = String(p.hs_code || p.hsn_code || '').trim();
+      const pi = piByName.get(String(p.product_name || '').trim().toLowerCase());
+      const hs = String(p.hs_code || p.hsn_code || pi?.hsn_code || '').trim();
       if (!hs) continue;
       const tl = db.get<any>(`SELECT * FROM tariff_lines WHERE hs_code = ? LIMIT 1`, hs);
       if (!tl) continue;
 
-      const unitWtKg = Number(p.unit_weight_grams || 0) > 0 ? Number(p.unit_weight_grams) / 1000 : 1;
+      const piWtKg = pi?.unit_weight_val
+        ? (String(pi.unit_weight_unit || 'KG').toLowerCase() === 'g' ? Number(pi.unit_weight_val) / 1000 : Number(pi.unit_weight_val))
+        : 0;
+      const unitWtKg = piWtKg > 0 ? piWtKg : (Number(p.unit_weight_grams || 0) > 0 ? Number(p.unit_weight_grams) / 1000 : 1);
       const sclNum = parseFloat(String(tl.scl || tl.scl_rate || ''));
       let dutyPerUnit = 0;
 
       if (!isNaN(sclNum) && sclNum > 0) {
         dutyPerUnit = Number((unitWtKg * sclNum).toFixed(2));
       } else {
-        const cifLkr = (Number(p.unit_price_inr || 0) * rate) || 0;
+        const unitInr = Number(pi?.proforma_price || p.unit_price_inr || 0);
+        const cifLkr = unitInr * rate;
         const pct = (parseFloat(String(tl.gen_duty || tl.gen_duty_rate || 0)) || 0)
           + (parseFloat(String(tl.vat || tl.vat_rate || 0)) || 0)
           + (parseFloat(String(tl.pal_gen || tl.pal_rate || 0)) || 0)
