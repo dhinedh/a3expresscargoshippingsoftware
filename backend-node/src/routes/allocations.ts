@@ -798,6 +798,8 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
         'Unit Type': a.req_unit || 'Bags',
         'Quantity': qty,
         'Unit Per Carton': 1,
+        'Price Details': 'UNIT',
+        'Currency': 'INR',
         'Price Per Unit': '',
         'Total Price': '',
       });
@@ -811,6 +813,8 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
         'Unit Type': r.unit || 'Bags',
         'Quantity': qty,
         'Unit Per Carton': 1,
+        'Price Details': 'UNIT',
+        'Currency': 'INR',
         'Price Per Unit': '',
         'Total Price': '',
       });
@@ -823,6 +827,8 @@ allocationsRouter.get(['/:id/proforma/excel-template', '/proforma/excel-template
         'Unit Type': 'Bags',
         'Quantity': 200,
         'Unit Per Carton': 25,
+        'Price Details': 'UNIT',
+        'Currency': 'INR',
         'Price Per Unit': '',
         'Total Price': '',
       });
