@@ -870,11 +870,9 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
       const netWt = Number((totalUnits * uWeight).toFixed(2));
       const grossWt = Number((netWt * 1.05).toFixed(2));
 
-      if (field === 'cartons_count' || field === 'units_per_carton' || field === 'unit_weight_val' || field === 'unit_weight_unit') {
-        updated.proforma_qty = totalUnits;
-        updated.net_weight_kg = netWt;
-        updated.gross_weight_kg = grossWt;
-      }
+      updated.proforma_qty = totalUnits;
+      updated.net_weight_kg = netWt;
+      updated.gross_weight_kg = grossWt;
 
       const activeBasis = field === 'price_basis' ? val : (prev.price_basis || 'PER_CARTON');
       updated.price_basis = activeBasis;
