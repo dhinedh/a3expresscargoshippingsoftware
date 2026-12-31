@@ -627,7 +627,13 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
 
       const unitType = String(r.unit_type || r.unit || r.uom || 'PCS').trim() || 'PCS';
       const rawQty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, 0);
-      const rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
+      let rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
+      if (rawUnitsPerCtn <= 0) {
+        try {
+          const ie = db.get<any>(`SELECT units_per_carton FROM item_entries WHERE LOWER(TRIM(item_name)) = ?`, cleanName.toLowerCase());
+          if (ie && Number(ie.units_per_carton) > 0) rawUnitsPerCtn = Math.round(Number(ie.units_per_carton));
+        } catch { /* ignore */ }
+      }
       const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
 
       const unitsPerCtn = rawUnitsPerCtn || 1;
