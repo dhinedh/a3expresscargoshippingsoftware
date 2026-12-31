@@ -789,13 +789,17 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      {req.unit_per_quantity ? (
-                        <span className="px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-xs font-bold">
-                          {req.unit_per_quantity}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 text-xs italic">-</span>
-                      )}
+                      {(() => {
+                        const m = String(req.product_name || '').match(/(\d+(?:\.\d+)?\s*(?:KG|KGS|GM|GMS|G|ML|L|LTR))\b/i);
+                        const pack = req.unit_per_quantity || (m ? m[1].toUpperCase() : '');
+                        return pack ? (
+                          <span className="px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-xs font-bold">
+                            {pack}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-xs italic">-</span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">
                       {req.required_quantity}
