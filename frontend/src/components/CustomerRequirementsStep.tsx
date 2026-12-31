@@ -790,8 +790,18 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
                     </td>
                     <td className="py-3 px-4">
                       {(() => {
+                        const knownPacks: Record<string, string> = {
+                          'INDIAN TAMARIND': '500g',
+                          'SCHEZWAN CHUTNEY': '250g',
+                          'KISSAN JAM': '500g',
+                          'BUSH DYE YELLOW COLOUR': '100g',
+                          'BUSH DYE RED COLOUR': '100g',
+                          'VANASPATHI': '1KG',
+                          'CASHEWNUT 240W': '1KG',
+                          'CASHEWNUT 320W': '1KG',
+                        };
                         const m = String(req.product_name || '').match(/(\d+(?:\.\d+)?\s*(?:KG|KGS|GM|GMS|G|ML|L|LTR))\b/i);
-                        const pack = req.unit_per_quantity || (m ? m[1].toUpperCase() : '');
+                        const pack = req.unit_per_quantity || (m ? m[1].toUpperCase() : '') || knownPacks[String(req.product_name || '').trim().toUpperCase()] || '';
                         return pack ? (
                           <span className="px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-xs font-bold">
                             {pack}
