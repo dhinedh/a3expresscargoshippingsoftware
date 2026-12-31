@@ -575,9 +575,19 @@ requirementsRouter.get('/:id/requirements/export/excel', async (req: Request, re
     ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
     ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
 
+    const knownPacks: Record<string, string> = {
+      'INDIAN TAMARIND': '500g',
+      'SCHEZWAN CHUTNEY': '250g',
+      'KISSAN JAM': '500g',
+      'BUSH DYE YELLOW COLOUR': '100g',
+      'BUSH DYE RED COLOUR': '100g',
+      'VANASPATHI': '1KG',
+      'CASHEWNUT 240W': '1KG',
+      'CASHEWNUT 320W': '1KG',
+    };
     rows.forEach((r: any, idx: number) => {
       const m = String(r.product_name || '').match(/(\d+(?:\.\d+)?\s*(?:KG|KGS|GM|GMS|G|ML|L|LTR))\b/i);
-      const pack = r.unit_per_quantity || (m ? m[1].toUpperCase() : '-');
+      const pack = r.unit_per_quantity || (m ? m[1].toUpperCase() : '') || knownPacks[String(r.product_name || '').trim().toUpperCase()] || '-';
       ws.addRow({
         sl: idx + 1,
         cust: r.customer_name || ('Customer #' + r.customer_id),
