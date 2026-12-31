@@ -407,6 +407,7 @@ export const CustomerRequirementsStep: React.FC<CustomerRequirementsStepProps> =
           hsn_code: row.hsn_code.trim() || undefined,
           required_quantity: row.required_quantity,
           unit: row.unit,
+          unit_per_quantity: row.unit_per_quantity?.trim() || undefined,
           notes: row.notes
         });
       } else {
