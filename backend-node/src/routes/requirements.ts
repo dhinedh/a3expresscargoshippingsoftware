@@ -418,9 +418,10 @@ requirementsRouter.post('/:id/requirements/upload-excel', upload.single('file'),
       const notes = r.notes || r.remarks || r.specifications ? String(r.notes || r.remarks || r.specifications).trim() : null;
 
       // Parse unit_per_quantity / pack size (e.g. 500g, 1kg)
-      const rawUnitPerQty = (
+      const rawUnitPerQtyVal = String(
         r.unit_per_quantity ||
         r.unit_per_qty ||
+        r.unit_per_qty_pack_size ||
         r.unit_per_quantity_pack_size ||
         r.pack_size ||
         r.package_size ||
@@ -430,10 +431,11 @@ requirementsRouter.post('/:id/requirements/upload-excel', upload.single('file'),
         r.size ||
         r.grammage ||
         ''
-      );
+      ).trim();
+      const rawUnitPerQty = rawUnitPerQtyVal === '-' ? '' : rawUnitPerQtyVal;
       // Fallback: auto-detect from product name (e.g. "Naga Flour 500g" -> "500 G")
       const packMatch = cleanName.match(/(\d+(?:\.\d+)?\s*(?:kg|g|gm|gms|ml|l|ltr|oz|pk|pack|pcs))/i);
-      const unitPerQty = rawUnitPerQty ? String(rawUnitPerQty).trim() : (packMatch ? packMatch[1].toUpperCase() : null);
+      const unitPerQty = rawUnitPerQty ? rawUnitPerQty : (packMatch ? packMatch[1].toUpperCase() : null);
 
       const existing = db.get<any>(
         `SELECT * FROM shipment_customer_requirements WHERE shipment_id = ? AND LOWER(TRIM(product_name)) = LOWER(?)`,
