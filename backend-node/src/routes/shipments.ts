@@ -1395,3 +1395,49 @@ shipmentsRouter.put('/:id/stage-state', (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// POST /api/v1/shipments/:id/recalculate-duty
+shipmentsRouter.post('/:id/recalculate-duty', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const shipment = db.get<any>(`SELECT * FROM shipments WHERE id = ?`, id);
+    if (!shipment) return res.status(404).json({ error: 'Shipment not found' });
+
+    const rate = Number(shipment.lkr_per_inr || 3.6);
+    const products = db.all<any>(`SELECT * FROM shipment_products WHERE shipment_id = ?`, id);
+    let updated = 0;
+
+    for (const p of products) {
+      const hs = String(p.hs_code || p.hsn_code || '').trim();
+      if (!hs) continue;
+      const tl = db.get<any>(`SELECT * FROM tariff_lines WHERE hs_code = ? LIMIT 1`, hs);
+      if (!tl) continue;
+
+      const unitWtKg = Number(p.unit_weight_grams || 0) > 0 ? Number(p.unit_weight_grams) / 1000 : 1;
+      const sclNum = parseFloat(String(tl.scl || tl.scl_rate || ''));
+      let dutyPerUnit = 0;
+
+      if (!isNaN(sclNum) && sclNum > 0) {
+        dutyPerUnit = Number((unitWtKg * sclNum).toFixed(2));
+      } else {
+        const cifLkr = (Number(p.unit_price_inr || 0) * rate) || 0;
+        const pct = (parseFloat(String(tl.gen_duty || tl.gen_duty_rate || 0)) || 0)
+          + (parseFloat(String(tl.vat || tl.vat_rate || 0)) || 0)
+          + (parseFloat(String(tl.pal_gen || tl.pal_rate || 0)) || 0)
+          + (parseFloat(String(tl.cess_gen || tl.cess_rate || 0)) || 0);
+        if (cifLkr > 0 && pct > 0) {
+          dutyPerUnit = Number(((cifLkr * pct) / 100).toFixed(2));
+        }
+      }
+
+      if (dutyPerUnit > 0) {
+        db.run(`UPDATE shipment_products SET calculated_duty_lkr = ? WHERE id = ?`, dutyPerUnit, p.id);
+        updated++;
+      }
+    }
+
+    res.json({ ok: true, updated });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
