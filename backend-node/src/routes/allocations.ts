@@ -668,6 +668,7 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
       const grossWt = cleanNum(r.gross_weight_kg ?? r.gross_wt ?? r.gross_wt_kg, netWt > 0 ? netWt * 1.05 : 0);
 
+      const priceDetails = String(r.price_details || r.price_detail || 'UNIT').trim().toUpperCase();
       let price = cleanNum(r.proforma_price ?? r.price_per_unit ?? r.unit_price ?? r.unit_price_inr ?? r.rate ?? r.price, 0);
       const netPricePerKg = cleanNum(r.net_price_per_kg ?? r.net_price_kg ?? r.net_price ?? r.price_per_kg, 0);
       const mrp = cleanNum(r.mrp, 0);
@@ -678,10 +679,18 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       if (totalPayable <= 0 && netPricePerKg > 0) {
         totalPayable = Math.round((netWt > 0 ? netWt * netPricePerKg : qty * netPricePerKg) * 100) / 100;
       }
-      if (price <= 0 && totalPayable > 0 && qty > 0) {
-        price = Math.round((totalPayable / qty) * 100) / 100;
-      } else if (totalPayable <= 0 && price > 0) {
-        totalPayable = Math.round(qty * price * 100) / 100;
+      if (priceDetails === 'NET') {
+        if (totalPayable <= 0 && price > 0) totalPayable = Math.round(price * 100) / 100;
+        if (totalPayable > 0 && qty > 0) price = Math.round((totalPayable / qty) * 100) / 100;
+      } else if (priceDetails === 'CTN' || priceDetails === 'CARTON') {
+        if (totalPayable <= 0 && price > 0) totalPayable = Math.round(cartons * price * 100) / 100;
+        if (totalPayable > 0 && qty > 0) price = Math.round((totalPayable / qty) * 100) / 100;
+      } else {
+        if (price <= 0 && totalPayable > 0 && qty > 0) {
+          price = Math.round((totalPayable / qty) * 100) / 100;
+        } else if (totalPayable <= 0 && price > 0) {
+          totalPayable = Math.round(qty * price * 100) / 100;
+        }
       }
 
       const hsn = r.hsn_code || r.hs_code || r.hsn ? String(r.hsn_code || r.hs_code || r.hsn).trim() : null;
