@@ -1403,8 +1403,7 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 type="button"
                 onClick={async () => {
                   try {
-                    const base = import.meta.env.VITE_API_BASE_URL || '';
-                    await axios.post(`${base}/api/v1/shipments/${shipmentId}/recalculate-duty`);
+                    await (apiClient as any).client.post(`/shipments/${shipmentId}/recalculate-duty`);
                     fetchData();
                   } catch {
                     alert('Failed to recalculate duty');
