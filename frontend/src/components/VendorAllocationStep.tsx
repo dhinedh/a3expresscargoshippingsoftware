@@ -1508,10 +1508,14 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          for (const id of selectedPiIds) {
-                            await handleDeletePiItem(id);
+                          if (!window.confirm(`Remove ${selectedPiIds.length} selected Proforma Invoice item(s)?`)) return;
+                          try {
+                            await Promise.all(selectedPiIds.map((id) => apiClient.deleteVendorProformaItem(shipmentId, id)));
+                            setSelectedPiIds([]);
+                            await fetchData();
+                          } catch {
+                            alert('Failed to delete some Proforma Invoice items');
                           }
-                          setSelectedPiIds([]);
                         }}
                         className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer"
                       >
