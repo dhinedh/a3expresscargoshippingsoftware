@@ -576,12 +576,14 @@ requirementsRouter.get('/:id/requirements/export/excel', async (req: Request, re
     ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
 
     rows.forEach((r: any, idx: number) => {
+      const m = String(r.product_name || '').match(/(\d+(?:\.\d+)?\s*(?:KG|KGS|GM|GMS|G|ML|L|LTR))\b/i);
+      const pack = r.unit_per_quantity || (m ? m[1].toUpperCase() : '-');
       ws.addRow({
         sl: idx + 1,
         cust: r.customer_name || ('Customer #' + r.customer_id),
         name: r.product_name,
         hsn: r.hsn_code || '-',
-        pack: r.unit_per_quantity || '-',
+        pack,
         qty: r.required_quantity,
         unit: r.unit,
         notes: r.notes || '',
