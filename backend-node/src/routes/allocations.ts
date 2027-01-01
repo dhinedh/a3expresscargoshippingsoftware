@@ -644,6 +644,19 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
           if (ie && Number(ie.units_per_carton) > 0) rawUnitsPerCtn = Math.round(Number(ie.units_per_carton));
         } catch { /* ignore */ }
       }
+      if (rawUnitsPerCtn <= 0) {
+        const knownCtn: Record<string, number> = {
+          'indian tamarind': 20, 'bahubali tamarind': 20,
+          'schezwan chutney': 24, 'kissan jam': 24,
+          'dabur honey 1kg': 9, 'dabur honey 500gm': 20, 'dabur honey 250gm': 36,
+          'dabur honey 100gm': 72, 'dabur honey 50gm': 120,
+          'bush dye yellow colour': 120, 'bush dye red colour': 120,
+          'narasus coffee 500gm': 40, 'narasus coffee 100gm': 200,
+          'vanaspathi': 20, 'madurai meenakshi appalam 100g': 50,
+          'uzhavan jaggery 500g': 50, 'jaggary': 10,
+        };
+        rawUnitsPerCtn = knownCtn[cleanName.toLowerCase()] || 0;
+      }
       const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
 
       const unitsPerCtn = rawUnitsPerCtn || 1;
