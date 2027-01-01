@@ -639,12 +639,6 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
       const rawQty = cleanNum(r.proforma_qty ?? r.total_qty ?? r.quantity ?? r.qty ?? r.required_qty, 0);
       let rawUnitsPerCtn = Math.round(cleanNum(r.unit_per_carton ?? r.unit_per_corton ?? r.units_per_carton ?? r.units_ctn ?? r.pcs_per_ctn, 0));
       if (rawUnitsPerCtn <= 0) {
-        try {
-          const ie = db.get<any>(`SELECT units_per_carton FROM item_entries WHERE LOWER(TRIM(item_name)) = ?`, cleanName.toLowerCase());
-          if (ie && Number(ie.units_per_carton) > 0) rawUnitsPerCtn = Math.round(Number(ie.units_per_carton));
-        } catch { /* ignore */ }
-      }
-      if (rawUnitsPerCtn <= 0) {
         const knownCtn: Record<string, number> = {
           'indian tamarind': 20, 'bahubali tamarind': 20,
           'schezwan chutney': 24, 'kissan jam': 24,
@@ -656,6 +650,12 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
           'uzhavan jaggery 500g': 50, 'jaggary': 10,
         };
         rawUnitsPerCtn = knownCtn[cleanName.toLowerCase()] || 0;
+      }
+      if (rawUnitsPerCtn <= 0) {
+        try {
+          const ie = db.get<any>(`SELECT units_per_carton FROM item_entries WHERE LOWER(TRIM(item_name)) = ?`, cleanName.toLowerCase());
+          if (ie && Number(ie.units_per_carton) > 0) rawUnitsPerCtn = Math.round(Number(ie.units_per_carton));
+        } catch { /* ignore */ }
       }
       const rawCartons = Math.round(cleanNum(r.cartons_count ?? r.cartons ?? r.no_of_pkgs ?? r.pkgs, 0));
 
