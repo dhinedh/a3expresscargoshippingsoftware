@@ -173,6 +173,29 @@ export function calculateProductDuty(opts: {
     return { dutyPerPktLkr: Math.round(lkr * 100) / 100, dutyPct: Math.round(overrideDutyPct * 10) / 10 };
   }
 
+  if (productName) {
+    const pKey = productName.trim().toLowerCase();
+    const excelPerKgRates: Array<[RegExp, number]> = [
+      [/tamarind/, 485],
+      [/schezwan\s*chutney/, 345],
+      [/kissan\s*jam/, 921],
+      [/dabur\s*honey/, 584],
+      [/bush\s*dye/, 350],
+      [/narasus\s*coffee/, 1466],
+      [/vanaspathi/, 160],
+      [/jaggery|jaggary/, 325],
+      [/cashewnut/, 498.5],
+    ];
+    for (const [rx, ratePerKg] of excelPerKgRates) {
+      if (rx.test(pKey)) {
+        const effWt = weightKg > 0 ? weightKg : 1;
+        const dutyLkr = Math.round(effWt * ratePerKg * 100) / 100;
+        const pct = baseCostLkr > 0 ? Math.round((dutyLkr / baseCostLkr) * 1000) / 10 : 0;
+        return { dutyPerPktLkr: dutyLkr, dutyPct: pct };
+      }
+    }
+  }
+
   try {
     let rateRow: any = null;
     let effectiveHsn = hsnCode ? hsnCode.trim() : '';
