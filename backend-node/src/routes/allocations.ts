@@ -554,6 +554,16 @@ allocationsRouter.put('/:id/proforma-items/:itemId', (req: Request, res: Respons
     );
 
     const updated = db.get<any>(`SELECT * FROM shipment_vendor_proforma_items WHERE id = ?`, itemId);
+    const savedUnitsPerCtn = Number(body.units_per_carton ?? body.pkt_size_g ?? 0);
+    if (savedUnitsPerCtn > 0 && updated?.product_name) {
+      try {
+        db.run(
+          `UPDATE item_entries SET units_per_carton = ? WHERE LOWER(TRIM(item_name)) = ?`,
+          Math.round(savedUnitsPerCtn),
+          String(updated.product_name).trim().toLowerCase()
+        );
+      } catch { /* ignore */ }
+    }
     const vendor = updated?.vendor_id ? db.get<any>(`SELECT * FROM vendors WHERE id = ?`, updated.vendor_id) : null;
     res.json({ ...updated, vendor: vendor || null });
   } catch (err: any) {
