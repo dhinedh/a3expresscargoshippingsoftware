@@ -1399,23 +1399,6 @@ export const VendorAllocationStep: React.FC<VendorAllocationStepProps> = ({
                 <option value="USD">Currency: USD ($)</option>
               </select>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await (apiClient as any).client.post(`/shipments/${shipmentId}/recalculate-duty`);
-                    fetchData();
-                  } catch {
-                    alert('Failed to recalculate duty');
-                  }
-                }}
-                className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5"
-                title="Recalculate duty from Tariff Master"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Recalculate Duty</span>
-              </button>
-
               <label className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl cursor-pointer transition-all flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
                 <span>Upload PDF / Image (OCR)</span>
