@@ -267,7 +267,6 @@ requirementsRouter.get(['/:id/requirements/excel-template', '/requirements/excel
       { header: 'SL NO', key: 'sl', width: 8 },
       { header: 'CUSTOMER NAME', key: 'customer', width: 26 },
       { header: 'PRODUCT / SKU NAME', key: 'product_name', width: 36 },
-      { header: 'HSN CODE', key: 'hsn_code', width: 16 },
       { header: 'UNIT PER QUANTITY (PACK SIZE)', key: 'unit_per_qty', width: 28 },
       { header: 'REQUIRED QUANTITY', key: 'qty', width: 20 },
       { header: 'UNIT', key: 'unit', width: 14 },
