@@ -418,7 +418,7 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
         const perUnitWeightKg = qty > 0 && netWt > 0 ? netWt / qty : unitWt || 1;
         const dutyRes = calculateProductDuty({
           productName: r.product_name || '',
-          hsnCode: sp?.hsn_code || '',
+          hsnCode: r.hsn_code || sp?.hsn_code || '',
           baseCostLkr: effectiveUnitPrice * lkrInrRate,
           weightKg: perUnitWeightKg,
         });
