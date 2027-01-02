@@ -576,15 +576,15 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
                   } catch {
                     /* ignore */
                   }
-                  const hasPacking = allDecided;
+                  const hasPacking = (shipment?.packing_batches?.length || 0) > 0;
                   const namesParam = hasApproved ? `&approved_names=${encodeURIComponent(approvedNames.join(','))}` : '';
                   const docs = [
                     { label: 'Quotation (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1`, available: hasItems },
                     { label: 'Updated Quotation (Approved)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf?quotation_only=1&approved_only=1${namesParam}`, available: hasApproved },
-                    { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel`, available: allDecided },
-                    { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf`, available: allDecided },
-                    { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel`, available: allDecided },
-                    { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/indian-export-pdf`, available: allDecided },
+                    { label: 'Colombo Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-excel`, available: hasPacking },
+                    { label: 'Colombo Invoice (Bank PDF)', path: `/api/v1/shipments/${shipment.id}/documents/cmb-bank-pdf`, available: hasPacking },
+                    { label: 'Indian Export Invoice (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/indian-excel`, available: hasPacking },
+                    { label: 'Indian Export Invoice (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/indian-export-pdf`, available: hasPacking },
                     { label: 'Packing List (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list-pdf`, available: hasPacking },
                     { label: 'Packing List (Excel)', path: `/api/v1/shipments/${shipment.id}/documents/packing-list`, available: hasPacking },
                     { label: 'Duty Report (PDF)', path: `/api/v1/shipments/${shipment.id}/documents/duty-report`, available: hasItems },
