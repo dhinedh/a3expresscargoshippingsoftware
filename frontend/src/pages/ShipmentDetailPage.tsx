@@ -1043,7 +1043,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
           }`}
       >
         {/* Sidebar Header */}
-        <div className="p-3 border-b border-slate-200 overflow-hidden">
+        <div className="p-3 border-b border-slate-200 shrink-0">
           {isSidebarCollapsed ? (
             <div className="flex flex-col items-center gap-2 py-1">
               <button
