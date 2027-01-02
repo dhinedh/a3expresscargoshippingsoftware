@@ -80,6 +80,16 @@ export const RightCalculationReportSidebar: React.FC<RightCalculationReportSideb
     }
   }, [shipment?.usd_rate, shipment?.lkr_inr_rate]);
 
+  React.useEffect(() => {
+    fetch('https://open.er-api.com/v6/latest/INR')
+      .then((r) => r.json())
+      .then((d) => {
+        const live = Number(d?.rates?.LKR);
+        if (live > 0) setLkrInrRateSim(Math.round(live * 100) / 100);
+      })
+      .catch(() => {});
+  }, [shipment?.id]);
+
   // Aggregate background calculations across all products (or live PI / requirements fallback)
   const calculations = useMemo(() => {
     const commonExpLkr = Number(shipment?.common_expenses_lkr) || 0;
