@@ -960,6 +960,7 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
   const PIPELINE_STEPS: Array<{
     id: MainTabType;
+    subTab?: 'allocation' | 'proforma' | 'payments' | 'packing_lists';
     stepNo: number;
     title: string;
     subtitle: string;
@@ -970,7 +971,10 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   }> = [
     { id: 'config', stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0, isComplete: Boolean(shipment?.lkr_per_inr && ((shipment?.customers?.length || 0) > 0 || totalProductsCount > 0)) },
     { id: 'requirements', stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package, isComplete: totalProductsCount > 0, progressText: totalProductsCount === 0 ? '0' : undefined },
-    { id: 'customer_alloc', stepNo: 3, title: '3. Vendor Process', subtitle: '6-step supplier workflow', icon: Users, isComplete: totalProductsCount > 0 && (allocatedProductsCount === totalProductsCount || shipment?.status === 'DELIVERED' || shipment?.status === 'COMPLETED' || (shipment?.packing_batches?.length || 0) >= totalProductsCount), progressText: totalProductsCount > 0 && allocatedProductsCount < totalProductsCount && shipment?.status !== 'DELIVERED' && shipment?.status !== 'COMPLETED' && (shipment?.packing_batches?.length || 0) < totalProductsCount ? `${allocatedProductsCount}/${totalProductsCount}` : undefined },
+    { id: 'customer_alloc_3_1', subTab: 'allocation' as const, stepNo: 3, title: '3.1 Requirement Allocation', subtitle: 'Assign items to vendors', icon: Users, isComplete: totalProductsCount > 0 && allocatedProductsCount >= totalProductsCount },
+    { id: 'customer_alloc_3_2', subTab: 'proforma' as const, stepNo: 3, title: '3.2 Vendor Proforma Invoice (PI)', subtitle: 'Vendor pricing & duty', icon: FileSpreadsheet, isComplete: (shipment?.proforma_items?.length || 0) > 0 },
+    { id: 'customer_alloc_3_3', subTab: 'payments' as const, stepNo: 3, title: '3.3 Advance & TT Payments', subtitle: 'Vendor advance & TT', icon: DollarSign, isComplete: (shipment?.vendor_payments?.length || 0) > 0 },
+    { id: 'customer_alloc_3_4', subTab: 'packing_lists' as const, stepNo: 3, title: '3.4 Continuous Packing Lists', subtitle: 'Cartons & weights', icon: Package, isComplete: (shipment?.packing_batches?.length || 0) > 0 },
     { id: 'documents', stepNo: 4, title: '4. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText, isComplete: totalProductsCount > 0 },
     { id: 'actuals', stepNo: 5, title: '5. Audit (Duty & Clearing)', subtitle: 'Incremental duty & clearing', icon: TrendingUp, isComplete: Number(shipment?.actuals?.duty_paid_lkr || 0) > 0 || Number(shipment?.actuals?.clearing_paid_lkr || 0) > 0 || (shipment?.expenses?.length || 0) > 0 || shipment?.status === 'DELIVERED' || shipment?.status === 'COMPLETED' },
     { id: 'delivery', stepNo: 6, title: '6. Delivery (Shortage & Discount)', subtitle: 'Post-delivery stock & offers', icon: Package, isComplete: shipment?.status === 'DELIVERED' || shipment?.status === 'COMPLETED' },
@@ -1146,12 +1150,20 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
 
             {PIPELINE_STEPS.map((step) => {
               const Icon = step.icon;
-              const isActive = activeTab === step.id;
+              const isActive = step.subTab ? (activeTab === 'customer_alloc' && vendorSubTab === step.subTab) : activeTab === step.id;
 
               return (
                 <div key={step.id} className="space-y-1">
                   <button
-                    onClick={() => setActiveTab(step.id)}
+                    onClick={() => {
+                      if (step.subTab) {
+                        setActiveTab('customer_alloc');
+                        setVendorSubTab(step.subTab);
+                        localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, step.subTab);
+                      } else {
+                        setActiveTab(step.id);
+                      }
+                    }}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${isActive
                       ? 'bg-blue-50/90 text-[#0C66E4] font-bold border-l-4 border-[#0C66E4] rounded-l-none'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold'
@@ -1175,31 +1187,6 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
                       ) : null}
                     </div>
                   </button>
-
-                  {/* Render Sub-Steps for Step 3 (Vendor Process) - Always open */}
-                  {step.id === 'customer_alloc' && (
-                    <div className="pl-6 space-y-0.5 border-l-2 border-blue-100 ml-5 my-1">
-                      {VENDOR_SUB_STEPS.map((sub) => {
-                        const isSubActive = activeTab === 'customer_alloc' && vendorSubTab === sub.id;
-                        return (
-                          <button
-                            key={sub.id}
-                            onClick={() => {
-                              setActiveTab('customer_alloc');
-                              setVendorSubTab(sub.id as any);
-                              localStorage.setItem(`a3_shipment_${shipmentId}_sub_tab`, sub.id);
-                            }}
-                            className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${isSubActive
-                              ? 'bg-blue-100/80 text-[#0C66E4] font-bold shadow-2xs'
-                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
-                              }`}
-                          >
-                            {sub.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
                 </div>
               );
             })}
