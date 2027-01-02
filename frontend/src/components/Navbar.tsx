@@ -222,7 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Boxes className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
+              <Boxes className="hidden w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Item Catalog</span>
             </button>
 
@@ -235,7 +235,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <Database className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
+              <Database className="hidden w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Tariff Explorer</span>
             </button>
 
@@ -248,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <GitFork className="hidden xl:inline-block w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
+              <GitFork className="hidden w-3.5 h-3.5 text-[#4C9AFF] shrink-0" />
               <span>Tracking</span>
               <span className="hidden 2xl:inline-block text-[9px] bg-[#0C66E4] text-white px-1 rounded-full ml-0.5">NEW</span>
             </button>
@@ -289,7 +289,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#DEEBFF] hover:bg-[#172B4D]/60 hover:text-white'
               }`}
             >
-              <BarChart3 className="hidden xl:inline-block w-3.5 h-3.5 opacity-80 shrink-0" />
+              <BarChart3 className="hidden w-3.5 h-3.5 opacity-80 shrink-0" />
               <span>Analytics</span>
             </button>
           </nav>
@@ -328,7 +328,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="hidden xl:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Settings & Dashboard"
           >
             <Settings className="w-4 h-4" />
@@ -338,7 +338,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => alert('A3 Express Cargo Enterprise v2.0\nRefer to the Sidebar pipeline steps to manage customer requirements, vendor allocations, and export documents.')}
-            className="hidden xl:inline-flex p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
+            className="hidden p-1.5 text-slate-300 hover:text-white hover:bg-[#172B4D] rounded-md cursor-pointer transition-colors"
             title="Help & Guidance"
           >
             <HelpCircle className="w-4 h-4" />
@@ -407,7 +407,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               title="Log out"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Log out</span>
+              <span className="hidden">Log out</span>
             </button>
           )}
         </div>
