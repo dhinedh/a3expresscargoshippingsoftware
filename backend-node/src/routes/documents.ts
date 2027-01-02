@@ -1692,6 +1692,11 @@ documentsRouter.get('/shipments/:shipmentId/documents/cmb-bank-pdf', (req: Reque
         if (mKg) return Math.round(parseFloat(mKg[1]) * 1000);
         const mG = name.match(/(\d+(?:\.\d+)?)\s*(?:G|GM|GMS|ML)\b/i);
         if (mG) return Math.round(parseFloat(mG[1]));
+        const low = name.trim().toLowerCase();
+        if (low.includes('tamarind')) return 500;
+        if (low.includes('schezwan chutney')) return 250;
+        if (low.includes('kissan jam')) return 500;
+        if (low.includes('bush dye')) return 100;
         return 0;
       };
       let y = drawHeader(32);
