@@ -2250,24 +2250,99 @@ documentsRouter.get('/shipments/:shipmentId/documents/indian-export-pdf', (req: 
       ];
     });
 
-    const html = renderPrintableDocument({
-      title: 'Commercial Export Invoice',
-      subtitle: 'Official AEC-10 Indian Export Commercial Invoice (C&F USD)',
-      shipmentNo: shipmentNo,
-      dateStr: dateStr,
-      destination: s.destination || 'Colombo Port, Sri Lanka',
-      partyLabel: 'Consignee / Importer',
-      partyName: cust ? cust.name.toUpperCase() + ' (' + (cust.code || '') + ')' : 'CUSTOMER 1 (A3 COLOMBO)',
-      partyDetails: (cust ? [cust.address, cust.phone, cust.country || 'Sri Lanka'].filter(Boolean).join(' • ') : 'Colombo, Sri Lanka') + ' • Port of Loading: Kattupalli, India',
-      headers: ['#', 'Marks', 'Description of Goods', 'HS Code', 'Qty', 'Unit', 'Pkgs', 'Rate (USD)', 'Amount (USD)'],
-      rows: rows,
-      summaryRows: [
-        { label: 'Total Packages', value: totalPkgs + ' PKGS' },
-        { label: 'Total Quantity', value: Math.round(totalQty * 100) / 100 + ' Units' },
-        { label: 'Total C&F Amount (USD)', value: '$' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), highlight: true },
-      ],
-      footerNote: 'Declaration: We declare that this invoice shows the actual price of the goods described and all particulars are true and correct. For A3 EXPRESS CARGO.',
-    });
+    const totalPkgsCount = products.reduce((sum: number, p: any) => sum + (parseInt(p.no_bags_qty || p.cartons_count || 1, 10) || 1), 0);
+    const invRowsHtml = products.map((p: any, idx: number) => {
+      const qty = parseFloat(p.no_bags_qty || p.cartons_count || p.quantity || 1);
+      const valUsd = parseFloat(p.cmb_invoice_amount_usd || 0) || (parseFloat(p.selling_price_lkr || 0) * qty) / 300;
+      const rateUsd = qty > 0 ? valUsd / qty : 0;
+      return `<tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${String(p.product_name || '')}</td>
+        <td style="text-align:center;font-family:monospace;">${String(p.hs_code || p.hsn_code || '-')}</td>
+        <td style="text-align:right;">${qty}</td>
+        <td style="text-align:center;">${String(p.unit || 'PCS').toUpperCase()}</td>
+        <td style="text-align:right;">${rateUsd.toFixed(2)}</td>
+        <td style="text-align:right;font-weight:bold;">${valUsd.toFixed(2)}</td>
+      </tr>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>INVOICE - ${shipmentNo}</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; color: #000; font-size: 11px; }
+    .no-print { text-align: right; margin-bottom: 12px; }
+    .btn { background: #1e40af; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
+    .title { text-align: center; font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+    .lbl { font-weight: bold; font-size: 10px; }
+    @media print { .no-print { display: none; } body { margin: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
+  <table>
+    <tr><td colspan="7" class="title">INVOICE</td></tr>
+    <tr>
+      <td colspan="3" rowspan="2">
+        <div class="lbl">EXPORTER</div>
+        A3 EXPRESS CARGO,<br/>NO.20, SUNDRAM 3RD STREET,<br/>FIRST LINE, VYASARPADI,<br/>CHENNAI-600 039<br/>INDIA
+      </td>
+      <td colspan="2"><div class="lbl">Invoice No.&amp; Date</div>${shipmentNo} &nbsp; DT. ${dateStr}</td>
+      <td colspan="2"><div class="lbl">Exporter's Ref</div></td>
+    </tr>
+    <tr>
+      <td colspan="4"><div class="lbl">Other Reference(s):</div>&nbsp;</td>
+    </tr>
+    <tr>
+      <td colspan="3">
+        <div class="lbl">BRANCH OFFICE :</div>
+        OLD NO.127, NEW NO.20, NEW STREET,<br/>MANNADY, CHENNAI - 600001.
+      </td>
+      <td colspan="2"><div class="lbl">Country of Origin and Payment</div>INDIA</td>
+      <td colspan="2"><div class="lbl">Country of Final Destination</div>SRI LANKA</td>
+    </tr>
+    <tr>
+      <td colspan="3">
+        <div class="lbl">CONSIGNEE</div>
+        ${cust ? cust.name.toUpperCase() : 'CONSIGNEE'}<br/>COLOMBO,<br/>SRI LANKA.
+      </td>
+      <td colspan="4">
+        <div class="lbl">Buyer (if other than consignee)</div>
+        PAN ASIA BANK PLC<br/>NO 94 KEYZER STREET BRANCH<br/>COLOMBO -11 SRI LANKA
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" style="text-align:center;"><div class="lbl">Vessel / Flight No</div>BY SEA</td>
+      <td style="text-align:center;"><div class="lbl">Port of Loading</div>CHENNAI, INDIA</td>
+      <td colspan="4" rowspan="2" style="text-align:center;vertical-align:middle;"><div class="lbl">Terms of Delivery and Payment</div><br/>C &amp; F D A 30 DAYS</td>
+    </tr>
+    <tr>
+      <td colspan="2" style="text-align:center;"><div class="lbl">Port of Discharge</div>COLOMBO, SRILANKA</td>
+      <td style="text-align:center;"><div class="lbl">Place of Delivery</div>COLOMBO, SRILANKA</td>
+    </tr>
+    <tr>
+      <td style="text-align:center;"><div class="lbl">Marks &amp; Nos.</div>AT/CMB</td>
+      <td style="text-align:center;"><div class="lbl">No &amp; kind of Pkgs.</div>${totalPkgsCount} PKGS</td>
+      <td colspan="3" style="text-align:center;"><div class="lbl">Description of Goods</div>01 TO ${totalPkgsCount}</td>
+      <td style="text-align:center;"><div class="lbl">RATE</div>C&amp;F</td>
+      <td style="text-align:center;"><div class="lbl">Amount IN USD</div>C&amp;F USD</td>
+    </tr>
+    <tr style="background:#f1f5f9;font-weight:bold;text-align:center;">
+      <td>#</td><td>Description of Goods</td><td>HS CODE</td><td>Quantity</td><td>Unit</td><td>C&amp;F</td><td>C&amp;F USD</td>
+    </tr>
+    ${invRowsHtml}
+    <tr>
+      <td colspan="5" style="text-align:right;font-weight:bold;">TOTAL C&amp;F AMOUNT (USD)</td>
+      <td></td>
+      <td style="text-align:right;font-weight:bold;">$${totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
