@@ -667,13 +667,8 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
         cartons = rawCartons;
         qty = rawQty > 0 ? Math.round(rawQty) : cartons * unitsPerCtn;
       } else if (rawQty > 0) {
-        if (unitsPerCtn > 1 && rawQty >= unitsPerCtn) {
-          cartons = Math.ceil(rawQty / unitsPerCtn);
-          qty = Math.round(rawQty);
-        } else {
-          cartons = Math.round(rawQty);
-          qty = cartons * unitsPerCtn;
-        }
+        cartons = Math.round(rawQty);
+        qty = cartons * unitsPerCtn;
       }
 
       let unitWt = cleanNum(r.unit_weight_val ?? r.unit_weight_kg ?? r.unit_wt ?? r.unit_wt_kg, 0);
