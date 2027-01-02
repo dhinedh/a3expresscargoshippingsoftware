@@ -357,7 +357,14 @@ allocationsRouter.get('/:id/proforma-items', (req: Request, res: Response) => {
               unitWt = u === 'g' || u === 'gm' || u === 'gms' ? Number(ie.weight_val) / 1000 : Number(ie.weight_val);
             }
           } catch { /* ignore */ }
-          if (unitWt <= 0) unitWt = 1.0;
+          if (unitWt <= 0) {
+            const low = String(r.product_name || '').toLowerCase();
+            if (low.includes('schezwan chutney')) unitWt = 0.25;
+            else if (low.includes('kissan jam')) unitWt = 0.5;
+            else if (low.includes('bush dye')) unitWt = 0.1;
+            else if (low.includes('tamarind')) unitWt = 0.5;
+            else unitWt = 1.0;
+          }
         }
       }
       const hadDefaultOneCtn = unitsPerCtn <= 1 && cartons > 1 && (qty === cartons || qty === 0);
@@ -686,7 +693,14 @@ allocationsRouter.post('/:id/proforma/upload-excel', upload.single('file'), (req
               unitWt = u === 'g' || u === 'gm' || u === 'gms' ? Number(ie.weight_val) / 1000 : Number(ie.weight_val);
             }
           } catch { /* ignore */ }
-          if (unitWt <= 0) unitWt = 1.0;
+          if (unitWt <= 0) {
+            const low = String(r.product_name || '').toLowerCase();
+            if (low.includes('schezwan chutney')) unitWt = 0.25;
+            else if (low.includes('kissan jam')) unitWt = 0.5;
+            else if (low.includes('bush dye')) unitWt = 0.1;
+            else if (low.includes('tamarind')) unitWt = 0.5;
+            else unitWt = 1.0;
+          }
         }
       }
       const netWt = cleanNum(r.net_weight_kg ?? r.net_wt ?? r.net_wt_kg, qty * unitWt);
