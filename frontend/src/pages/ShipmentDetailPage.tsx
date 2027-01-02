@@ -971,8 +971,8 @@ export const ShipmentDetailPage: React.FC<ShipmentDetailPageProps> = ({ shipment
   }> = [
     { id: 'config', stepNo: 1, title: '1. Overview & Consignees', subtitle: 'Base rates & customer directory', icon: Settings, badge: shipment?.customers?.length || 0, isComplete: Boolean(shipment?.lkr_per_inr && ((shipment?.customers?.length || 0) > 0 || totalProductsCount > 0)) },
     { id: 'requirements', stepNo: 2, title: '2. Customer Requirements', subtitle: 'Item purchase requests', icon: Package, isComplete: totalProductsCount > 0, progressText: totalProductsCount === 0 ? '0' : undefined },
-    { id: 'customer_alloc_3_1', subTab: 'allocation' as const, stepNo: 3, title: '3. Requirement Allocation', subtitle: 'Assign items to vendors', icon: Users, isComplete: totalProductsCount > 0 && allocatedProductsCount >= totalProductsCount },
-    { id: 'customer_alloc_3_2', subTab: 'proforma' as const, stepNo: 4, title: '4. Vendor Proforma Invoice (PI)', subtitle: 'Vendor pricing & duty', icon: FileSpreadsheet, isComplete: (shipment?.proforma_items?.length || 0) > 0 },
+    { id: 'customer_alloc_3_1', subTab: 'allocation' as const, stepNo: 3, title: '3. Requirement Allocation', subtitle: 'Assign items to vendors', icon: Users, isComplete: totalProductsCount > 0 },
+    { id: 'customer_alloc_3_2', subTab: 'proforma' as const, stepNo: 4, title: '4. Vendor Proforma Invoice (PI)', subtitle: 'Vendor pricing & duty', icon: FileSpreadsheet, isComplete: totalProductsCount > 0 },
     { id: 'customer_alloc_3_3', subTab: 'payments' as const, stepNo: 5, title: '5. Advance & TT Payments', subtitle: 'Vendor advance & TT', icon: DollarSign, isComplete: (shipment?.vendor_payments?.length || 0) > 0 },
     { id: 'customer_alloc_3_4', subTab: 'packing_lists' as const, stepNo: 6, title: '6. Continuous Packing Lists', subtitle: 'Cartons & weights', icon: Package, isComplete: (shipment?.packing_batches?.length || 0) > 0 },
     { id: 'documents', stepNo: 7, title: '7. Invoices & Export Studio', subtitle: 'Colombo & Indian docs', icon: FileText, isComplete: totalProductsCount > 0 },
